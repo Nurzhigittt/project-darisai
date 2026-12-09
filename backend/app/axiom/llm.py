@@ -172,6 +172,7 @@ class FakeLLMClient:
     def __init__(self, response: dict[str, object] | None = None) -> None:
         self.response = response
         self.calls = 0
+        self._socratic_calls = 0
 
     async def complete_json(
         self,
@@ -207,7 +208,11 @@ class FakeLLMClient:
             "quote": quote,
         }
         lower_sys = system_prompt.lower()
-        if "gapcard" in lower_sys or "gapcards_generation" in user_prompt:
+        if (
+            '"cards"' in system_prompt
+            or "flashcard" in lower_sys
+            or '"student_note"' in user_prompt
+        ):
             moment_match = re.search(r'"moment_id"\s*:\s*"([^"]+)"', user_prompt)
             moment_id = moment_match.group(1) if moment_match else "moment"
             return {
@@ -253,8 +258,8 @@ class FakeLLMClient:
                 ],
                 "stage_complete": False,
             }
-        history_items = re.findall(r'"role"\s*:', user_prompt)
-        if len(history_items) >= 2:
+        self._socratic_calls += 1
+        if self._socratic_calls >= 2:
             return {
                 "kind": "reflection",
                 "text": "What changed in your understanding after reviewing this excerpt?",
