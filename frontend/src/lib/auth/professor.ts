@@ -5,17 +5,18 @@ export type ProfessorSession = {
   expiresAt: number;
 };
 
-const STORAGE_KEY = "daris.professor.session";
+/** localStorage key; also the `StorageEvent.key` other tabs receive when the session changes. */
+export const PROFESSOR_SESSION_KEY = "daris.professor.session";
 
 export function saveProfessorSession(session: ProfessorSession): void {
   if (typeof window === "undefined") return;
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
+  window.localStorage.setItem(PROFESSOR_SESSION_KEY, JSON.stringify(session));
 }
 
 export function getProfessorSession(): ProfessorSession | null {
   if (typeof window === "undefined") return null;
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const raw = window.localStorage.getItem(PROFESSOR_SESSION_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<ProfessorSession>;
     if (
@@ -27,7 +28,7 @@ export function getProfessorSession(): ProfessorSession | null {
       return null;
     }
     if (parsed.expiresAt * 1000 <= Date.now()) {
-      window.localStorage.removeItem(STORAGE_KEY);
+      window.localStorage.removeItem(PROFESSOR_SESSION_KEY);
       return null;
     }
     return parsed as ProfessorSession;
@@ -38,7 +39,7 @@ export function getProfessorSession(): ProfessorSession | null {
 
 export function clearProfessorSession(): void {
   if (typeof window === "undefined") return;
-  window.localStorage.removeItem(STORAGE_KEY);
+  window.localStorage.removeItem(PROFESSOR_SESSION_KEY);
 }
 
 export function buildProfessorSession(
