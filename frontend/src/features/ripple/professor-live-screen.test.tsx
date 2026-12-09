@@ -1,0 +1,137 @@
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { ProfessorLiveScreen } from "@/features/ripple/professor-live-screen";
+import { ToastProvider } from "@/components/ui/toast";
+import type { Lecture } from "@/lib/api/client";
+import { getProfessorSession, saveProfessorSession } from "@/lib/auth/professor";
+import { I18nProvider } from "@/lib/i18n";
+import { dictionaries } from "@/lib/i18n/dictionaries";
+import { ThemeProvider } from "@/lib/theme";
+import { apiFailure, authorizationOf, json, professorToken, signInProfessor, stubFetch } from "@/test/api-mocks";
+
+const navigation = vi.hoisted(() => ({ replace: vi.fn(), push: vi.fn(), refresh: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => navigation }));
+
+// The real-time client is not under test here; record how the screen drives it.
+const sockets = vi.hoisted(() => ({ created: [] as Array<{ token: string; connect: () => void; dispose: () => void }> }));
+vi.mock("@/lib/ws/client", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@/lib/ws/client")>();
+  class FakeSocket {
+    connect = vi.fn();
+    dispose = vi.fn();
+    constructor(options: { token: string }) { sockets.created.push({ token: options.token, connect: this.connect, dispose: this.dispose }); }
+  }
+  return { ...original, DarisSocket: FakeSocket };
+});
+
+const lectureId = "11111111-1111-4111-8111-111111111111";
+const label = (key: string) => dictionaries.en[key] ?? key;
+
+function lecture(overrides: Partial<Lecture> = {}): Lecture {
+  return {
+    lecture_id: lectureId, course_id: "22222222-2222-4222-8222-222222222222", course_title: "Mechanics",
+    title: "Bernoulli's principle", language: "en", status: "live", join_code: "ABC123",
+    join_url: "https://daris.example/join/ABC123", offset_ms: 0, created_at: "2026-11-25T12:00:00Z",
+    ...overrides,
+  } as Lecture;
+}
+
+const ui = () => (
+  <I18nProvider><ThemeProvider><ToastProvider><ProfessorLiveScreen lectureId={lectureId} /></ToastProvider></ThemeProvider></I18nProvider>
+);
+
+beforeEach(() => {
+  window.localStorage.clear();
+  window.localStorage.setItem("daris.locale", "en");
+  navigation.replace.mockReset();
+  navigation.push.mockReset();
+  sockets.created.length = 0;
+});
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); window.localStorage.clear(); });
+
+describe("ProfessorLiveScreen session handling", () => {
+  it("redirects to login without requesting anything when there is no session", async () => {
+    const transport = stubFetch(() => json(lecture()));
+    render(ui());
+    await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith("/login"));
+    expect(transport).not.toHaveBeenCalled();
+    expect(sockets.created).toHaveLength(0);
+  });
+
+  it("loads the lecture with the professor token and opens the live connection", async () => {
+    signInProfessor();
+    const transport = stubFetch(() => json(lecture()));
+    render(ui());
+    expect(await screen.findByRole("heading", { name: "Bernoulli's principle" })).toBeInTheDocument();
+    expect(authorizationOf(transport.mock.calls[0])).toBe(`Bearer ${professorToken}`);
+    await waitFor(() => expect(sockets.created).toHaveLength(1));
+    expect(sockets.created[0]?.token).toBe(professorToken);
+    expect(sockets.created[0]?.connect).toHaveBeenCalledTimes(1);
+    expect(navigation.replace).not.toHaveBeenCalled();
+  });
+
+  it("ends the session and redirects to login on a server 401 while loading", async () => {
+    signInProfessor();
+    stubFetch(() => apiFailure(401));
+    render(ui());
+    await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith("/login"));
+    expect(getProfessorSession()).toBeNull();
+    expect(sockets.created).toHaveLength(0);
+  });
+
+  it("shows an error state and keeps the session after a server failure", async () => {
+    signInProfessor();
+    stubFetch(() => apiFailure(500));
+    render(ui());
+    expect(await screen.findByText(label("errors.generic"))).toBeInTheDocument();
+    expect(getProfessorSession()).not.toBeNull();
+    expect(navigation.replace).not.toHaveBeenCalled();
+  });
+
+  it("redirects to the summary when the lecture has already ended", async () => {
+    signInProfessor();
+    stubFetch(() => json(lecture({ status: "ended" })));
+    render(ui());
+    await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith(`/summary/${lectureId}`));
+    expect(sockets.created).toHaveLength(0);
+  });
+
+  it("ends the session and redirects to login when a control action gets a 401", async () => {
+    signInProfessor();
+    stubFetch((url) => (url.pathname.endsWith("/control") ? apiFailure(401) : json(lecture())));
+    render(ui());
+    fireEvent.click(await screen.findByRole("button", { name: label("prof.live.pause") }));
+    await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith("/login"));
+    expect(getProfessorSession()).toBeNull();
+    // The control stays usable for another attempt after the redirect is issued.
+    await waitFor(() => expect(screen.getByRole("button", { name: label("prof.live.pause") })).toBeEnabled());
+  });
+
+  it("keeps the session when a control action fails for another reason", async () => {
+    signInProfessor();
+    stubFetch((url) => (url.pathname.endsWith("/control") ? apiFailure(500) : json(lecture())));
+    render(ui());
+    fireEvent.click(await screen.findByRole("button", { name: label("prof.live.pause") }));
+    await waitFor(() => expect(screen.getByRole("button", { name: label("prof.live.pause") })).toBeEnabled());
+    expect(getProfessorSession()).not.toBeNull();
+    expect(navigation.replace).not.toHaveBeenCalled();
+  });
+
+  it("does not open the live connection with a session that expired while loading", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-26T12:00:00Z"));
+    saveProfessorSession({
+      accessToken: professorToken, professorId: "professor-test", name: "Test Professor",
+      expiresAt: Math.floor(Date.now() / 1000) + 5,
+    });
+    stubFetch(() => {
+      vi.setSystemTime(Date.now() + 10_000);
+      return json(lecture());
+    });
+    await act(async () => { render(ui()); });
+    await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith("/login"));
+    expect(getProfessorSession()).toBeNull();
+    expect(sockets.created).toHaveLength(0);
+  });
+});
