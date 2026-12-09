@@ -7,7 +7,6 @@ import { useRef, useState, type FormEvent } from "react";
 
 import { Logo } from "@/components/ui/logo";
 import { ThemeSwitcher } from "@/components/ui/theme-switcher";
-import { API_URL } from "@/lib/api/client";
 import { useI18n } from "@/lib/i18n";
 import { locales, type Locale } from "@/lib/i18n/dictionaries";
 import { isJoinCodeComplete, normalizeJoinCode } from "@/lib/utils";
@@ -279,8 +278,6 @@ export function LandingScreen() {
           <nav aria-label={t("footer.product")}>
             <Link href="/materials">{t("materials.title")}</Link>
             <Link href="/privacy">{copy.footer.privacy}</Link>
-            <a href={`${API_URL}/api/v1/privacy/manifest`}>{t("footer.manifest")}</a>
-            <a href={`${API_URL}/api/v1/openapi.json`}>{t("footer.api")}</a>
             <a href={githubUrl} target="_blank" rel="noreferrer">GitHub</a>
           </nav>
         </div>

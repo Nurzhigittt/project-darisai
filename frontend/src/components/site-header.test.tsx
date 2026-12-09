@@ -33,4 +33,12 @@ describe("main navigation", () => {
     expect(links).toContain("/materials");
     expect(links).not.toContain("/status");
   });
+
+  it("does not expose raw API endpoints as footer links", async () => {
+    wrap(<SiteFooter />);
+    const nav = await screen.findByRole("navigation", { name: label("footer.product") });
+    const links = within(nav).getAllByRole("link").map((a) => a.getAttribute("href") ?? "");
+    expect(links.filter((href) => href.includes("/api/v1/"))).toEqual([]);
+    expect(links).toContain("/privacy");
+  });
 });

@@ -384,3 +384,13 @@ Verification (local, this run):
 - Production smoke (`next start`, headless Chromium, API mocked at the network layer): **33 of 33 checks passed**. All 18 page routes render without page or console errors (HTTP 200 for the 17 opened directly; `/s/[lectureId]` was reached through the in-app redirect after joining through the UI, which also seeds the IndexedDB session for the other student routes); the offline banner appears and disappears on real offline / online transitions on seven screens (join, Handoff, GapCards, Replay, BriefNext, Autonomy, course memory); a 401 redirects to `/login` and clears the session on six professor screens; BriefNext reloads under the new token when another tab signs in and leaves to `/login` when another tab signs out. The realtime socket target did not exist in this harness, so live Ripple updates were not exercised.
 - Backend: untouched, tests **not run**. Playwright E2E suite: **not run** (needs a running API and web server). The smoke script is a one-off check and is not committed.
 - Not done: the GapCards / Replay / Handoff request bookkeeping is still local; README gallery screenshots from Stage 1 still need regenerating.
+
+## Roadmap Stage 1 follow-up — technical links removed from the footers (branch `feat/materials-pipeline`)
+
+Roadmap 1.5 asks for technical elements to leave the user navigation. The shared footer and the landing footer still linked the raw OpenAPI JSON ("API contract") and the raw privacy-manifest JSON ("Machine-readable manifest"). Both links are removed, together with their now-unused dictionary keys (EN/RU/KK) and the unused `API_URL` imports. The endpoints stay; the privacy page still links the manifest next to its human-readable summary.
+
+Verification (local, this run):
+
+- Two new tests (shared footer, landing footer) failed before the change for the expected reason (each received the two `/api/v1/…` links) and pass after it.
+- ESLint clean, `tsc --noEmit` clean, **270 unit tests passed in 31 files** (268 before), `next build` passed and emits the same 18 page routes.
+- Backend untouched. Playwright E2E not run (needs a running API and web server).

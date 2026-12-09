@@ -3,7 +3,6 @@
 import Link from "next/link";
 
 import { Logo } from "@/components/ui/logo";
-import { API_URL } from "@/lib/api/client";
 import { useI18n } from "@/lib/i18n";
 
 const githubUrl = process.env.NEXT_PUBLIC_GITHUB_URL ?? "https://github.com/Nurzhigittt/project-darisai";
@@ -22,8 +21,6 @@ export function SiteFooter() {
           <Link href="/#join" className="py-3">{t("nav.join")}</Link>
           <Link href="/login" className="py-3">{t("nav.teach")}</Link>
           <Link href="/privacy" className="py-3">{t("nav.privacy")}</Link>
-          <a href={`${API_URL}/api/v1/privacy/manifest`} className="py-3">{t("footer.manifest")}</a>
-          <a href={`${API_URL}/api/v1/openapi.json`} className="py-3">{t("footer.api")}</a>
           <a href={githubUrl} target="_blank" rel="noreferrer" className="py-3">{t("footer.github")}</a>
         </nav>
       </div>

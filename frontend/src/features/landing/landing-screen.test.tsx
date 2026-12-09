@@ -90,4 +90,13 @@ describe("landing interactions", () => {
     expect(document.getElementById("landing-navigation")).not.toBeInTheDocument();
     expect(menu).toHaveFocus();
   });
+
+  it("does not expose raw API endpoints or the status page as footer links", () => {
+    renderLanding();
+    const footer = screen.getByRole("contentinfo");
+    const links = within(footer).getAllByRole("link").map((a) => a.getAttribute("href") ?? "");
+    expect(links.filter((href) => href.includes("/api/v1/") || href.includes("/status"))).toEqual([]);
+    expect(links).toContain("/privacy");
+    expect(links).toContain("/materials");
+  });
 });
