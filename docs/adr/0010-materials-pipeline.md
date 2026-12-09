@@ -62,5 +62,7 @@ enforceable.
 - Cloud STT and LLM providers receive audio parts and retrieved text respectively; this is documented
   per provider, and local providers send nothing out.
 - OCR, an "ask the materials" surface, renaming the table and removing `audio-chunks` are follow-ups.
-- Real-model quality (RU/KK speech recognition, e5 paraphrase retrieval, pypdf on real Cyrillic and
-  Kazakh PDFs) cannot be measured in the build sandbox and is verified separately.
+- Real-model quality (RU/KK speech recognition, e5 paraphrase retrieval, pypdf on Cyrillic and Kazakh
+  PDFs from producers other than LibreOffice) cannot be measured in the build sandbox and is verified
+  separately. pypdf on clean LibreOffice-generated RU/KK/EN PDFs was verified while planning the first
+  implementation part; see Revision 1 of the design document.

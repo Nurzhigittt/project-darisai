@@ -7,11 +7,61 @@
 | Roadmap | Stage 2 — Backend, Materials Pipeline & AI (items 2.1–2.13) |
 | Decision record | [ADR-010](adr/0010-materials-pipeline.md) |
 | Branch | `feat/materials-pipeline` (stacked on `refactor/frontend-hooks`) |
+| Revision | **Revision 1**, 10 December 2026: mechanics refined while planning S1+S2; calls C1–C15 unchanged (see below) |
 
 **Approval record.** The project owner approved this design on 10 December 2026 ("Да") when asked
 whether it is acceptable including call C5 (a PDF-only lecture still needs a transcript for Replay; no
 free-form "ask the materials" box in Stage 2). Calls C1–C15 stand as written in §16; a later change to
 any of them is a deliberate design change and updates this document and ADR-010 first.
+
+**Revision 1 (10 December 2026).** While writing the implementation plan for S1 and S2
+([`plans/2026-12-10-materials-pipeline-part-1-pdf.md`](plans/2026-12-10-materials-pipeline-part-1-pdf.md))
+two unknowns were checked with throwaway spikes and several mechanics were refined. **None of the calls
+C1–C15 changes.** The sections below are corrected in place; this list says what moved and why:
+
+1. **PDF library (§4, §7.4, R1).** pypdf 7.3.1 extracts Russian, Kazakh (all nine Kazakh-specific letters)
+   and English text page by page from LibreOffice-generated PDFs, identical to `pdftotext`. AES-encrypted
+   PDFs with an *empty user password* open only with `cryptography`, so the dependency is `pypdf[crypto]`.
+   PDFs from other producers remain unverified (R1).
+2. **Failure taxonomy (§7.3).** An unclassified exception in a step is transient (`PROCESSING_ERROR`). A
+   step with no progress for `MATERIALS_STALL_SECONDS` (900) is aborted as permanent `PROCESSING_STALLED`;
+   without this, a hung parser plus a live heartbeat leaves a material in `processing` forever.
+3. **Fence and indexing (§7.2, §7.5).** The `Claim` object is the single place that writes worker-side
+   state, each write fenced by `locked_by` (`worker_id/token`, fresh per claim). `Indexer.replace(claim,
+   extraction)` checks the fence inside its transaction and records an `indexed` marker in the checkpoint,
+   so a crash between index and finalize does not redo work.
+4. **Worker concurrency (§7.2, Appendix A).** `MATERIALS_WORKER_CONCURRENCY` is dropped: one material per
+   worker process, scale by replicas.
+5. **Accepted kinds (§7.1).** The extractor registry decides: until S3 registers the audio extractor, an
+   audio upload answers `415 UNSUPPORTED_MATERIAL`.
+6. **Upload guard (§9).** Header based: authenticate, require `Content-Length` (`411 LENGTH_REQUIRED`),
+   reject an oversized declared length (`413`) before the body is read, then rate-limit. Counting bytes
+   while streaming is dropped (an HTTP server cuts a body at its declared length; `OriginalStore.write`
+   keeps a ceiling anyway). A reverse proxy must preserve `Content-Length`; S5 documents it.
+7. **Retrieval (§8).** Overflow is detected by loading `cap + 1` rows (no separate count) and increments
+   `daris_retrieval_truncated_total`. The reader audit filters `TemporalRetriever` to transcripts at once;
+   S2 widens it to both kinds.
+8. **Insights and fixtures (§7.6, §12).** Insight citations are typed `TranscriptCitation` (C10).
+   `engine._first_evidence` is dead code and is deleted. Test PDFs are four small LibreOffice-generated
+   files committed under `backend/tests/fixtures/pdf/`; degenerate variants (corrupt, encrypted, blank,
+   501 pages) are built at test time with pypdf.
+9. **Slicing (§13).** Document-citation rendering and the tolerant reader for stored gap cards move from
+   S6 into S2, because the citation union changes the contract the frontend compiles against. S6 keeps the
+   upload panel, status polling and error-code messages.
+10. **Observability (§11, F8).** The queue-depth gauge is computed in the API process; Prometheus metrics of
+    an external worker process are not scraped in Stage 2 (logs carry the same facts).
+11. **Lists (Appendix A, B).** Added `materials_stall_seconds`; removed `materials_worker_concurrency`;
+    added the codes `PROCESSING_ERROR`, `PROCESSING_STALLED`, `LENGTH_REQUIRED` and
+    `UNSUPPORTED_LANGUAGE` (already returned by transcript import and named in §7.1, but missing from the
+    list).
+
+**Implementation status** (updated by the slice that finishes it; "done" means verified, see
+`BUILD_LOG.md`):
+
+| Slice | Status |
+|---|---|
+| S1 Materials core, S2 PDF end to end | Planned in the part-1 plan; implementation starts after the plan is reviewed |
+| S3 Audio · S4 AI providers · S5 Privacy and retention · S6 Frontend · S7 End to end | Not started; each part gets its plan when it is reached |
 
 Sections 1–4 were written for the person approving the design. Sections 5–15 are for whoever builds it
 (including a future session that has lost this conversation), so they repeat what the code does today
@@ -123,10 +173,11 @@ students, see §10).
   blocked, so real embedding, STT and LLM models cannot be run — tests use fakes at the seams;
   PostgreSQL 16 + pgvector 0.8.1 and Redis do run for real; the sandbox venv has Python 3.13 and PyAV 19
   while the lock file pins PyAV 16 and CI uses Python 3.12, so code must stay valid on both.
-- Two spikes confirmed feasibility without touching the repo: PyAV decodes WAV and MP3 and resamples to
-  16 kHz mono PCM with exact duration (6.000 s in, 6.000 s out; 0.19 s for the MP3). pypdf is **not**
-  installed in the sandbox and was not exercised; its behaviour on Cyrillic and Kazakh PDFs is
-  **(unverified)** until S2 (see risk R1).
+- Three spikes confirmed feasibility without touching the repo: PyAV decodes WAV and MP3 and resamples to
+  16 kHz mono PCM with exact duration (6.000 s in, 6.000 s out; 0.19 s for the MP3). pypdf 7.3.1 extracts
+  Russian, Kazakh and English text per page from LibreOffice-generated PDFs identically to `pdftotext`, and
+  a 200-page, 430,000-character document in 3.3 s (Revision 1). Its behaviour on PDFs from other producers
+  is **(unverified)** (see risk R1).
 
 ## 5. Vocabulary
 
@@ -227,7 +278,9 @@ embeddings, original and work files; the retention rules.
 *Error modes:* `404 NOT_FOUND`, `413 MATERIAL_TOO_LARGE`, `415 UNSUPPORTED_MATERIAL`,
 `422 MATERIAL_EMPTY | INVALID_OFFSET | UNSUPPORTED_LANGUAGE`, `409 MATERIAL_NOT_RETRYABLE |
 ORIGINAL_PURGED | LECTURE_MATERIAL_LIMIT`, `429 RATE_LIMITED`, `503 STT_NOT_CONFIGURED` (audio upload while
-STT is disabled: fail fast instead of accepting a file that can never be processed). `ORIGINAL_PURGED`
+STT is disabled: fail fast instead of accepting a file that can never be processed), `411 LENGTH_REQUIRED`
+(from the upload guard, §9). The set of accepted kinds is the set of registered extractors: until S3, an
+audio upload answers `415 UNSUPPORTED_MATERIAL`. `ORIGINAL_PURGED`
 means the file is gone; the way forward is to delete the material and upload it again. `retry` also
 resets `attempts`.
 
@@ -253,7 +306,7 @@ the retention sweep. Run modes: `external` (default; `python -m app.worker`, a C
 `embedded` (the API process runs the same loop, for single-process development).
 
 *Invariants:*
-- W1 At most one worker advances a given material. A lease (`locked_by`, `locked_until`) gives that;
+- W1 At most one worker advances a given material. A lease (`locked_by`, `locked_until`; `locked_by` is `worker_id/token`, fresh per claim) gives that;
   **every** state-changing write from a worker is *fenced* (`… WHERE id = $1 AND locked_by = $2`), and a
   write that matches zero rows aborts the attempt (`LeaseLost`). A deleted or re-claimed material can
   never be resurrected by a slow worker.
@@ -273,8 +326,8 @@ recorded on the material.
 *Deletion test:* remove it and claiming, leasing and retry policy get re-implemented in tests, in the
 embedded mode and in the process entry point.
 
-Operational facts: one concurrent material per worker process by default (`MATERIALS_WORKER_CONCURRENCY=1`,
-because faster-whisper uses all cores); scale by adding worker replicas. A Redis key
+Operational facts: one material per worker process (faster-whisper uses all cores); scale by adding
+worker replicas. A Redis key
 `daris:worker:heartbeat` with a short TTL feeds the `/status` worker component; it is best-effort and
 never affects correctness. Internal constants (not settings; nobody should tune them): lease 120 s,
 heartbeat every 30 s, queue poll every 2 s, retention and orphan sweep every 15 min. None of this
@@ -305,7 +358,10 @@ step whose checkpoint already exists.
 for `restart=True`.
 
 *Further rules.* A missing original (`ORIGINAL_MISSING`, typically an `api`/`worker` volume that is not
-shared) is a permanent error whose message names that likely cause. Fragments appear only at the
+shared) is a permanent error whose message names that likely cause. An exception that is neither a
+`TransientError` nor a `PermanentError` is treated as transient with code `PROCESSING_ERROR`, and a step
+that reports no progress for `MATERIALS_STALL_SECONDS` (default 900) is aborted as permanent
+`PROCESSING_STALLED`; extractors stop cooperatively when asked to (Revision 1, item 2). Fragments appear only at the
 `index` step, atomically, so a half-processed material is never partially visible. After a
 **transcript** material is indexed, `finalize` calls `ConceptCatalogService.ensure_for_lecture`
 best-effort, as `import_segments` does today. A failed `restart` leaves the previous fragments in place
@@ -316,17 +372,21 @@ so students keep working; `fragment_count` always equals what retrieval can see.
 ```python
 class Extractor(Protocol):
     kind: ClassVar[Literal["audio", "pdf"]]
+    max_bytes: int            # largest upload this extractor accepts; the largest of all sets the upload limit
     async def probe(self, ctx: ExtractionContext) -> Probe
     async def extract(self, ctx: ExtractionContext) -> Extraction
-# ExtractionContext: path, language, offset_ms, checkpoint (get/put, fenced), progress(done, total)
+# ExtractionContext: path, language, offset_ms, checkpoint (get/put, fenced), progress(done, total, unit),
+#                    cancelled (set when the step is stalled)
 # Probe: duration_ms | page_count.   Extraction: list[DraftFragment], warnings
 # DraftFragment: text + locator (TimeRange(start_ms, end_ms) | Page(page, ordinal))
 ```
 
 **`PdfExtractor`** (pypdf, BSD; PyMuPDF is AGPL and the repository is MIT, so it is rejected):
 
-- `probe`: `%PDF-` magic, size ≤ `MATERIALS_PDF_MAX_BYTES` (50 MiB), try an empty password for encrypted
-  files and fail `PDF_ENCRYPTED` if that does not open them, page count ≤ `MATERIALS_PDF_MAX_PAGES` (500).
+- `probe`: `%PDF-` magic, size ≤ `MATERIALS_PDF_MAX_BYTES` (50 MiB, enforced at submit through
+  `Extractor.max_bytes`), try an empty password for encrypted files and fail `PDF_ENCRYPTED` if that does
+  not open them (AES files with an empty user password need the `cryptography` package, so the dependency
+  is `pypdf[crypto]`), page count ≤ `MATERIALS_PDF_MAX_PAGES` (500).
 - `extract`: text per page with per-page error isolation; Unicode NFC, control characters removed,
   whitespace collapsed; a page whose text is mostly replacement or private-use characters is treated as
   *unreadable* (garbage would otherwise be indexed and then quoted); empty pages are recorded; chunks of
@@ -377,13 +437,14 @@ retry logic and the tests.
 
 ```python
 class Indexer:
-    async def replace(self, material: MaterialRow, drafts: Sequence[DraftFragment]) -> IndexResult
+    async def replace(self, claim: Claim, extraction: Extraction) -> IndexResult
     # IndexResult: fragment_count, embedded_count, degraded, embedding_model
 ```
 
 *Hides:* batching and calling the existing `EmbeddingProvider`; the transaction. Embedding happens
 **before** the transaction so a slow model never holds locks; then one transaction deletes the
-material's current fragments, inserts the new ones, and updates the material counters.
+material's current fragments, inserts the new ones, and updates the material counters and the `indexed`
+checkpoint marker; the claim's fence is checked first, inside the same transaction.
 
 *Invariants:* readers see the old set or the new set, never a mix or an empty set; `(material_id,
 ordinal)` is unique, so duplicates are impossible by construction; fragments of a material always carry
@@ -447,7 +508,10 @@ callers simple: `fragments()` (deduplicated, `sort_key` order) for the prompt an
 *Contract note.* The union must render in OpenAPI and in the generated `types.gen.ts` (never
 hand-edited). If Pydantic's tagged union with a default tag does not generate cleanly, fall back to a
 plain `oneOf` with `kind` always present in server output, and a tolerant reader in the frontend that
-treats a missing `kind` (gap cards stored in IndexedDB before this change) as `transcript`.
+treats a missing `kind` (gap cards stored in IndexedDB before this change) as `transcript`. Spiked in
+Revision 1: a Pydantic callable `Discriminator` with `Tag`s validates a missing `kind` as `transcript`, and
+`json_schema_serialization_defaults_required=True` on the two citation classes makes `kind` a required field
+in the serialized OpenAPI output.
 
 *Where code reads time fields today and what happens to it* (found by search, not memory):
 
@@ -457,7 +521,7 @@ treats a missing `kind` (gap cards stored in IndexedDB before this change) as `t
 | `axiom/validators.py` `validate_and_canonicalize` | time range, quote | delegate to `fragment.verify` |
 | `axiom/lexical.py` `rank_hybrid`, `temporal_overlap` | `start_ms` for temporal rank and tie-break | use `in_window()` / `sort_key()` |
 | `axiom/retrieval.py` | rows → `TranscriptSegment`; temporal window; dense tie-break | row factory by `kind`; `in_window()` |
-| `axiom/engine.py` `_first_evidence` | distance to focus in time | use `context.timed()` |
+| `axiom/engine.py` `_first_evidence` | distance to focus in time | dead code since the template fallback was removed: deleted, not ported |
 | `axiom/engine.py` insight concepts, `GeneratedGapCards` | citation `start_ms/end_ms` | insights stay transcript-only (see below); gap-card item schema gains `kind`/`page` |
 | `axiom/replay.py` recap and `axiom/intelligence.py` | build citations from temporal segments | build `TranscriptCitation` (type rename only) |
 | `schemas/axiom.py`, `schemas/insights.py` | `Citation` | the union flows through; contracts regenerate |
@@ -592,8 +656,9 @@ reader):
 `LIMIT axiom_max_transcript_segments` (400) rows ordered by `start_ms`. A 90-minute recording yields
 roughly 600–1,000 segments and a 100-page PDF several hundred more, so the tail of the lecture — and, with
 `NULLS LAST`, every document fragment — would be cut without a word. S2 raises the default and the
-ceiling, counts fragments first, and when the lecture still exceeds the cap it sets `degraded` on the
-context, increments a counter and logs `retrieval_truncated`. A scale test (1,500 transcript + 600
+ceiling, detects overflow by loading one row more than the cap, and when the lecture still exceeds the cap
+it sets `degraded` on the context, increments `daris_retrieval_truncated_total` and logs
+`retrieval_truncated`. A scale test (1,500 transcript + 600
 document fragments) is part of S2's exit. BM25 still runs in memory per request; if the benchmark shows
 p95 above ~300 ms the fix is an in-process cache keyed by `(lecture_id, fragment_count, max(updated))`,
 not a new index (risk R2).
@@ -616,11 +681,14 @@ All endpoints require a professor session. Additive; existing endpoints keep wor
 error is recorded), `original_available`, timestamps. The upload response carries the task id the
 roadmap asks for: it is `id`.
 
-An ASGI guard rejects an oversized upload — by `Content-Length` up front and by counting bytes as they
-arrive — before Starlette's multipart parser spools it to a temporary file; `submit` then copies the
-spooled file to its final place in chunks while hashing it. (Two disk copies exist briefly; accepted in
+An ASGI guard runs before Starlette's multipart parser spools the body to a temporary file: it
+authenticates the professor, requires `Content-Length` (`411 LENGTH_REQUIRED` otherwise), rejects a declared
+length above the limit (`413 MATERIAL_TOO_LARGE`) and applies the upload rate limit, all before a body byte
+is read (Revision 1, item 6); `submit` then copies the spooled file to its final place in chunks while
+hashing it, with a hard ceiling. (Two disk copies exist briefly; accepted in
 preference to adding a streaming multipart parser dependency.) Reverse-proxy limits
-(`client_max_body_size`) are documented in `DEPLOYMENT.md`. `language` is resolved at submit (default:
+(`client_max_body_size`, and keeping `Content-Length` instead of re-chunking the body) are documented in
+`DEPLOYMENT.md`. `language` is resolved at submit (default:
 the lecture's language) and stored; uploads are allowed in any lecture status.
 Rate limits reuse `RateLimiter` (Redis) keyed by professor, plus a per-lecture cap
 (`MATERIALS_MAX_PER_LECTURE` = 20).
@@ -676,7 +744,9 @@ New allowlisted log events: `material_submitted`, `material_claimed`, `material_
 `materials_purged`, `worker_started`, `worker_stopped`, `ai_provider_fallback`, `ai_breaker_open`,
 `retrieval_truncated`. New allowlisted fields: `material_id`, `step`, `attempt` (random UUIDs and small
 integers; not personal). Prometheus: `daris_materials_total{kind,outcome}`,
-`daris_material_step_seconds{kind,step}`, `daris_materials_queue_depth`. A test submits a material whose
+`daris_material_step_seconds{kind,step}`, `daris_materials_queue_depth`, `daris_retrieval_truncated_total`.
+The queue-depth gauge is computed in the API process, and the metrics of an external worker process are not
+scraped in Stage 2 (F8). A test submits a material whose
 file name is a sentinel string and asserts it never appears in captured logs.
 
 ## 12. Test strategy
@@ -719,14 +789,16 @@ delete-before-insert in `Indexer.replace`; skip the page check in `DocumentFragm
 Frontend: component tests for the upload panel, status polling (fake timers), error-code mapping in
 EN/RU/KK, document-citation rendering; then `pnpm lint`, `typecheck`, `test`, `build`.
 
-Fixtures: PDFs for tests are generated at test time with a TrueType font (Cyrillic and Kazakh letters
-included); if CI has no suitable font, a few tiny committed fixtures under `backend/tests/fixtures/`
-are used instead. Audio is synthesised with PyAV (tones with silent gaps), never real recordings.
+Fixtures: four small PDFs generated with LibreOffice (Russian, Kazakh and English text with fake closing
+tags and instruction-like text; empty and unreadable pages; an image-only page; private-use garbage) are
+committed under `backend/tests/fixtures/pdf/` together with their sources and a regeneration script;
+degenerate variants (truncated, encrypted, blank, 501 pages) are built at test time with pypdf. Audio is
+synthesised with PyAV (tones with silent gaps), never real recordings.
 
 **What cannot be verified in the sandbox (and is therefore labelled so in `BUILD_LOG.md`):** real
 Whisper quality on Russian and Kazakh (2.12), real e5 paraphrase quality, live DeepSeek/Groq/OpenAI
-calls, the Compose `worker` service and the Dockerfile change, pypdf behaviour on real RU/KK PDFs until
-S2's first test run.
+calls, the Compose `worker` service and the Dockerfile change, pypdf behaviour on PDFs from producers other
+than LibreOffice (R1).
 
 **The 2.12 kit** (S7): a script that takes a folder of the user's recordings plus reference texts,
 runs them through `AudioExtractor` with the local model, and writes a JSON report (character and word
@@ -742,11 +814,11 @@ checks where touched), is committed with Conventional Commits, and is delivered 
 | Slice | Scope | Exit criteria |
 |---|---|---|
 | **S1 Materials core** | Migration 400; `Materials`; `MaterialWorker` + `Processor` + `Extractor` protocol with a **fake** extractor in tests; endpoints; ownership; upload guard; retention sweep; reader audit and its test; CORS `DELETE`; worker entry point, embedded mode, Compose service, `/status` worker component; log events; `.gitignore` and `.dockerignore` for the originals directory | queue, lease, fence, retry, poison-pill, delete and ownership tests green; mutation check on the fence |
-| **S2 PDF end to end** | `PdfExtractor`; `Indexer`; `Fragment`/`Citation` union; retrieval over both kinds without silent truncation; validator, prompts, GapCards schema; scale test; paraphrase benchmark extended | A PDF uploaded through the API is cited by page in a fake-LLM Replay turn; wrong-page/other-lecture citations are rejected; document in `docs/` for fragments |
+| **S2 PDF end to end** | `PdfExtractor`; `Indexer`; `Fragment`/`Citation` union; retrieval over both kinds without silent truncation; validator, prompts, GapCards schema; scale test; paraphrase benchmark extended; PDF citation rendering and the tolerant reader for stored gap cards (moved here from S6) | A PDF uploaded through the API is cited by page in a fake-LLM Replay turn; wrong-page/other-lecture citations are rejected; document in `docs/` for fragments |
 | **S3 Audio** | PyAV probe/decode/split; `AudioExtractor`; `SttProvider.limits` and transient flag; offset handling; `/audio-chunks` deprecated | Exact timestamp merge test; resume re-sends only failed parts; silent/empty/corrupt cases |
 | **S4 AI providers** | `deepseek` preset, `ProviderChain`, breaker, `/status` `ai` and `stt`, docs rewrite, remove dead `template` enum value | Failure semantics tests; docs no longer mention a template fallback |
 | **S5 Privacy and retention** | Manifest sections, `SECURITY_PRIVACY.md`, `DEPLOYMENT.md`, `.env.example`, `DB_SCHEMA.md`, `API_CONTRACTS.md` | Manifest test; docs match enforced behaviour |
-| **S6 Frontend** | Upload panel on the professor lecture screen, status polling, error mapping, PDF citation rendering, EN/RU/KK dictionaries, `pnpm contracts`, tolerant reader for stored gap cards without `kind`; remove unused `uploadAudioChunk` | Frontend checks green; screenshots regenerated |
+| **S6 Frontend** | Upload panel on the professor lecture screen, status polling, error mapping, EN/RU/KK dictionaries for the upload flow, `pnpm contracts`; remove unused `uploadAudioChunk` (PDF citation rendering and the tolerant reader moved to S2) | Frontend checks green; screenshots regenerated |
 | **S7 End to end** | Full-flow and failure-mode suite, `BUILD_LOG.md` with real outputs, 2.12 kit, README gallery refresh, PR text | Everything in §12 present; limits stated honestly |
 
 Delivery to the user in four patch groups: **S1+S2** (PDF works end to end), **S3** (audio), **S4+S5**
@@ -770,7 +842,7 @@ Delivery to the user in four patch groups: **S1+S2** (PDF works end to end), **S
 
 | # | Risk | Mitigation / status |
 |---|---|---|
-| R1 | pypdf text quality on some Cyrillic/Kazakh PDFs (broken font maps) | garbled-ratio guard; `PDF_UNREADABLE`/warnings instead of indexing garbage; first real run in S2; swap behind the seam; **needs the user's real PDFs** |
+| R1 | pypdf text quality on some Cyrillic/Kazakh PDFs (broken font maps) | garbled-ratio guard; `PDF_UNREADABLE`/warnings instead of indexing garbage; swap behind the seam; clean LibreOffice PDFs verified in Revision 1, **other producers need the user's real PDFs** |
 | R2 | BM25 runs in memory over the whole lecture on every Replay turn | scale test in S2; cache keyed by fragment count/version only if p95 > ~300 ms |
 | R3 | `api` and `worker` must share the originals volume; multi-host deployments need object storage | documented; S3 adapter is the future second adapter |
 | R4 | Real STT quality for RU/KK unverified (2.12) | kit + procedure; **needs the user's recordings and model access** |
@@ -788,7 +860,9 @@ Delivery to the user in four patch groups: **S1+S2** (PDF works end to end), **S
 Follow-ups, deliberately not in Stage 2: **F1** rename `transcript_segments` → `fragments`;
 **F2** let `TranscriptService.import_segments` delegate to `Indexer`; **F3** remove `audio-chunks`;
 **F4** OCR; **F5** object-storage adapter; **F6** an "ask the materials" surface;
-**F7** retract derived concepts when a transcript material is deleted.
+**F7** retract derived concepts when a transcript material is deleted;
+**F8** scrape the Prometheus metrics of the external worker process (Stage 2 computes the queue gauge in
+the API process and logs the rest).
 
 ## 16. Calls to confirm
 
@@ -822,7 +896,7 @@ Existing naming style (`snake_case` field ↔ `UPPER_SNAKE` environment variable
 |---|---|---|
 | `materials_dir` | `.materials` (container: `/var/lib/daris/materials`) | originals and work files |
 | `materials_worker_mode` | `external` | `external` or `embedded` |
-| `materials_worker_concurrency` | `1` | materials processed at once per worker process |
+| `materials_stall_seconds` | `900` | a step that reports no progress this long is aborted as `PROCESSING_STALLED` |
 | `materials_max_attempts` | `4` | claims before a material is failed |
 | `materials_retry_base_seconds` | `30` | first backoff step (×4 each time, capped at 30 min) |
 | `materials_shutdown_grace_seconds` | `60` | time a running attempt gets after SIGTERM |
@@ -840,9 +914,10 @@ Existing naming style (`snake_case` field ↔ `UPPER_SNAKE` environment variable
 ## Appendix B — stable error codes added
 
 Request: `MATERIAL_TOO_LARGE`, `UNSUPPORTED_MATERIAL`, `MATERIAL_EMPTY`, `INVALID_OFFSET`,
-`MATERIAL_NOT_RETRYABLE`, `ORIGINAL_PURGED`, `LECTURE_MATERIAL_LIMIT`, `STT_NOT_CONFIGURED`.
+`MATERIAL_NOT_RETRYABLE`, `ORIGINAL_PURGED`, `LECTURE_MATERIAL_LIMIT`, `STT_NOT_CONFIGURED`,
+`UNSUPPORTED_LANGUAGE`, `LENGTH_REQUIRED`.
 Recorded on a material: `PDF_UNREADABLE`, `PDF_ENCRYPTED`, `PDF_TOO_MANY_PAGES`, `PDF_NO_TEXT`,
 `AUDIO_UNREADABLE`, `AUDIO_TOO_LONG`, `AUDIO_NO_SPEECH`, `STT_PART_FAILED`, `STT_PROVIDER_UNAVAILABLE`,
-`STT_PROVIDER_ERROR`, `STT_NOT_CONFIGURED`, `PROCESSING_CRASHED`, `ORIGINAL_MISSING`.
+`STT_PROVIDER_ERROR`, `STT_NOT_CONFIGURED`, `PROCESSING_CRASHED`, `PROCESSING_ERROR`, `PROCESSING_STALLED`, `ORIGINAL_MISSING`.
 Warnings: `PDF_EMPTY_PAGES`, `PDF_UNREADABLE_PAGES`, `AUDIO_SILENT_PARTS`, `COARSE_TIMESTAMPS`,
 `EMBEDDINGS_UNAVAILABLE`. Each maps to an EN/RU/KK message in the frontend dictionaries.
