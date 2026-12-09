@@ -365,3 +365,22 @@ Verification (local, this run):
 - Backend: Ruff clean, mypy clean (84 files), **106 unit tests passed**. Integration tests (including the rewritten cohort provenance tests) were **not run**: no PostgreSQL/pgvector server in this environment.
 - Playwright E2E was **not run** (needs a running API and web server). `e2e/landing-design.spec.ts` was updated for `/materials`.
 - Not done: README gallery screenshots (`transcript.png`, `gapcards-library.png`) still show the old UI and must be regenerated.
+
+## Roadmap Stage 1.5 — frontend refactoring (branch `refactor/frontend-hooks`)
+
+Stacked on `feat/stage-1-ui-ux`. No backend, contract or AI pipeline change. Audit, hook API, what stayed local and why: [FRONTEND_REFACTORING.md](FRONTEND_REFACTORING.md).
+
+- **Session management:** `useProfessorSession` (require / expire / sign out / 401) and `useProtectedProfessorSession` (binds loaded data to one account, reconciles a new login in this or another tab). The account-binding code that existed twice in BriefNext and Autonomy now exists once.
+- **Request management:** `useRequestLifecycle` (named `AbortController` slots, mounted flag, abort on unmount) and `useApiResource` (loading / error / data, stale-result protection, reload) replace the copied mounted / controller / `cancelled` logic.
+- **Offline state:** `useOnlineStatus` / `isBrowserOnline` replace seven copies of the `navigator.onLine` effect.
+- **Helpers:** `api/errors` (`isUnauthorized`, `isNetworkError`, `isUncertainOutcome`) and `storage/access` (replay and signal token expiry); `PROFESSOR_SESSION_KEY` is exported.
+- **Migrated:** BriefNext, Autonomy, course memory, professor home, professor live (401 and expiry only), lecture summary, presentation, privacy, status, GapCards, Replay, join, Handoff and the student lecture screen. Course memory keeps its own account-change policy; GapCards, Replay and Handoff keep their local abort bookkeeping (see the document).
+- **Behaviour:** unchanged apart from three documented differences, the notable one being that a 401 on the presentation screen now clears the stored session like every other screen.
+
+Verification (local, this run):
+
+- ESLint clean, `tsc --noEmit` clean, **268 unit tests passed in 31 files** (180 at the end of Stage 1; the 88 new tests are 39 characterization tests for screens that had none, written and run against the unchanged code first, and 49 unit tests for the hooks and helpers, including React StrictMode cases). The existing BriefNext (41), Autonomy (32), course memory (16), GapCards (19), Replay (16) and Handoff (9) suites pass without edits. `next build` passed and emits 18 page routes.
+- StrictMode differential: all feature tests run with `reactStrictMode: true` on the code before and after the refactoring. The same 29 tests fail in both runs (they count `fetch` calls that StrictMode doubles); no test fails only after the refactoring.
+- Production smoke (`next start`, headless Chromium, API mocked at the network layer): **33 of 33 checks passed**. All 18 page routes render without page or console errors (HTTP 200 for the 17 opened directly; `/s/[lectureId]` was reached through the in-app redirect after joining through the UI, which also seeds the IndexedDB session for the other student routes); the offline banner appears and disappears on real offline / online transitions on seven screens (join, Handoff, GapCards, Replay, BriefNext, Autonomy, course memory); a 401 redirects to `/login` and clears the session on six professor screens; BriefNext reloads under the new token when another tab signs in and leaves to `/login` when another tab signs out. The realtime socket target did not exist in this harness, so live Ripple updates were not exercised.
+- Backend: untouched, tests **not run**. Playwright E2E suite: **not run** (needs a running API and web server). The smoke script is a one-off check and is not committed.
+- Not done: the GapCards / Replay / Handoff request bookkeeping is still local; README gallery screenshots from Stage 1 still need regenerating.

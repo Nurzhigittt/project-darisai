@@ -32,7 +32,7 @@ Do not describe deferred features as complete. Do not replace real infrastructur
 - `frontend/src/app/` — App Router routes.
 - `frontend/src/features/` — product flows.
 - `frontend/src/components/ui/` — accessible design system.
-- `frontend/src/lib/` — API client, WS, IndexedDB, i18n, theme.
+- `frontend/src/lib/` — API client, WS, IndexedDB, i18n, theme, shared hooks for session, requests and offline state (see `docs/FRONTEND_REFACTORING.md`; do not copy that logic into a screen).
 - `docs/` — audit, ADRs, contracts, reports and handover.
 - `scripts/` — export contracts, icons, smoke, load test.
 

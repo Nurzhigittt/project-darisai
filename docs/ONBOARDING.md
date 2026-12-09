@@ -85,6 +85,7 @@ Never hand-edit `frontend/src/lib/api/types.gen.ts`.
 | App Router screens | `frontend/src/app/` |
 | Product flows | `frontend/src/features/` |
 | API client and generated types | `frontend/src/lib/api/` |
+| Shared hooks: professor session, request lifecycle, offline state | `frontend/src/lib/hooks/`; guide: `docs/FRONTEND_REFACTORING.md` |
 | Brand assets | `brand/`; guide: `docs/BRAND.md` |
 
 Read [ARCHITECTURE.md](../ARCHITECTURE.md), [SECURITY_PRIVACY.md](SECURITY_PRIVACY.md) and [API_CONTRACTS.md](API_CONTRACTS.md) before changing data boundaries.
