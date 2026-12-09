@@ -59,7 +59,7 @@ export interface LandingCopy {
   };
   faq: { title: string; items: { question: string; answer: string }[] };
   closing: { title: string; body: string; teacherCta: string; studentCta: string };
-  footer: { tagline: string; privacy: string; status: string; copyright: string };
+  footer: { tagline: string; privacy: string; copyright: string };
 }
 
 export const landingCopy: Record<"en" | "ru" | "kk", LandingCopy> = {
@@ -181,7 +181,6 @@ export const landingCopy: Record<"en" | "ru" | "kk", LandingCopy> = {
     footer: {
       tagline: "A simple way to say “I’m not following”.",
       privacy: "Privacy",
-      status: "Service status",
       copyright: "Қазақша · Русский · English"
     }
   },
@@ -303,7 +302,6 @@ export const landingCopy: Record<"en" | "ru" | "kk", LandingCopy> = {
     footer: {
       tagline: "Простой способ сказать «Мне непонятно».",
       privacy: "Конфиденциальность",
-      status: "Состояние сервиса",
       copyright: "Қазақша · Русский · English"
     }
   },
@@ -425,7 +423,6 @@ export const landingCopy: Record<"en" | "ru" | "kk", LandingCopy> = {
     footer: {
       tagline: "«Маған түсініксіз» деудің қарапайым жолы.",
       privacy: "Құпиялық",
-      status: "Сервис күйі",
       copyright: "Қазақша · Русский · English"
     }
   }

@@ -1,6 +1,5 @@
 import { replayDictionaries } from "./replay";
 import { gapcardsDictionaries } from "./gapcards";
-import { transcriptDictionaries } from "./transcript";
 import { cohortDictionaries } from "./cohort";
 import { autonomyDictionaries } from "./autonomy";
 import { teachingDictionaries } from "./teaching";
@@ -22,7 +21,6 @@ export const dictionaries: Record<Locale, Dictionary> = {
     ...teachingDictionaries.en,
     ...replayDictionaries.en,
     ...gapcardsDictionaries.en,
-    ...transcriptDictionaries.en,
     "brand.name": "DärisAI",
     "brand.tagline": "Make understanding visible.",
     "lecture.scheduled": "Scheduled",
@@ -71,7 +69,6 @@ export const dictionaries: Record<Locale, Dictionary> = {
     "nav.join": "Join a lecture",
     "nav.teach": "Start teaching",
     "nav.privacy": "Privacy",
-    "nav.status": "Status",
     "nav.project": "Project",
     "nav.menu": "Open menu",
     "nav.closeMenu": "Close menu",
@@ -84,8 +81,11 @@ export const dictionaries: Record<Locale, Dictionary> = {
     "common.skipContent": "Skip to content",
     "common.cancel": "Cancel",
     "common.confirm": "Confirm",
-    "common.copy": "Copy",
-    "common.copied": "Copied",
+    "common.copyLink": "Copy link",
+    "common.copyCode": "Copy code",
+    "common.linkCopied": "Link copied",
+    "common.codeCopied": "Code copied",
+    "common.copyFailed": "Could not copy automatically. Select the text and copy it manually.",
     "common.online": "Connected",
     "common.offline": "No connection",
     "common.connecting": "Connecting",
@@ -175,9 +175,6 @@ export const dictionaries: Record<Locale, Dictionary> = {
       "Only moments confirmed by the server are saved here. This history stays on this device.",
     "student.historyClearWarning":
       "Clearing your browser data will remove this local study history.",
-    "student.replaySoon": "Review and GapCards arrive in the next phase",
-    "student.replaySoonBody":
-      "Your confirmed moments and longer-lived Replay Token are prepared. No AI replay is available yet.",
     "student.rejoin": "Join again",
     "student.tooSoon": "Your previous signal is still settling.",
     "student.signalNotCounted": "Not counted",
@@ -262,9 +259,6 @@ export const dictionaries: Record<Locale, Dictionary> = {
     "summary.note":
       "These are measured participation events. They do not measure understanding and low activity cannot establish that everyone understood.",
     "summary.back": "Back to lecture",
-    "summary.futureAI": "BriefNext is prepared, not generated",
-    "summary.futureAIBody":
-      "Clusters are persisted for future transcript-grounded retrieval. This build intentionally does not call an LLM.",
     "summary.download": "Open detailed heatmap data",
     "privacy.title": "Privacy, in plain language",
     "privacy.intro":
@@ -311,7 +305,6 @@ export const dictionaries: Record<Locale, Dictionary> = {
     ...teachingDictionaries.ru,
     ...replayDictionaries.ru,
     ...gapcardsDictionaries.ru,
-    ...transcriptDictionaries.ru,
     "brand.name": "DärisAI",
     "brand.tagline": "Сделайте понимание видимым.",
     "lecture.scheduled": "Запланирована",
@@ -360,7 +353,6 @@ export const dictionaries: Record<Locale, Dictionary> = {
     "nav.join": "Присоединиться",
     "nav.teach": "Начать преподавать",
     "nav.privacy": "Приватность",
-    "nav.status": "Статус",
     "nav.project": "Проект",
     "nav.menu": "Открыть меню",
     "nav.closeMenu": "Закрыть меню",
@@ -373,8 +365,11 @@ export const dictionaries: Record<Locale, Dictionary> = {
     "common.skipContent": "Перейти к содержимому",
     "common.cancel": "Отмена",
     "common.confirm": "Подтвердить",
-    "common.copy": "Копировать",
-    "common.copied": "Скопировано",
+    "common.copyLink": "Скопировать ссылку",
+    "common.copyCode": "Скопировать код",
+    "common.linkCopied": "Ссылка скопирована",
+    "common.codeCopied": "Код скопирован",
+    "common.copyFailed": "Не удалось скопировать автоматически. Выделите текст и скопируйте его вручную.",
     "common.online": "Подключено",
     "common.offline": "Нет связи",
     "common.connecting": "Подключение",
@@ -463,9 +458,6 @@ export const dictionaries: Record<Locale, Dictionary> = {
       "Здесь сохраняются только подтверждённые сервером моменты. История остаётся на устройстве.",
     "student.historyClearWarning":
       "Очистка данных браузера удалит эту локальную историю.",
-    "student.replaySoon": "Replay и GapCards появятся на следующем этапе",
-    "student.replaySoonBody":
-      "Подтверждённые моменты и долгоживущий Replay Token уже готовы. AI-replay пока не реализован.",
     "student.rejoin": "Войти снова",
     "student.tooSoon": "Предыдущий сигнал ещё обрабатывается.",
     "student.signalNotCounted": "Не засчитано",
@@ -549,9 +541,6 @@ export const dictionaries: Record<Locale, Dictionary> = {
     "summary.note":
       "Это измеренные события участия. Они не измеряют понимание, и низкая активность не доказывает, что всё понятно.",
     "summary.back": "Вернуться к лекции",
-    "summary.futureAI": "BriefNext подготовлен, но не сгенерирован",
-    "summary.futureAIBody":
-      "Кластеры сохранены для будущего retrieval по транскрипту. Эта сборка намеренно не вызывает LLM.",
     "summary.download": "Открыть данные тепловой карты",
     "privacy.title": "Приватность простыми словами",
     "privacy.intro":
@@ -597,7 +586,6 @@ export const dictionaries: Record<Locale, Dictionary> = {
     ...teachingDictionaries.kk,
     ...replayDictionaries.kk,
     ...gapcardsDictionaries.kk,
-    ...transcriptDictionaries.kk,
     "brand.name": "DärisAI",
     "brand.tagline": "Түсінуді көрінетін етіңіз.",
     "lecture.scheduled": "Жоспарланған",
@@ -646,7 +634,6 @@ export const dictionaries: Record<Locale, Dictionary> = {
     "nav.join": "Дәріске қосылу",
     "nav.teach": "Сабақ беруді бастау",
     "nav.privacy": "Құпиялық",
-    "nav.status": "Мәртебе",
     "nav.project": "Жоба",
     "nav.menu": "Мәзірді ашу",
     "nav.closeMenu": "Мәзірді жабу",
@@ -659,8 +646,11 @@ export const dictionaries: Record<Locale, Dictionary> = {
     "common.skipContent": "Мазмұнға өту",
     "common.cancel": "Болдырмау",
     "common.confirm": "Растау",
-    "common.copy": "Көшіру",
-    "common.copied": "Көшірілді",
+    "common.copyLink": "Сілтемені көшіру",
+    "common.copyCode": "Кодты көшіру",
+    "common.linkCopied": "Сілтеме көшірілді",
+    "common.codeCopied": "Код көшірілді",
+    "common.copyFailed": "Автоматты түрде көшіру мүмкін болмады. Мәтінді таңдап, қолмен көшіріңіз.",
     "common.online": "Қосылды",
     "common.offline": "Байланыс жоқ",
     "common.connecting": "Қосылуда",
@@ -747,9 +737,6 @@ export const dictionaries: Record<Locale, Dictionary> = {
       "Мұнда тек сервер растаған сәттер сақталады. Тарих осы құрылғыда қалады.",
     "student.historyClearWarning":
       "Браузер деректерін тазалау осы жергілікті тарихты жояды.",
-    "student.replaySoon": "Replay және GapCards келесі кезеңде",
-    "student.replaySoonBody":
-      "Расталған сәттер мен ұзақ өмірлі Replay Token дайын. AI-replay әзірге жоқ.",
     "student.rejoin": "Қайта қосылу",
     "student.tooSoon": "Алдыңғы сигнал әлі өңделуде.",
     "student.signalNotCounted": "Саналмады",
@@ -833,9 +820,6 @@ export const dictionaries: Record<Locale, Dictionary> = {
     "summary.note":
       "Бұл өлшенген қатысу оқиғалары. Олар түсінуді өлшемейді, ал төмен белсенділік бәрі түсінгенін дәлелдемейді.",
     "summary.back": "Дәріске оралу",
-    "summary.futureAI": "BriefNext дайындалды, бірақ жасалған жоқ",
-    "summary.futureAIBody":
-      "Кластерлер болашақ транскрипт негізіндегі іздеу үшін сақталды. Бұл құрылым LLM шақырмайды.",
     "summary.download": "Жылу картасының деректерін ашу",
     "privacy.title": "Құпиялық қарапайым тілмен",
     "privacy.intro":

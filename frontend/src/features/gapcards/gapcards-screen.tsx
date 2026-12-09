@@ -4,13 +4,11 @@ import { ArrowLeft, ArrowRight, BookOpen, RefreshCw, WifiOff } from "lucide-reac
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { SiteHeader } from "@/components/site-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { LanguageSwitcher } from "@/components/ui/language-switcher";
-import { Logo } from "@/components/ui/logo";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ThemeSwitcher } from "@/components/ui/theme-switcher";
 import { api, ApiError } from "@/lib/api/client";
 import { useI18n } from "@/lib/i18n";
 import { getHistoryRevision, getSession, listConfirmedSignals, listReplayProgress, listStoredGapCards, reviewStoredGapCard, saveStoredGapCards, type GapCardRating, type LocalSession, type StoredGapCard } from "@/lib/storage/db";
@@ -220,9 +218,12 @@ function GapCardsContent({ lectureId }: { lectureId: string }) {
   const nextReview = dueDate && Number.isFinite(dueDate.getTime()) ? new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(dueDate) : null;
 
   return <div className="app-page">
-    <header className="app-header"><div className="container-page flex items-center justify-between gap-3"><Logo /><div className="flex items-center gap-1"><LanguageSwitcher /><ThemeSwitcher /></div></div></header>
+    <SiteHeader />
     <main id="main" className="container-page max-w-4xl py-8 sm:py-12">
-      <Link href={`/replay/${lectureId}`} className="inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-semibold text-muted hover:text-foreground"><ArrowLeft aria-hidden className="size-4" />{t("gapcards.replay")}</Link>
+      <nav aria-label={t("materials.title")} className="flex flex-wrap items-center gap-x-6">
+        <Link href="/materials" className="inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-semibold text-muted hover:text-foreground"><ArrowLeft aria-hidden className="size-4" />{t("materials.back")}</Link>
+        <Link href={`/replay/${lectureId}`} className="inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-semibold text-muted hover:text-foreground">{t("gapcards.replay")}</Link>
+      </nav>
       <div className="app-hero mt-5">
         {session ? <p className="mb-4 break-words text-sm font-medium text-muted">{session.lecture.title}</p> : null}
         <h1 className="text-[clamp(2rem,5vw,3.75rem)] font-bold leading-tight tracking-tight">{t("gapcards.title")}</h1>

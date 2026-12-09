@@ -1,7 +1,7 @@
 import type { Locale } from "./dictionaries";
 
 const en = {
-  "cohort.title": "Cohort Memory",
+  "cohort.title": "Course memory",
   "cohort.open": "View course memory",
   "cohort.subtitle": "Observed signals and Ripple clusters across completed lectures, grouped by concept.",
   "cohort.back": "My lectures",
@@ -44,9 +44,7 @@ const en = {
   "cohort.structuralShare": "{min}–{max} confusion share across the affected terms",
   "cohort.structuralTerms": "Terms: {terms}",
   "cohort.structuralRule": "Rule: at least {terms} consecutive terms with a confusion share of {share} or more and sufficient lecture data.",
-  "cohort.provenance.synthetic": "Synthetic demo data",
   "cohort.provenance.observed": "Observed data",
-  "cohort.provenance.mixed": "Mixed data",
 };
 
 export const cohortDictionaries = {
@@ -95,9 +93,7 @@ export const cohortDictionaries = {
     "cohort.structuralShare": "Доля затруднений {min}–{max} в затронутых семестрах",
     "cohort.structuralTerms": "Семестры: {terms}",
     "cohort.structuralRule": "Правило: не менее {terms} последовательных семестров с долей затруднений {share} и выше при достаточном объёме лекций.",
-    "cohort.provenance.synthetic": "Синтетические демо-данные",
     "cohort.provenance.observed": "Наблюдаемые данные",
-    "cohort.provenance.mixed": "Смешанные данные",
   },
   kk: {
     "cohort.title": "Курс жады",
@@ -143,8 +139,6 @@ export const cohortDictionaries = {
     "cohort.structuralShare": "Тиісті семестрлерде қиындық үлесі {min}–{max}",
     "cohort.structuralTerms": "Семестрлер: {terms}",
     "cohort.structuralRule": "Ереже: қиындық үлесі {share} және одан жоғары, дәрістер көлемі жеткілікті кемінде {terms} тізбектелген семестр.",
-    "cohort.provenance.synthetic": "Синтетикалық демо-деректер",
     "cohort.provenance.observed": "Бақыланған деректер",
-    "cohort.provenance.mixed": "Аралас деректер",
   },
 } satisfies Record<Locale, Record<keyof typeof en, string>>;

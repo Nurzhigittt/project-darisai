@@ -7,6 +7,13 @@ const nextConfig: NextConfig = {
   experimental: {
     optimizePackageImports: ["lucide-react"],
   },
+  async redirects() {
+    // The study-card pages now live inside the single "My materials" section.
+    return [
+      { source: "/gapcards", destination: "/materials", permanent: true },
+      { source: "/gapcards/:lectureId", destination: "/materials/:lectureId", permanent: true },
+    ];
+  },
   async headers() {
     return [
       {

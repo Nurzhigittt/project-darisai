@@ -115,9 +115,8 @@ Template fallback is a real supported path and is labelled `source=template`.
 
 - Synthetic transcript: `backend/app/demo/scenarios/bernoulli_ru.json`
 - Isolated demo backend: `POST /api/v1/demo/lectures` (professor only)
-- Seed synthetic cohort history: `python scripts/seed_cohort_demo.py --course-id <uuid>`
 
-All demo/cohort data is labelled synthetic. Do not present it as real institutional history.
+Demo lectures are excluded from Course memory. Cohort aggregates and structural gaps are computed only from real, ended lectures (`cohort_stats.synthetic = false`); synthetic cohort history is never seeded or displayed.
 
 ## 9. Visual verification
 

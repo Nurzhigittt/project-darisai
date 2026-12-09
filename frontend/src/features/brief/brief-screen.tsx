@@ -360,7 +360,6 @@ function BriefContent({ lectureId }: { lectureId: string }) {
         </Button>
       </div>
       {lecture ? <nav aria-label={t("teaching.related")} className="mt-5 flex flex-wrap gap-2.5">
-        <Link href={`/transcript/${lectureId}`} className="inline-flex min-h-11 items-center rounded-2xl border border-border bg-surface/75 px-4 py-2 text-sm font-medium hover:bg-primary-soft/60">{t("teaching.transcript")}</Link>
         <Link href={`/cohort/${lecture.course_id}`} className="inline-flex min-h-11 items-center rounded-2xl border border-border bg-surface/75 px-4 py-2 text-sm font-medium hover:bg-primary-soft/60">{t("teaching.cohort")}</Link>
         <Link href={`/settings/autonomy/${lectureId}`} className="inline-flex min-h-11 items-center rounded-2xl border border-border bg-surface/75 px-4 py-2 text-sm font-medium hover:bg-primary-soft/60">{t("teaching.autonomy")}</Link>
       </nav> : null}

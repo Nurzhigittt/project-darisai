@@ -166,21 +166,18 @@ def test_canonical_concepts_insight_history_and_handoff_lifecycle(
     assert client.post("/api/v1/handoff/redeem", json={"token": raw_token}).status_code == 404
 
 
-def test_cohort_structural_gap_is_labeled_synthetic(client: TestClient) -> None:
-    token = _login(client)
-    lecture, _ = _prepare(client, token)
-    headers = {"Authorization": f"Bearer {token}"}
-    course_id = uuid.UUID(lecture["course_id"])
+def _seed_cohort_terms(client: TestClient, course_id: uuid.UUID, *, synthetic: bool, key: str):
     ctx = client.app.state.ctx  # type: ignore[attr-defined]
     canonical = client.portal.call(
         ctx.db.fetchrow,
         """
         INSERT INTO canonical_concepts (course_id, normalized_key, title)
-        VALUES ($1, 'test-pressure', 'Pressure and flow')
+        VALUES ($1, $2, 'Pressure and flow')
         ON CONFLICT (course_id, normalized_key) DO UPDATE SET title = EXCLUDED.title
         RETURNING id
         """,
         course_id,
+        key,
     )
     for term, order, share in (
         ("2025-Fall", 1, 0.7),
@@ -193,26 +190,47 @@ def test_cohort_structural_gap_is_labeled_synthetic(client: TestClient) -> None:
             INSERT INTO cohort_stats
                 (course_id, concept_canonical_id, term, confused_share, lectures,
                  synthetic, term_order)
-            VALUES ($1, $2, $3, $4, 6, true, $5)
+            VALUES ($1, $2, $3, $4, 6, $5, $6)
             ON CONFLICT (course_id, concept_canonical_id, term) DO UPDATE SET
                 confused_share = EXCLUDED.confused_share,
+                synthetic = EXCLUDED.synthetic,
                 term_order = EXCLUDED.term_order
             """,
             course_id,
             canonical["id"],
             term,
             share,
+            synthetic,
             order,
         )
+
+
+def test_cohort_structural_gap_from_real_data_is_observed(client: TestClient) -> None:
+    token = _login(client)
+    lecture, _ = _prepare(client, token)
+    headers = {"Authorization": f"Bearer {token}"}
+    _seed_cohort_terms(client, uuid.UUID(lecture["course_id"]), synthetic=False, key="test-real")
     response = client.get(
         f"/api/v1/courses/{lecture['course_id']}/cohort-memory", headers=headers
     )
     assert response.status_code == 200, response.text
     gaps = response.json()["structural_gaps"]
     assert len(gaps) == 1
-    assert gaps[0]["provenance"] == "synthetic"
+    assert gaps[0]["provenance"] == "observed"
     assert gaps[0]["consecutive_terms"] == 3
     assert gaps[0]["terms"] == ["2025-Fall", "2026-Spring", "2026-Fall"]
+
+
+def test_cohort_memory_never_exposes_synthetic_history(client: TestClient) -> None:
+    token = _login(client)
+    lecture, _ = _prepare(client, token)
+    headers = {"Authorization": f"Bearer {token}"}
+    _seed_cohort_terms(client, uuid.UUID(lecture["course_id"]), synthetic=True, key="test-synthetic")
+    response = client.get(
+        f"/api/v1/courses/{lecture['course_id']}/cohort-memory", headers=headers
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["structural_gaps"] == []
 
 
 def test_autonomy_requires_observation_and_explicit_eligibility(client: TestClient) -> None:

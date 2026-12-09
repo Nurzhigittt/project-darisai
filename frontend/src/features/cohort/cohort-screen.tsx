@@ -41,7 +41,9 @@ function MetricCell({ value, percent = false, shade = false }: { value?: number 
 
 function StructuralGaps({ memory }: { memory: CohortMemory }) {
   const { locale, t } = useI18n();
-  const gaps = memory.structural_gaps ?? [];
+  // Only gaps derived from real lecture data are shown. Synthetic or mixed rows
+  // must never reach the professor, even if an older backend still returns them.
+  const gaps = (memory.structural_gaps ?? []).filter((gap) => gap.provenance === "observed");
   if (gaps.length === 0) return null;
   const percent = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 0 });
   return <section className="mt-10" aria-labelledby="cohort-structural-title">
@@ -54,9 +56,7 @@ function StructuralGaps({ memory }: { memory: CohortMemory }) {
             <h3 className="break-words text-xl font-bold leading-7">{gap.concept_title}</h3>
             <code className="mt-2 block break-all font-mono text-xs leading-5 text-muted">{gap.concept_canonical_id}</code>
           </div>
-          <Badge tone={gap.provenance === "synthetic" ? "attention" : gap.provenance === "mixed" ? "primary" : "positive"}>
-            {t(`cohort.provenance.${gap.provenance}`)}
-          </Badge>
+          <Badge tone="positive">{t("cohort.provenance.observed")}</Badge>
         </div>
         <p className="mt-5 border-t border-border/70 pt-5 text-sm font-semibold leading-7">{t("cohort.structuralShare", { min: percent.format(gap.min_confused_share), max: percent.format(gap.max_confused_share) })}</p>
         <p className="mt-2 break-words text-sm leading-7 text-muted">{t("cohort.structuralTerms", { terms: gap.terms.join(" → ") })}</p>
@@ -68,7 +68,7 @@ function StructuralGaps({ memory }: { memory: CohortMemory }) {
 
 function CohortTable({ memory }: { memory: CohortMemory }) {
   const { t } = useI18n();
-  const titles = new Map((memory.structural_gaps ?? []).map((gap) => [gap.concept_canonical_id, gap.concept_title]));
+  const titles = new Map((memory.structural_gaps ?? []).filter((gap) => gap.provenance === "observed").map((gap) => [gap.concept_canonical_id, gap.concept_title]));
   return <section className="app-panel mt-7 p-5 sm:p-8" aria-labelledby="cohort-table-title">
     <h2 id="cohort-table-title" className="text-2xl font-bold">{t("cohort.tableTitle")}</h2>
     <p className="mt-2 text-sm leading-6 text-muted">{t("cohort.identifiers")}</p>

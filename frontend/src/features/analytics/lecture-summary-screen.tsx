@@ -142,7 +142,6 @@ export function LectureSummaryScreen({ lectureId }: { lectureId: string }) {
               <h1>{summary.title}</h1>
               <p className="mt-4 text-muted">{t("summary.title")}</p>
               <div className={styles.actions}>
-                <Link href={`/transcript/${lectureId}`} className="inline-flex min-h-11 items-center rounded-xl border border-border px-4 text-sm font-semibold">{t("teaching.transcript")}</Link>
                 <Link href={`/settings/autonomy/${lectureId}`} className="inline-flex min-h-11 items-center rounded-xl border border-border px-4 text-sm font-semibold">
                   {t("teaching.autonomy")}
                 </Link>

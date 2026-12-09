@@ -25,7 +25,7 @@ export function SiteHeader() {
       <div className="container-page flex h-16 items-center justify-between gap-4">
         <Logo />
         <nav aria-label={t("nav.main")} className="ml-auto hidden items-center gap-5 lg:flex">
-          <Link href="/gapcards" className="rounded-lg py-3 text-sm font-medium hover:text-primary">{t("learning.title")}</Link>
+          <Link href="/materials" className="rounded-lg py-3 text-sm font-medium hover:text-primary">{t("materials.title")}</Link>
           <Link
             href="/#join"
             className="rounded-lg py-3 text-sm font-medium hover:text-primary"
@@ -43,12 +43,6 @@ export function SiteHeader() {
             className="rounded-lg py-3 text-sm font-medium hover:text-primary"
           >
             {t("nav.privacy")}
-          </Link>
-          <Link
-            href="/status"
-            className="rounded-lg py-3 text-sm font-medium hover:text-primary"
-          >
-            {t("nav.status")}
           </Link>
         </nav>
         <div className="flex items-center gap-1.5">
@@ -76,7 +70,7 @@ export function SiteHeader() {
           className="border-t border-border bg-surface px-5 py-4 lg:hidden"
         >
           <ul className="grid gap-1 text-sm font-semibold">
-            <li><Link href="/gapcards" onClick={() => setOpen(false)} className="block rounded-lg px-3 py-3">{t("learning.title")}</Link></li>
+            <li><Link href="/materials" onClick={() => setOpen(false)} className="block rounded-lg px-3 py-3">{t("materials.title")}</Link></li>
             <li>
               <Link href="/#join" onClick={() => setOpen(false)} className="block rounded-lg px-3 py-3">
                 {t("nav.join")}
@@ -90,11 +84,6 @@ export function SiteHeader() {
             <li>
               <Link href="/privacy" onClick={() => setOpen(false)} className="block rounded-lg px-3 py-3">
                 {t("nav.privacy")}
-              </Link>
-            </li>
-            <li>
-              <Link href="/status" onClick={() => setOpen(false)} className="block rounded-lg px-3 py-3">
-                {t("nav.status")}
               </Link>
             </li>
           </ul>

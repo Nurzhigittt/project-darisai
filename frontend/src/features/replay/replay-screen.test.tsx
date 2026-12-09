@@ -172,7 +172,7 @@ describe("ReplayScreen with real local storage and API client", () => {
     expect(turns[0]).toMatchObject({ stage: "mcq", state_token: null, input: null, history: [] });
     expect(turns[1]).toMatchObject({ stage: "socratic", state_token: stateToken, input: { choice_id: "a", text: "Net force" } });
     expect(turns[2]).toMatchObject({ state_token: stateToken, input: { text: "Acceleration depends on the resultant force." } });
-    expect(screen.getByRole("link", { name: label("replay.gapcards") })).toHaveAttribute("href", `/gapcards/${lectureId}`);
+    expect(screen.getByRole("link", { name: label("replay.gapcards") })).toHaveAttribute("href", `/materials/${lectureId}`);
   });
 
   it("sends the selected MCQ meaning within the server text and total input limits", async () => {

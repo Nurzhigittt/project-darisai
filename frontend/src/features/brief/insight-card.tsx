@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import type { HandoffLink, Insight } from "@/lib/api/client";
+import { copyText } from "@/lib/clipboard";
 import { useI18n } from "@/lib/i18n";
 
 import { insightActions, safeHandoffUrl } from "./insight-actions";
@@ -35,13 +36,9 @@ export function InsightCard({ insight, link, disabled, busy, onApprove, onEdit, 
 
   async function copy() {
     if (!url) return;
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-      setCopyFailed(false);
-    } catch {
-      setCopyFailed(true);
-    }
+    const ok = await copyText(url);
+    setCopied(ok);
+    setCopyFailed(!ok);
   }
 
   return <article data-testid={`insight-${insight.insight_id}`}>
@@ -87,12 +84,12 @@ export function InsightCard({ insight, link, disabled, busy, onApprove, onEdit, 
         <Input label={t("brief.link")} readOnly value={url} onFocus={(event) => event.target.select()} />
         <p className="text-sm text-muted">{t("brief.linkExpires", { date: new Date(link.expires_at).toLocaleString(locale) })}</p>
         <div className="flex flex-wrap items-center gap-3">
-          <Button variant="secondary" onClick={() => void copy()}><Copy aria-hidden className="size-4" />{t(copied ? "common.copied" : "insight.copy")}</Button>
+          <Button variant="secondary" onClick={() => void copy()}><Copy aria-hidden className="size-4" />{t(copied ? "common.linkCopied" : "insight.copy")}</Button>
           <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 font-semibold underline">
             {t("insight.view")}<ExternalLink aria-hidden className="size-4" />
           </a>
         </div>
-        <p role="status" className="text-sm">{copyFailed ? t("brief.copyFailed") : copied ? t("common.copied") : ""}</p>
+        <p role="status" className="text-sm">{copyFailed ? t("brief.copyFailed") : copied ? t("common.linkCopied") : ""}</p>
       </div> : null}
     </Card>
   </article>;

@@ -91,8 +91,8 @@ test("landing: Kazakh dark theme fits 320px with accessible menu and form states
   await menu.click();
   const panel = page.locator("#landing-navigation");
   await expect(panel).toBeVisible();
-  await expect(panel.getByRole("link", { name: label("kk", "learning.title"), exact: true }))
-    .toHaveAttribute("href", "/gapcards");
+  await expect(panel.getByRole("link", { name: label("kk", "materials.title"), exact: true }))
+    .toHaveAttribute("href", "/materials");
   await assertAccessibleAndFits(page);
   await panel.getByRole("link", { name: copy.nav.how, exact: true }).focus();
   await page.keyboard.press("Escape");

@@ -426,9 +426,9 @@ export function StudentLectureScreen({ lectureId }: { lectureId: string }) {
                   </ul>
                 )}
               </div>
-              <nav className="mt-7 flex flex-wrap justify-center gap-3" aria-label={t("learning.title")}>
+              <nav className="mt-7 flex flex-wrap justify-center gap-3" aria-label={t("materials.title")}>
                 <Link href={`/replay/${lectureId}`} className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-primary px-5 font-semibold text-primary-foreground"><Sparkles aria-hidden className="size-4" />{t("learning.replay")}</Link>
-                <Link href={`/gapcards/${lectureId}`} className="inline-flex min-h-12 items-center rounded-xl border border-border px-5 font-semibold">{t("learning.cards")}</Link>
+                <Link href={`/materials/${lectureId}`} className="inline-flex min-h-12 items-center rounded-xl border border-border px-5 font-semibold">{t("learning.cards")}</Link>
               </nav>
               <div className="mt-6 flex flex-wrap justify-center gap-2">
                 <Button variant="secondary" onClick={() => setHistoryOpen(true)}>

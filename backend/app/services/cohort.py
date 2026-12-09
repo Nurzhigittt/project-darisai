@@ -52,6 +52,9 @@ class CohortMemoryService:
                   AND lecture.status = 'ended'
                   AND lecture.unique_participants >= $3
                   AND concept.canonical_id IS NOT NULL
+                  AND NOT EXISTS (
+                      SELECT 1 FROM demo_sessions AS demo WHERE demo.lecture_id = lecture.id
+                  )
                 GROUP BY lecture.id, concept.canonical_id
             ),
             per_lecture AS (
@@ -135,6 +138,7 @@ class CohortMemoryService:
             LEFT JOIN canonical_concepts AS canonical
               ON canonical.id = stats.concept_canonical_id
             WHERE stats.course_id = $1
+              AND stats.synthetic = FALSE
             ORDER BY stats.concept_canonical_id, stats.term_order, stats.term
             """,
             course_id,

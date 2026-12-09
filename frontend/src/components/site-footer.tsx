@@ -18,11 +18,10 @@ export function SiteFooter() {
           <p className="mt-3 max-w-xs text-xs leading-6 text-muted">{t("footer.tagline")}</p>
         </div>
         <nav aria-label={t("footer.product")} className="flex flex-wrap items-start gap-x-6 gap-y-3 text-xs font-medium">
-          <Link href="/gapcards" className="py-3">{t("learning.title")}</Link>
+          <Link href="/materials" className="py-3">{t("materials.title")}</Link>
           <Link href="/#join" className="py-3">{t("nav.join")}</Link>
           <Link href="/login" className="py-3">{t("nav.teach")}</Link>
           <Link href="/privacy" className="py-3">{t("nav.privacy")}</Link>
-          <Link href="/status" className="py-3">{t("nav.status")}</Link>
           <a href={`${API_URL}/api/v1/privacy/manifest`} className="py-3">{t("footer.manifest")}</a>
           <a href={`${API_URL}/api/v1/openapi.json`} className="py-3">{t("footer.api")}</a>
           <a href={githubUrl} target="_blank" rel="noreferrer" className="py-3">{t("footer.github")}</a>

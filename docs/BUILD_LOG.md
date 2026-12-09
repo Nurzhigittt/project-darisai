@@ -349,3 +349,19 @@ The 40-student template demonstration passed in 85.55 s, including 40 accepted s
 Pre-publication local checks: Ruff 0.14.5 passed (the newer host Ruff 0.15.20 reports two ASYNC240 findings; the repository-pinned binary was used); mypy passed for 84 source files; pytest 127 passed in 27.38 s; frontend ESLint/TypeScript passed, 188 tests passed, production webpack build passed. Reused external node_modules caused standalone tracing warnings; the verified deployment uses next start with installed dependencies, not the standalone export.
 
 Description/topics updates returned HTTP 404 for the push-only account. Social preview requires an administrator. Permanent hosting and Docker remain unverified. See `docs/FINAL_PUBLICATION.md` for the publication boundary.
+
+## Roadmap Stage 1 — UI/UX improvements (branch `feat/stage-1-ui-ux`)
+
+- **1.1** Removed the technical transcript screen (`/transcript/[lectureId]`, `features/transcript`, its dictionary and tests) and every link to it (professor home, summary, BriefNext). No replacement upload/status UI was added. Backend transcript/audio endpoints and the API client wrappers are untouched for Stage 2.
+- **1.2** Reworded messages that pointed to the removed screen (`brief.insufficientEvidence`, `replay.noEvidence`); removed dead stale keys (`student.replaySoon*`, `summary.futureAI*`, `gapcards.templateNotice`, `replay.templateNote`); one name for the section — "Course memory / Память курса / Курс жады" — in the page title, the course link and the document title; GapCards screen now uses the shared `SiteHeader`.
+- **1.3** Cards live in one section, **My materials** (`/materials`, `/materials/[lectureId]`); `/gapcards*` permanently redirects (308). Navigation, landing and footer links, Replay link and the student screen were updated; the cards screen links back to the section. Service-worker cache bumped to `daris-shell-v6` so stale cached routes are dropped.
+- **1.4** Course memory no longer shows synthetic data: SQL excludes demo-session lectures and `cohort_stats.synthetic = true` rows; the UI renders only `observed` gaps; `scripts/seed_cohort_demo.py` removed; docs updated. The `provenance` enum is unchanged (contract stability). The existing empty state is shown when there is no real history.
+- **1.5** `/status` removed from the header, mobile menu, footer and landing footer. The page and the backend endpoint stay (monitoring, e2e axe check) but are `noindex` and unlinked.
+- **1.6** Join **link** and join **code** now have separate handlers, buttons, success messages and manual-copy fallback (`QRCodePanel`); BriefNext link copy says "Link copied"; shared `lib/clipboard.ts`.
+
+Verification (local, this run):
+
+- Frontend: ESLint clean, `tsc --noEmit` clean, **180 unit tests passed** (baseline before changes: 189; the transcript screen's tests were removed, new tests added for copy link/code, navigation and cohort provenance), `next build` passed. Production-server smoke test: `/gapcards` → 308 `/materials`, `/gapcards/abc` → 308 `/materials/abc`, `/transcript/abc` → 404, `/status` → 200, no `/status` link in landing/privacy HTML.
+- Backend: Ruff clean, mypy clean (84 files), **106 unit tests passed**. Integration tests (including the rewritten cohort provenance tests) were **not run**: no PostgreSQL/pgvector server in this environment.
+- Playwright E2E was **not run** (needs a running API and web server). `e2e/landing-design.spec.ts` was updated for `/materials`.
+- Not done: README gallery screenshots (`transcript.png`, `gapcards-library.png`) still show the old UI and must be regenerated.

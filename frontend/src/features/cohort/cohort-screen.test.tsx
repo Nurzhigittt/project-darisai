@@ -283,26 +283,40 @@ describe("CohortScreen", () => {
     expect(screen.getByRole("button", { name: label("cohort.retry") })).toBeDisabled();
   });
 
-  it("renders structural gaps with explicit synthetic provenance and canonical titles", async () => {
+  function gap(provenance: "synthetic" | "observed" | "mixed", title: string) {
+    return {
+      concept_canonical_id: conceptId,
+      concept_title: title,
+      terms: ["2025-Fall", "2026-Spring", "2026-Fall"],
+      consecutive_terms: 3,
+      min_confused_share: 0.66,
+      max_confused_share: 0.74,
+      provenance,
+      note: "Structural-gap rule.",
+    };
+  }
+
+  it("renders observed structural gaps with canonical titles", async () => {
     signIn();
-    mockApi(() => ({
-      ...memory(),
-      structural_gaps: [{
-        concept_canonical_id: conceptId,
-        concept_title: "Pressure and flow",
-        terms: ["2025-Fall", "2026-Spring", "2026-Fall"],
-        consecutive_terms: 3,
-        min_confused_share: 0.66,
-        max_confused_share: 0.74,
-        provenance: "synthetic",
-        note: "Structural-gap rule.",
-      }],
-    }));
+    mockApi(() => ({ ...memory(), structural_gaps: [gap("observed", "Pressure and flow")] }));
     render(ui());
     expect(await screen.findByRole("heading", { name: label("cohort.structuralTitle") })).toBeInTheDocument();
     expect(screen.getAllByText("Pressure and flow").length).toBeGreaterThan(0);
-    expect(screen.getByText(label("cohort.provenance.synthetic"))).toBeInTheDocument();
+    expect(screen.getByText(label("cohort.provenance.observed"))).toBeInTheDocument();
     expect(screen.getByText(label("cohort.structuralTerms").replace("{terms}", "2025-Fall → 2026-Spring → 2026-Fall"))).toBeInTheDocument();
     expect(screen.getByText(label("cohort.structuralRule").replace("{terms}", "3").replace("{share}", "60%"))).toBeInTheDocument();
+  });
+
+  it("never shows synthetic or mixed structural gaps", async () => {
+    signIn();
+    mockApi(() => ({
+      ...memory(),
+      structural_gaps: [gap("synthetic", "Invented synthetic concept"), gap("mixed", "Invented mixed concept")],
+    }));
+    render(ui());
+    expect(await screen.findByRole("table")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: label("cohort.structuralTitle") })).not.toBeInTheDocument();
+    expect(screen.queryByText("Invented synthetic concept")).not.toBeInTheDocument();
+    expect(screen.queryByText("Invented mixed concept")).not.toBeInTheDocument();
   });
 });

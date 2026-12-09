@@ -99,7 +99,7 @@ export function LandingScreen() {
           <Logo className={styles.logo} />
           <nav className={styles.desktopNav} aria-label={navigationLabels[locale]}>
             {nav.map((item) => <a key={item.href} href={item.href}>{item.label}</a>)}
-            <Link href="/gapcards">{t("learning.title")}</Link>
+            <Link href="/materials">{t("materials.title")}</Link>
           </nav>
           <div className={styles.headerActions}>
             <label className={styles.language}>
@@ -126,7 +126,7 @@ export function LandingScreen() {
             id="landing-navigation" className={styles.mobileNav} aria-label={navigationLabels[locale]}
           >
             {nav.map((item) => <a key={item.href} href={item.href} onClick={() => setMenuOpen(false)}>{item.label}</a>)}
-            <Link href="/gapcards" onClick={() => setMenuOpen(false)}>{t("learning.title")}</Link>
+            <Link href="/materials" onClick={() => setMenuOpen(false)}>{t("materials.title")}</Link>
             <a href="#join" onClick={focusJoin}>{copy.nav.students}</a>
             <Link href="/login">{copy.nav.login}</Link>
           </nav>
@@ -277,9 +277,8 @@ export function LandingScreen() {
         <div className={`${styles.container} ${styles.footerTop}`}>
           <div><Logo className={styles.logo} /><p>{copy.footer.tagline}</p></div>
           <nav aria-label={t("footer.product")}>
-            <Link href="/gapcards">{t("learning.title")}</Link>
+            <Link href="/materials">{t("materials.title")}</Link>
             <Link href="/privacy">{copy.footer.privacy}</Link>
-            <Link href="/status">{copy.footer.status}</Link>
             <a href={`${API_URL}/api/v1/privacy/manifest`}>{t("footer.manifest")}</a>
             <a href={`${API_URL}/api/v1/openapi.json`}>{t("footer.api")}</a>
             <a href={githubUrl} target="_blank" rel="noreferrer">GitHub</a>

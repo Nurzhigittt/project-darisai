@@ -40,7 +40,7 @@ export function LearningLibrary() {
         <div className="mb-6 flex size-14 items-center justify-center rounded-2xl border border-primary/15 bg-surface/70 text-primary">
           <BookOpen aria-hidden className="size-7" />
         </div>
-        <h1 className="text-[clamp(2rem,5vw,3.75rem)] font-bold leading-tight tracking-tight">{t("learning.title")}</h1>
+        <h1 className="text-[clamp(2rem,5vw,3.75rem)] font-bold leading-tight tracking-tight">{t("materials.title")}</h1>
         <p className="mt-4 max-w-2xl text-base leading-7 text-muted sm:text-lg">{t("library.local")}</p>
       </div>
       {message ? <p className="app-panel app-panel-mint mt-6 p-5 text-sm leading-6" role="status">{t(message)}</p> : null}
@@ -59,7 +59,7 @@ export function LearningLibrary() {
             <Link href={`/replay/${session.lectureId}`} className="inline-flex min-h-12 items-center gap-2 rounded-2xl bg-gradient-to-br from-primary to-primary-strong px-5 py-3 text-sm font-semibold text-primary-foreground shadow-soft hover:brightness-110">
               {t("learning.replay")}<ArrowRight aria-hidden className="size-4" />
             </Link>
-            <Link href={`/gapcards/${session.lectureId}`} className="inline-flex min-h-12 items-center rounded-2xl border border-border bg-surface/70 px-5 py-3 text-sm font-semibold hover:bg-primary-soft">{t("learning.cards")}</Link>
+            <Link href={`/materials/${session.lectureId}`} className="inline-flex min-h-12 items-center rounded-2xl border border-border bg-surface/70 px-5 py-3 text-sm font-semibold hover:bg-primary-soft">{t("learning.cards")}</Link>
             <Button variant="ghost" onClick={() => setSelected(session)}>{t("library.clear")}</Button>
           </div>
         </li>)}

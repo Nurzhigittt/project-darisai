@@ -73,7 +73,7 @@ Course × concept policy: `mode` (`locked|whitelisted`), `approvals`, `rejection
 
 ### `cohort_stats`
 
-Synthetic cohort aggregates: `confused_share`, `lectures`, `synthetic` default true. No student-level rows.
+Per-term cohort aggregates: `confused_share`, `lectures`, `synthetic` (default true). Only rows with `synthetic = false` are exposed by Course memory. No student-level rows.
 
 ### `demo_fixtures`
 
@@ -139,7 +139,7 @@ Append-only audit: `id`, `insight_id`, `lecture_id`, `professor_id`, `concept_ca
 
 ### `cohort_stats.term_order`
 
-Numeric ordering for consecutive-semester structural-gap detection. `synthetic=true` is retained.
+Numeric ordering for consecutive-semester structural-gap detection.
 
 ### `demo_sessions`
 

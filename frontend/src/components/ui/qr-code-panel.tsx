@@ -2,10 +2,11 @@
 
 import { Check, Copy, ExternalLink } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
+import { copyText } from "@/lib/clipboard";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -30,22 +31,27 @@ export function QRCodePanel({
 }: Props) {
   const { t } = useI18n();
   const { push } = useToast();
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<"link" | "code" | null>(null);
+  const resetTimer = useRef<number | null>(null);
 
-  async function copyCode() {
-    try {
-      await navigator.clipboard.writeText(value);
-      setCopied(true);
-      push({ title: t("common.copied"), tone: "success" });
-      window.setTimeout(() => setCopied(false), 2_000);
-    } catch {
-      push({
-        title: t("common.copy"),
-        description: value,
-        tone: "info",
-      });
+  useEffect(() => () => {
+    if (resetTimer.current !== null) window.clearTimeout(resetTimer.current);
+  }, []);
+
+  // The join link and the join code are different things: each has its own
+  // handler, button label, success message and manual-copy fallback.
+  async function copy(kind: "link" | "code", text: string) {
+    if (await copyText(text)) {
+      setCopied(kind);
+      push({ title: t(kind === "link" ? "common.linkCopied" : "common.codeCopied"), tone: "success" });
+      if (resetTimer.current !== null) window.clearTimeout(resetTimer.current);
+      resetTimer.current = window.setTimeout(() => setCopied(null), 2_000);
+    } else {
+      push({ title: t("common.copyFailed"), description: text, tone: "info" });
     }
   }
+  const copyLink = () => copy("link", value);
+  const copyCode = () => copy("code", code);
 
   return (
     <div className={cn("flex flex-col items-center text-center", className)}>
@@ -77,13 +83,21 @@ export function QRCodePanel({
         </p>
       ) : null}
       <div className="mt-4 flex flex-wrap justify-center gap-2">
-        <Button variant="secondary" size="sm" onClick={copyCode}>
-          {copied ? (
+        <Button variant="secondary" size="sm" onClick={copyLink}>
+          {copied === "link" ? (
             <Check aria-hidden className="size-4" />
           ) : (
             <Copy aria-hidden className="size-4" />
           )}
-          {copied ? t("common.copied") : t("common.copy")}
+          {copied === "link" ? t("common.linkCopied") : t("common.copyLink")}
+        </Button>
+        <Button variant="secondary" size="sm" onClick={copyCode}>
+          {copied === "code" ? (
+            <Check aria-hidden className="size-4" />
+          ) : (
+            <Copy aria-hidden className="size-4" />
+          )}
+          {copied === "code" ? t("common.codeCopied") : t("common.copyCode")}
         </Button>
         {presentationHref ? (
           <a

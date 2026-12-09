@@ -1,5 +1,5 @@
 /* DärisAI app-shell service worker. API responses and credentials are never cached. */
-const CACHE = "daris-shell-v5";
+const CACHE = "daris-shell-v6";
 const SHELL = [
   "/",
   "/offline",

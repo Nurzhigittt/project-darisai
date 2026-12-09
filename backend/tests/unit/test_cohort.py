@@ -107,6 +107,7 @@ async def test_cohort_metrics_aggregate_only_after_both_privacy_thresholds() -> 
     assert "bucket.signals" in aggregate_query
     assert "cluster.peak_intensity" in aggregate_query
     assert "cohort_stats" not in aggregate_query
+    assert "demo_sessions" in aggregate_query  # demo lectures never count as course history
     for forbidden in ("student_id", "token_hash", "ip_address", "email"):
         assert forbidden not in aggregate_query.casefold()
     assert aggregate_args == (course_id, professor_id, MIN_LECTURE_PARTICIPANTS, 100)

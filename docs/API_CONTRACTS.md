@@ -209,7 +209,7 @@ Fixtures contain placeholder credentials, not usable secrets.
 
 - Insight decisions are append-only; `GET .../decisions` returns action, status transition, reason and timestamp. It does not expose professor IDs or content hashes to students.
 - Handoff publication revokes prior active links; redeem is rate-limited per IP, expiry/revocation are enforced, and `revoke` is professor-only.
-- Cohort `structural_gaps` carries `provenance` (`synthetic`, `observed`, `mixed`). The demo seed is explicitly synthetic.
+- Cohort `structural_gaps` carries `provenance`. The API returns only `observed` gaps (`cohort_stats.synthetic = false`) and excludes demo-session lectures from cohort aggregates; the `synthetic` and `mixed` enum values are kept for contract stability and are never emitted.
 - Autonomy defaults to `locked`; whitelist returns `AUTONOMY_NOT_ELIGIBLE` until the 30-day/approval/rejection/decision thresholds are met. No automatic publication path exists.
 - Demo endpoints only operate on `is_demo=true` lectures with an owned `demo_sessions` row.
 
