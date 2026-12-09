@@ -2,13 +2,18 @@
 
 | | |
 |---|---|
-| Status | **Proposed.** No Stage 2 product code exists; implementation starts only after this document is approved. |
+| Status | **Accepted** on 10 December 2026. Implementation proceeds slice by slice (§13). |
 | Date | 10 December 2026 |
 | Roadmap | Stage 2 — Backend, Materials Pipeline & AI (items 2.1–2.13) |
 | Decision record | [ADR-010](adr/0010-materials-pipeline.md) |
 | Branch | `feat/materials-pipeline` (stacked on `refactor/frontend-hooks`) |
 
-Sections 1–4 are for the person approving the design. Sections 5–15 are for whoever builds it
+**Approval record.** The project owner approved this design on 10 December 2026 ("Да") when asked
+whether it is acceptable including call C5 (a PDF-only lecture still needs a transcript for Replay; no
+free-form "ask the materials" box in Stage 2). Calls C1–C15 stand as written in §16; a later change to
+any of them is a deliberate design change and updates this document and ADR-010 first.
+
+Sections 1–4 were written for the person approving the design. Sections 5–15 are for whoever builds it
 (including a future session that has lost this conversation), so they repeat what the code does today
 and name the files involved. Anything marked **(my call)** is a decision taken on the project's behalf
 and is listed again in [§16](#16-calls-to-confirm). Anything marked **(unverified)** could not be

@@ -1,6 +1,6 @@
 # ADR-010: Materials pipeline — PostgreSQL task queue, unified fragments, citation union
 
-**Status:** Proposed (becomes Accepted when the Stage 2 design is approved)  
+**Status:** Accepted (design approved 10 December 2026)  
 **Date:** 10 December 2026  
 **Design:** [MATERIALS_PIPELINE.md](../MATERIALS_PIPELINE.md)
 
