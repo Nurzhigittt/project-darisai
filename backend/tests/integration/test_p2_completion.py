@@ -14,11 +14,23 @@ def _login(client: TestClient) -> str:
     return response.json()["access_token"]
 
 
-def _lecture(client: TestClient, token: str) -> dict:
-    courses = client.get(
-        "/api/v1/courses", headers={"Authorization": f"Bearer {token}"}
-    ).json()
-    course_id = courses[0]["id"]
+def _new_course(client: TestClient, token: str) -> str:
+    """A course no other test has touched, so cohort rows cannot leak between tests."""
+    response = client.post(
+        "/api/v1/courses",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"title": f"Isolated course {uuid.uuid4().hex[:8]}"},
+    )
+    assert response.status_code == 201, response.text
+    return str(response.json()["id"])
+
+
+def _lecture(client: TestClient, token: str, course_id: str | None = None) -> dict:
+    if course_id is None:
+        courses = client.get(
+            "/api/v1/courses", headers={"Authorization": f"Bearer {token}"}
+        ).json()
+        course_id = courses[0]["id"]
     response = client.post(
         "/api/v1/lectures",
         headers={"Authorization": f"Bearer {token}"},
@@ -32,8 +44,10 @@ def _lecture(client: TestClient, token: str) -> dict:
     return response.json()
 
 
-def _prepare(client: TestClient, token: str) -> tuple[dict, str]:
-    lecture = _lecture(client, token)
+def _prepare(
+    client: TestClient, token: str, course_id: str | None = None
+) -> tuple[dict, str]:
+    lecture = _lecture(client, token, course_id)
     headers = {"Authorization": f"Bearer {token}"}
     client.post(
         f"/api/v1/lectures/{lecture['lecture_id']}/control",
@@ -207,7 +221,7 @@ def _seed_cohort_terms(client: TestClient, course_id: uuid.UUID, *, synthetic: b
 
 def test_cohort_structural_gap_from_real_data_is_observed(client: TestClient) -> None:
     token = _login(client)
-    lecture, _ = _prepare(client, token)
+    lecture, _ = _prepare(client, token, _new_course(client, token))
     headers = {"Authorization": f"Bearer {token}"}
     _seed_cohort_terms(client, uuid.UUID(lecture["course_id"]), synthetic=False, key="test-real")
     response = client.get(
@@ -223,7 +237,7 @@ def test_cohort_structural_gap_from_real_data_is_observed(client: TestClient) ->
 
 def test_cohort_memory_never_exposes_synthetic_history(client: TestClient) -> None:
     token = _login(client)
-    lecture, _ = _prepare(client, token)
+    lecture, _ = _prepare(client, token, _new_course(client, token))
     headers = {"Authorization": f"Bearer {token}"}
     _seed_cohort_terms(client, uuid.UUID(lecture["course_id"]), synthetic=True, key="test-synthetic")
     response = client.get(
