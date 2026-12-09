@@ -6,7 +6,6 @@ from uuid import UUID
 
 from pydantic import Field, ValidationError
 
-from app.axiom.concepts import concept_title
 from app.axiom.interfaces import LLMClient
 from app.axiom.llm import LLMError
 from app.axiom.models import (

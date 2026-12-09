@@ -3,10 +3,9 @@ from __future__ import annotations
 import uuid
 
 import pytest
-from app.errors import AppError
-
 from app.axiom.engine import AxiomEngine
 from app.axiom.models import RetrievalContext, TranscriptSegment
+from app.errors import AppError
 
 from tests.conftest import make_settings
 
