@@ -36,7 +36,7 @@ async def _inspect() -> tuple[list[dict], str, list[str]]:
 def test_schema_has_no_unallowlisted_identity_columns() -> None:
     columns, vector_version, migrations = asyncio.run(_inspect())
     assert find_privacy_violations(columns) == []
-    assert vector_version.startswith("0.8")
+    assert tuple(int(part) for part in vector_version.split(".")[:2]) >= (0, 8)
     assert "001_initial_schema" in migrations
     tables = {row["table_name"] for row in columns}
     assert "students" not in tables

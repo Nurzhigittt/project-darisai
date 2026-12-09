@@ -38,7 +38,7 @@ def make_settings(**overrides: object) -> Settings:
         "ripple_eval_interval_ms": 100,
         "ws_hello_timeout_seconds": 0.3,
         "axiom_embedding_provider": "fake",
-        "axiom_llm_provider": "disabled",
+        "axiom_llm_provider": "fake",
         "axiom_stt_provider": "disabled",
         "axiom_similarity_floor": 0.0,
         "rate_limit_auth_per_minute": 1000,

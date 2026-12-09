@@ -249,7 +249,7 @@ def test_teacher_intelligence_enters_pending_approval(client: TestClient) -> Non
     )
     assert response.status_code == 200, response.text
     body = response.json()
-    assert body["source"] == "template"
+    assert body["source"] == "live"
     assert body["insight"]["status"] == "pending_approval"
     assert body["insight"]["content"]["concepts"]
     assert body["insight"]["content"]["concepts"][0]["citations"]

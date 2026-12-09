@@ -170,13 +170,7 @@ class FakeLLMClient:
     """Test-only deterministic client. Never selected by production configuration."""
 
     def __init__(self, response: dict[str, object] | None = None) -> None:
-        self.response = response or {
-            "kind": "question",
-            "text": "How would you explain this in your own words?",
-            "citations": [],
-            "options": [],
-            "stage_complete": False,
-        }
+        self.response = response
         self.calls = 0
 
     async def complete_json(
@@ -186,8 +180,95 @@ class FakeLLMClient:
         user_prompt: str,
         timeout_seconds: float = 4.0,
     ) -> dict[str, object]:
+        import html
+        import re
+
         self.calls += 1
-        return dict(self.response)
+        if self.response is not None:
+            return dict(self.response)
+        if "groundedness judge" in system_prompt:
+            return {"score": 1.0, "supported": [], "unsupported": []}
+        if "answer-leakage judge" in system_prompt:
+            return {"leak": False, "reasons": []}
+
+        match = re.search(
+            r'<segment id="([^"]+)" start_ms="(\d+)" end_ms="(\d+)">\s*(.*?)\s*</segment>',
+            user_prompt,
+            re.DOTALL,
+        )
+        segment_id = match.group(1) if match else "00000000-0000-0000-0000-000000000000"
+        start_ms = int(match.group(2)) if match else 0
+        end_ms = int(match.group(3)) if match else 1000
+        quote = html.unescape(match.group(4)).strip()[:180] if match else "Lecture excerpt."
+        citation = {
+            "segment_id": segment_id,
+            "start_ms": start_ms,
+            "end_ms": end_ms,
+            "quote": quote,
+        }
+        lower_sys = system_prompt.lower()
+        if "gapcard" in lower_sys or "gapcards_generation" in user_prompt:
+            moment_match = re.search(r'"moment_id"\s*:\s*"([^"]+)"', user_prompt)
+            moment_id = moment_match.group(1) if moment_match else "moment"
+            return {
+                "cards": [
+                    {
+                        "moment_id": moment_id,
+                        "concept_title": "Key concept",
+                        "front": "How does this lecture idea apply?",
+                        "quote": quote,
+                        "segment_id": segment_id,
+                        "start_ms": start_ms,
+                        "end_ms": end_ms,
+                        "difficulty": 1,
+                    }
+                ]
+            }
+        if "brief" in lower_sys or "handoff" in lower_sys:
+            return {
+                "headline": "Lecture review",
+                "read_time_sec": 45,
+                "concepts": [
+                    {
+                        "title": "Key concept",
+                        "detail": f"Based on the lecture excerpt: {quote}",
+                        "citations": [citation],
+                    }
+                ],
+                "task": {
+                    "title": "Seminar discussion",
+                    "instructions": f"Discuss the excerpt: {quote}",
+                    "duration_minutes": 15,
+                    "grounded_in": [citation],
+                },
+            }
+        if "mcq_generation" in user_prompt or '"stage": "mcq"' in user_prompt:
+            return {
+                "kind": "mcq",
+                "text": "Which statement best matches this lecture excerpt?",
+                "citations": [citation],
+                "options": [
+                    {"id": "a", "text": "It follows directly from the example."},
+                    {"id": "b", "text": "It contradicts the lecture."},
+                ],
+                "stage_complete": False,
+            }
+        history_items = re.findall(r'"role"\s*:', user_prompt)
+        if len(history_items) >= 2:
+            return {
+                "kind": "reflection",
+                "text": "What changed in your understanding after reviewing this excerpt?",
+                "citations": [citation],
+                "options": [],
+                "stage_complete": True,
+            }
+        return {
+            "kind": "question",
+            "text": "How would you explain this in your own words?",
+            "citations": [citation],
+            "options": [],
+            "stage_complete": False,
+        }
 
 
 def build_llm_client(settings: Settings) -> OpenAICompatibleLLMClient | FakeLLMClient | None:
