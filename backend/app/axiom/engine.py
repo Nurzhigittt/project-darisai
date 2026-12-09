@@ -33,6 +33,7 @@ from app.axiom.validators import (
     combine_validation,
 )
 from app.config import Settings
+from app.errors import AppError
 from app.schemas.insights import InsightConcept, InsightContent, InsightTask
 
 
@@ -162,7 +163,7 @@ class AxiomEngine:
         if not context.evidence_sufficient:
             return self._refusal(language)
         if self._llm is None:
-            return self._template_turn(context, language, turn_number)
+            raise AppError(503, "AI_UNAVAILABLE", "AI service is currently unavailable.")
         prompt_input = socratic_user_prompt(
             context=context,
             stage=stage,
@@ -173,6 +174,8 @@ class AxiomEngine:
         )
         attempts = 0
         last_errors: list[str] = []
+        saw_llm_error = False
+        saw_validation_failure = False
         for stricter in (False, True):
             attempts += 1
             system = prompt("socratic_system.md")
@@ -240,78 +243,60 @@ class AxiomEngine:
                 ):
                     candidate.validation = validation
                     return candidate
+                saw_validation_failure = True
                 last_errors = validation.details or ["Groundedness below threshold."]
-            except (ValidationError, LLMError, ValueError, TypeError) as exc:
+            except LLMError as exc:
+                saw_llm_error = True
+                last_errors = [exc.code]
+            except (ValidationError, ValueError, TypeError) as exc:
+                saw_validation_failure = True
                 last_errors = [type(exc).__name__]
-        fallback = self._template_turn(context, language, turn_number)
-        fallback.validation = ValidationResult(
-            schema_ok=True,
-            citations_ok=bool(fallback.citations),
-            answer_leak=False,
-            grounded_score=1.0 if fallback.citations else 0.0,
+        if saw_llm_error and not saw_validation_failure:
+            raise AppError(503, "AI_UNAVAILABLE", "AI service is currently unavailable.")
+        return self._refusal(
+            language,
+            details=[
+                "AI response failed citation or grounding validation.",
+                *last_errors[:5],
+            ],
             attempts=attempts,
-            fallback_used=True,
-            details=["Validated live output was unavailable; transcript fallback used.", *last_errors[:5]],
+            validation_failed=True,
         )
-        return fallback
 
-    def _refusal(self, language: str, details: list[str] | None = None) -> SocraticTurn:
-        text = {
-            "ru": "В этой лекции недостаточно проверяемых фрагментов, чтобы ответить. Попросите преподавателя загрузить транскрипт.",
-            "kk": "Бұл дәрісте жауап беруге жеткілікті тексерілген үзінді жоқ. Оқытушыдан транскрипт жүктеуді сұраңыз.",
-            "en": "There is not enough verified lecture evidence to answer. Ask the professor to upload the transcript.",
-        }.get(language, "There is not enough verified lecture evidence to answer.")
+    def _refusal(
+        self,
+        language: str,
+        details: list[str] | None = None,
+        *,
+        attempts: int = 1,
+        validation_failed: bool = False,
+    ) -> SocraticTurn:
+        if validation_failed:
+            text = {
+                "ru": "Не удалось сформировать ответ, подтверждённый источниками лекции. Попробуйте переформулировать вопрос.",
+                "kk": "Дәріс дереккөздерімен расталған жауапты қалыптастыру мүмкін болмады. Сұрақты басқаша қойып көріңіз.",
+                "en": "Could not generate an answer verified by lecture sources. Try rephrasing your question.",
+            }.get(language, "Could not generate an answer verified by lecture sources.")
+        else:
+            text = {
+                "ru": "В этой лекции недостаточно проверяемых фрагментов, чтобы ответить. Попросите преподавателя загрузить материалы.",
+                "kk": "Бұл дәрісте жауап беруге жеткілікті тексерілген үзінді жоқ. Оқытушыдан материалдарды жүктеуді сұраңыз.",
+                "en": "There is not enough verified lecture evidence to answer. Ask the professor to upload the materials.",
+            }.get(language, "There is not enough verified lecture evidence to answer.")
         return SocraticTurn(
             kind="refusal",
             text=text,
             stage_complete=True,
-            source="template",
+            source="live",
             validation=ValidationResult(
                 schema_ok=True,
                 citations_ok=False,
                 answer_leak=False,
                 grounded_score=0.0,
-                attempts=1,
-                fallback_used=True,
-                details=details or ["No retrieved transcript evidence."],
+                attempts=attempts,
+                fallback_used=False,
+                details=details or ["No retrieved lecture evidence."],
             ),
-        )
-
-    def _template_turn(
-        self, context: RetrievalContext, language: str, turn_number: int
-    ) -> SocraticTurn:
-        evidence = _first_evidence(context)
-        if evidence is None:
-            return self._refusal(language)
-        quote, start, end, segment_id = evidence
-        citation = Citation(
-            segment_id=segment_id, start_ms=start, end_ms=end, quote=quote
-        )
-        if turn_number >= self._settings.axiom_replay_max_turns - 1:
-            text = {
-                "ru": f"Вернёмся к фрагменту {_timestamp(start)}–{_timestamp(end)}: «{quote}». Что изменилось в вашем понимании после этого разговора?",
-                "kk": f"{_timestamp(start)}–{_timestamp(end)} үзіндісіне оралайық: «{quote}». Бұл әңгімеден кейін түсінігіңізде не өзгерді?",
-                "en": f"Let us return to {_timestamp(start)}–{_timestamp(end)}: “{quote}”. What changed in your understanding after this conversation?",
-            }.get(language, f"Let us return to {_timestamp(start)}–{_timestamp(end)}: “{quote}”. What changed in your understanding?")
-            return SocraticTurn(
-                kind="reflection",
-                text=text,
-                citations=[citation],
-                stage_complete=True,
-                source="template",
-                validation=_template_validation(citation),
-            )
-        text = {
-            "ru": f"Преподаватель сказал в {_timestamp(start)}–{_timestamp(end)}: «{quote}». Как бы вы объяснили эту мысль своими словами и почему она следует из примера?",
-            "kk": f"Оқытушы {_timestamp(start)}–{_timestamp(end)} уақытында: «{quote}» деді. Бұл ойды өз сөзіңізбен қалай түсіндіресіз және ол мысалдан неге шығады?",
-            "en": f"At {_timestamp(start)}–{_timestamp(end)}, the lecturer said: “{quote}”. How would you explain this idea in your own words, and why does it follow from the example?",
-        }.get(language, f"At {_timestamp(start)}–{_timestamp(end)}, the lecturer said: “{quote}”. How would you explain this idea in your own words?")
-        return SocraticTurn(
-            kind="question",
-            text=text,
-            citations=[citation],
-            source="template",
-            validation=_template_validation(citation),
         )
 
     async def insight(
@@ -417,85 +402,56 @@ class AxiomEngine:
         moments: Sequence[dict[str, str]],
         contexts: Sequence[RetrievalContext],
     ) -> list[GapCard]:
+        if self._llm is None:
+            raise AppError(503, "AI_UNAVAILABLE", "AI service is currently unavailable.")
         cards: list[GapCard] = []
-        if self._llm is not None:
-            for moment, context in zip(moments, contexts, strict=True):
-                if not context.evidence_sufficient:
-                    continue
-                try:
-                    raw = await self._llm.complete_json(
-                        system_prompt=prompt("gapcards_generation.md"),
-                        user_prompt=gapcards_user_prompt(
-                            context=context,
-                            moment_id=str(moment["moment_id"]),
-                            outcome=str(moment.get("outcome", "unclear")),
-                            student_note=str(moment.get("student_note", "")) or None,
-                            language=language,
-                        ),
-                    )
-                    generated = GeneratedGapCards.model_validate(raw)
-                    for item in generated.cards:
-                        citation_data = {
-                            "segment_id": str(item.segment_id),
-                            "start_ms": item.start_ms,
-                            "end_ms": item.end_ms,
-                            "quote": item.quote,
-                        }
-                        canonical, errors = self._citations.validate_and_canonicalize(
-                            citations=[citation_data], context=context
-                        )
-                        if errors or not canonical:
-                            continue
-                        cards.append(
-                            GapCard(
-                                moment_id=str(moment["moment_id"]),
-                                concept_title=item.concept_title,
-                                front=item.front,
-                                back_quote=canonical[0].quote,
-                                back_citation=canonical[0],
-                                difficulty=item.difficulty,
-                                source="live",
-                            )
-                        )
-                except (ValidationError, LLMError, ValueError, TypeError):
-                    continue
-        if not cards:
-            cards = self._template_gap_cards(language=language, moments=moments, contexts=contexts)
-        return self._dedupe_cards(cards)
-
-    def _template_gap_cards(
-        self,
-        *,
-        language: str,
-        moments: Sequence[dict[str, str]],
-        contexts: Sequence[RetrievalContext],
-    ) -> list[GapCard]:
-        cards: list[GapCard] = []
+        saw_llm_error = False
         for moment, context in zip(moments, contexts, strict=True):
-            evidence = _first_evidence(context)
-            if evidence is None:
+            if not context.evidence_sufficient:
                 continue
-            quote, start, end, segment_id = evidence
-            concept = concept_title(quote, language)
-            front = {
-                "ru": f"Что означает «{concept}» в этом фрагменте?",
-                "kk": f"Бұл үзіндіде «{concept}» нені білдіреді?",
-                "en": f"What does “{concept}” mean in this moment?",
-            }.get(language, f"What does “{concept}” mean here?")
-            cards.append(
-                GapCard(
-                    moment_id=str(moment["moment_id"]),
-                    concept_title=concept,
-                    front=front,
-                    back_quote=quote,
-                    back_citation=Citation(
-                        segment_id=segment_id, start_ms=start, end_ms=end, quote=quote
+            try:
+                raw = await self._llm.complete_json(
+                    system_prompt=prompt("gapcards_generation.md"),
+                    user_prompt=gapcards_user_prompt(
+                        context=context,
+                        moment_id=str(moment["moment_id"]),
+                        outcome=str(moment.get("outcome", "unclear")),
+                        student_note=str(moment.get("student_note", "")) or None,
+                        language=language,
                     ),
-                    difficulty=2,
-                    source="template",
                 )
-            )
-        return cards
+                generated = GeneratedGapCards.model_validate(raw)
+                for item in generated.cards:
+                    citation_data = {
+                        "segment_id": str(item.segment_id),
+                        "start_ms": item.start_ms,
+                        "end_ms": item.end_ms,
+                        "quote": item.quote,
+                    }
+                    canonical, errors = self._citations.validate_and_canonicalize(
+                        citations=[citation_data], context=context
+                    )
+                    if errors or not canonical:
+                        continue
+                    cards.append(
+                        GapCard(
+                            moment_id=str(moment["moment_id"]),
+                            concept_title=item.concept_title,
+                            front=item.front,
+                            back_quote=canonical[0].quote,
+                            back_citation=canonical[0],
+                            difficulty=item.difficulty,
+                            source="live",
+                        )
+                    )
+            except LLMError:
+                saw_llm_error = True
+                continue
+            except (ValidationError, ValueError, TypeError):
+                continue
+        if not cards and saw_llm_error:
+            raise AppError(503, "AI_UNAVAILABLE", "AI service is currently unavailable.")
+        return self._dedupe_cards(cards)
 
     @staticmethod
     def _dedupe_cards(cards: Sequence[GapCard]) -> list[GapCard]:
@@ -510,15 +466,3 @@ class AxiomEngine:
             if len(result) >= 10:
                 break
         return result
-
-
-def _template_validation(citation: Citation | None) -> ValidationResult:
-    return ValidationResult(
-        schema_ok=True,
-        citations_ok=citation is not None,
-        answer_leak=False,
-        grounded_score=1.0 if citation is not None else 0.0,
-        attempts=1,
-        fallback_used=False,
-        details=["Deterministic template built from a verified transcript quote."],
-    )

@@ -135,7 +135,6 @@ describe("ReplayScreen with real local storage and API client", () => {
       expect((options?.headers as Record<string, string>).Authorization).toBeUndefined();
     }
     expect(discussion().getAllByText(label("replay.source.template")).length).toBeGreaterThan(0);
-    expect(discussion().getByText(label("replay.templateNote"))).toBeInTheDocument();
     expect(discussion().getAllByText(citation.quote).length).toBeGreaterThan(0);
   });
 

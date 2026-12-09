@@ -167,7 +167,7 @@ class ReplayService:
             lecture_id=lecture_id,
             moments=moments,
             transcript_status="ready",
-            source="template",
+            source="prebaked",
         )
 
     async def turn(
@@ -349,6 +349,6 @@ def _card_validation(card: Any) -> Any:
         answer_leak=False,
         grounded_score=1.0,
         attempts=1,
-        fallback_used=card.source == "template",
+        fallback_used=False,
         details=[],
     )

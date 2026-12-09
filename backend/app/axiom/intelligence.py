@@ -223,42 +223,32 @@ class IntelligenceService:
             concepts=concepts,
             task=task,
         )
-        source = "template"
+        if not self._axiom.live_available:
+            raise AppError(503, "AI_UNAVAILABLE", "AI service is currently unavailable.")
+        if not all_segments:
+            raise AppError(409, "INSUFFICIENT_EVIDENCE", "Not enough verified lecture evidence.")
+        combined = RetrievalContext(
+            lecture_id=lecture_id,
+            focus_offset_ms=all_segments[0].start_ms,
+            window_start_ms=min(segment.start_ms for segment in all_segments),
+            window_end_ms=max(segment.end_ms for segment in all_segments),
+            temporal_segments=all_segments,
+        )
+        live = await self._axiom.insight(
+            context=combined,
+            statistics=stats,
+            kind=kind,
+            language=language,
+            max_concepts=max_concepts,
+        )
+        if live is None:
+            raise AppError(503, "AI_UNAVAILABLE", "AI service is currently unavailable.")
+        content, live_validation = live
+        source = "live"
         validation: dict[str, object] = {
-            "schema_ok": True,
-            "citations_ok": True,
-            "answer_leak": False,
-            "grounded_score": 1.0,
-            "attempts": 1,
-            "fallback_used": True,
-            "details": [
-                "Deterministic template from persisted clusters and verified transcript quotes.",
-                "Statistics come from PostgreSQL; no LLM-generated numbers.",
-            ],
+            **live_validation.model_dump(),
             "statistics": stats,
         }
-        if self._axiom.live_available and all_segments:
-            combined = RetrievalContext(
-                lecture_id=lecture_id,
-                focus_offset_ms=all_segments[0].start_ms,
-                window_start_ms=min(segment.start_ms for segment in all_segments),
-                window_end_ms=max(segment.end_ms for segment in all_segments),
-                temporal_segments=all_segments,
-            )
-            live = await self._axiom.insight(
-                context=combined,
-                statistics=stats,
-                kind=kind,
-                language=language,
-                max_concepts=max_concepts,
-            )
-            if live is not None:
-                content, live_validation = live
-                source = "live"
-                validation = {
-                    **live_validation.model_dump(),
-                    "statistics": stats,
-                }
         primary_concept = content.concepts[0].title if content.concepts else "Key idea"
         concept_canonical_id = await self._concept_catalog.resolve_or_create(
             UUID(str(lecture["course_id"])), primary_concept

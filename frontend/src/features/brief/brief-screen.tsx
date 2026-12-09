@@ -28,6 +28,7 @@ function errorKey(error: unknown): string {
     if (error.code === "LECTURE_NOT_ENDED") return "brief.notEnded";
     if (error.code === "INSUFFICIENT_EVIDENCE") return "brief.insufficientEvidence";
     if (error.code === "AI_BUDGET_EXHAUSTED") return "brief.generationLimit";
+    if (error.code === "AI_UNAVAILABLE" || error.status === 503) return "brief.aiUnavailable";
     if (error.status === 0) return "brief.network";
     if (error.status === 429) return "brief.rateLimit";
     if (error.status === 409) return "brief.conflict";

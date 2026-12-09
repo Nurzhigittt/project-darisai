@@ -95,7 +95,6 @@ describe("GapCardsScreen", () => {
       expect(JSON.stringify(init)).not.toContain("signal-must-not-be-used");
     }
     expect(JSON.stringify(await storage.listStoredGapCards(lectureId))).not.toContain(momentId);
-    expect(screen.getByText(label("gapcards.templateNotice"))).toBeInTheDocument();
   });
 
   it("reveals the server quote and timestamp before rating; local progress survives remount without a request", async () => {
@@ -156,7 +155,7 @@ describe("GapCardsScreen", () => {
     expect(mock).not.toHaveBeenCalled();
   });
 
-  it.each([[401, "UNAUTHORIZED", "gapcards.expired"], [409, "TRANSCRIPT_REQUIRED", "gapcards.noTranscript"], [429, "RATE_LIMITED", "gapcards.rateLimit"], [503, "AI_BUDGET_EXHAUSTED", "gapcards.budget"]] as const)("handles server %s/%s and retains existing cards", async (status, code, key) => {
+  it.each([[401, "UNAUTHORIZED", "gapcards.expired"], [409, "TRANSCRIPT_REQUIRED", "gapcards.noTranscript"], [429, "RATE_LIMITED", "gapcards.rateLimit"], [503, "AI_BUDGET_EXHAUSTED", "gapcards.budget"], [503, "AI_UNAVAILABLE", "gapcards.aiUnavailable"]] as const)("handles server %s/%s and retains existing cards", async (status, code, key) => {
     await seed();
     await storage.saveStoredGapCards(lectureId, [stored()]);
     const mock = transport(() => json({ error: { code, message: "Unavailable" } }, status));

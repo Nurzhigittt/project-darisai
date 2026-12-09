@@ -2,6 +2,9 @@ from __future__ import annotations
 
 import uuid
 
+import pytest
+from app.errors import AppError
+
 from app.axiom.engine import AxiomEngine
 from app.axiom.models import RetrievalContext, TranscriptSegment
 
@@ -76,7 +79,7 @@ async def test_live_turn_is_returned_only_after_validation() -> None:
     assert turn.validation.grounded_score >= 0.8
 
 
-async def test_fabricated_live_citation_falls_back_to_template() -> None:
+async def test_fabricated_live_citation_returns_honest_refusal() -> None:
     engine = AxiomEngine(make_settings(), JudgeLLM(bad_citation=True))
     turn = await engine.turn(
         context=_context(),
@@ -87,8 +90,25 @@ async def test_fabricated_live_citation_falls_back_to_template() -> None:
         language="en",
         turn_number=1,
     )
-    assert turn.source == "template"
+    assert turn.kind == "refusal"
+    assert turn.source == "live"
     assert turn.validation is not None
-    assert turn.validation.fallback_used is True
-    assert turn.citations
+    assert turn.validation.fallback_used is False
+    assert not turn.citations
     assert turn.text
+
+
+async def test_missing_llm_raises_ai_unavailable() -> None:
+    engine = AxiomEngine(make_settings(), None)
+    with pytest.raises(AppError) as exc_info:
+        await engine.turn(
+            context=_context(),
+            moment_id="moment",
+            stage="socratic",
+            history=[],
+            student_input={"text": "Why?"},
+            language="en",
+            turn_number=1,
+        )
+    assert exc_info.value.status_code == 503
+    assert exc_info.value.code == "AI_UNAVAILABLE" 

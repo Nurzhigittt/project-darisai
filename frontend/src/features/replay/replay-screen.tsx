@@ -42,6 +42,7 @@ function errorKey(error: unknown): string {
   if (error.code === "TRANSCRIPT_REQUIRED") return "replay.noTranscript";
   if (error.code === "TRANSCRIPT_EVIDENCE_REQUIRED" || error.code === "INSUFFICIENT_EVIDENCE") return "replay.noEvidence";
   if (error.code === "AI_BUDGET_EXHAUSTED") return "replay.budget";
+  if (error.code === "AI_UNAVAILABLE" || error.status === 503) return "replay.aiUnavailable";
   if (["REPLAY_STATE_INVALID", "REPLAY_STATE_EXPIRED", "REPLAY_STATE_REPLAYED", "REPLAY_COMPLETE", "INVALID_STAGE"].includes(error.code)) return "replay.stateExpired";
   if (error.status === 401 || error.status === 403) return "replay.expired";
   if (error.status === 404) return "replay.notFound";
@@ -363,7 +364,6 @@ function ReplayContent({ lectureId }: { lectureId: string }) {
               <h3 className="text-lg font-bold tracking-tight">{t("replay.recap")}</h3>
               <p className="mt-4 whitespace-pre-wrap break-words leading-8">{active.moment.recap.text}</p>
               <Citations citations={active.moment.recap.citations ?? []} />
-              {active.source === "template" || latest?.source === "template" ? <p className="mt-4 text-xs leading-6 text-muted">{t("replay.templateNote")}</p> : null}
             </div>
             <div className={styles.conversation}>
               <h3 ref={responseHeading} tabIndex={-1} className="rounded-lg text-xl font-bold tracking-tight outline-offset-4">{t("replay.discussion")}</h3>

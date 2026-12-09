@@ -22,6 +22,7 @@ function failureKey(error: unknown): string {
     if (["TRANSCRIPT_REQUIRED", "TRANSCRIPT_EVIDENCE_REQUIRED"].includes(error.code)) return "gapcards.noTranscript";
     if (["REPLAY_STATE_INVALID", "REPLAY_STATE_EXPIRED"].includes(error.code)) return "gapcards.momentExpired";
     if (error.code === "AI_BUDGET_EXHAUSTED") return "gapcards.budget";
+    if (error.code === "AI_UNAVAILABLE" || error.status === 503) return "gapcards.aiUnavailable";
     if (error.status === 401 || error.status === 403) return "gapcards.expired";
     if (error.status === 429) return "gapcards.rateLimit";
     if (error.status === 404) return "gapcards.unavailable";
@@ -240,7 +241,6 @@ function GapCardsContent({ lectureId }: { lectureId: string }) {
         {!card ? <EmptyState icon={<BookOpen aria-hidden className="size-6" />} title={t("gapcards.emptyTitle")} body={t("gapcards.emptyBody")} /> : <>
           <article className="app-panel app-panel-rose p-5 sm:p-9" aria-labelledby="gapcard-heading">
             <div className="flex flex-wrap items-center justify-between gap-3"><Badge>{t(`gapcards.source.${card.source ?? "unknown"}`)}</Badge><span className="text-sm text-muted">{t("gapcards.position", { current: index + 1, total: cards.length })}</span></div>
-            {card.source === "template" ? <p className="mt-3 text-sm text-muted">{t("gapcards.templateNotice")}</p> : null}
             {card.conceptTitle ? <p className="mt-8 break-words text-sm font-medium text-primary-strong">{card.conceptTitle}</p> : null}
             <h2 id="gapcard-heading" ref={heading} tabIndex={-1} className="mt-4 max-w-2xl break-words text-2xl font-bold leading-snug tracking-tight outline-offset-4 sm:text-3xl">{card.front}</h2>
             <Button className="mt-8" variant="secondary" aria-expanded={flipped} aria-controls={flipped ? "gapcard-back" : undefined} disabled={busy} onClick={() => setFlipped((current) => !current)}>{t(flipped ? "gapcards.hide" : "gapcards.flip")}</Button>
