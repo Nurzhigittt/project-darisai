@@ -58,11 +58,14 @@ describe("PresentationScreen", () => {
     await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith(`/summary/${lectureId}`));
   });
 
-  it("redirects to login on a server 401", async () => {
+  // Behaviour aligned in Stage 1.5: this screen used to redirect without ending the
+  // stored session, unlike every other professor screen. A rejected token must not stay.
+  it("ends the session and redirects to login on a server 401", async () => {
     signInProfessor();
     stubFetch(() => apiFailure(401));
     render(ui());
     await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith("/login"));
+    expect(getProfessorSession()).toBeNull();
   });
 
   it("shows an error state and keeps the session after a server failure", async () => {

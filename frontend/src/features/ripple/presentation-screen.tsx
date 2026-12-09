@@ -3,14 +3,15 @@
 import { ArrowLeft, Expand, LockKeyhole } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback } from "react";
 import { QRCodeSVG } from "qrcode.react";
 
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
-import { api, ApiError, type Lecture } from "@/lib/api/client";
-import { getProfessorSession } from "@/lib/auth/professor";
+import { api, type Lecture } from "@/lib/api/client";
+import { SKIP_REQUEST, useApiResource, type RequestResult } from "@/lib/hooks/use-api-resource";
+import { useProfessorSession } from "@/lib/hooks/use-professor-session";
 import { useI18n } from "@/lib/i18n";
 
 import styles from "./live.module.css";
@@ -18,36 +19,15 @@ import styles from "./live.module.css";
 export function PresentationScreen({ lectureId }: { lectureId: string }) {
   const { t } = useI18n();
   const router = useRouter();
-  const [lecture, setLecture] = useState<Lecture | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
-
-  useEffect(() => {
-    const session = getProfessorSession();
-    if (!session) {
-      router.replace("/login");
-      return;
-    }
-    let cancelled = false;
-    api
-      .getLecture(session.accessToken, lectureId)
-      .then((result) => {
-        if (cancelled) return;
-        if (result.status === "ended") router.replace(`/summary/${lectureId}`);
-        setLecture(result);
-      })
-      .catch((caught) => {
-        if (cancelled) return;
-        if (caught instanceof ApiError && caught.status === 401) router.replace("/login");
-        else setError(true);
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [lectureId, router]);
+  const { requireSession, handleUnauthorized } = useProfessorSession();
+  const load = useCallback(async (): Promise<RequestResult<Lecture>> => {
+    const session = requireSession();
+    return session ? api.getLecture(session.accessToken, lectureId) : SKIP_REQUEST;
+  }, [lectureId, requireSession]);
+  const { data: lecture, loading, error } = useApiResource(load, {
+    onSuccess: (result) => { if (result.status === "ended") router.replace(`/summary/${lectureId}`); },
+    handleError: handleUnauthorized,
+  });
 
   async function fullscreen() {
     if (document.fullscreenElement) {

@@ -1,7 +1,6 @@
 "use client";
 
 import { Database, KeyRound, LockKeyhole, ShieldCheck, Timer, Users } from "lucide-react";
-import { useEffect, useState } from "react";
 
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -9,6 +8,7 @@ import { Card } from "@/components/ui/card";
 import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api, API_URL, type PrivacyManifest } from "@/lib/api/client";
+import { useApiResource } from "@/lib/hooks/use-api-resource";
 import { useI18n } from "@/lib/i18n";
 
 function ListBlock({
@@ -40,29 +40,11 @@ function ListBlock({
   );
 }
 
+const loadManifest = (): Promise<PrivacyManifest> => api.getPrivacyManifest();
+
 export function PrivacyScreen() {
   const { t } = useI18n();
-  const [manifest, setManifest] = useState<PrivacyManifest | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-    api
-      .getPrivacyManifest()
-      .then((result) => {
-        if (!cancelled) setManifest(result);
-      })
-      .catch(() => {
-        if (!cancelled) setError(true);
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const { data: manifest, loading, error } = useApiResource(loadManifest);
 
   return (
     <div className="app-page">

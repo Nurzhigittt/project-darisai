@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -22,11 +22,9 @@ import { LanguageSwitcher } from "@/components/ui/language-switcher";
 import { Logo } from "@/components/ui/logo";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ThemeSwitcher } from "@/components/ui/theme-switcher";
-import { api, ApiError, type Summary } from "@/lib/api/client";
-import {
-  clearProfessorSession,
-  getProfessorSession,
-} from "@/lib/auth/professor";
+import { api, type Summary } from "@/lib/api/client";
+import { SKIP_REQUEST, useApiResource, type RequestResult } from "@/lib/hooks/use-api-resource";
+import { useProfessorSession } from "@/lib/hooks/use-professor-session";
 import { useI18n } from "@/lib/i18n";
 import { cn, formatDuration, formatOffset } from "@/lib/utils";
 
@@ -55,38 +53,12 @@ function Stat({
 export function LectureSummaryScreen({ lectureId }: { lectureId: string }) {
   const { t } = useI18n();
   const router = useRouter();
-  const [summary, setSummary] = useState<Summary | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
-
-  useEffect(() => {
-    const session = getProfessorSession();
-    if (!session) {
-      router.replace("/login");
-      return;
-    }
-    let cancelled = false;
-    api
-      .getSummary(session.accessToken, lectureId)
-      .then((result) => {
-        if (!cancelled) setSummary(result);
-      })
-      .catch((caught) => {
-        if (cancelled) return;
-        if (caught instanceof ApiError && caught.status === 401) {
-          clearProfessorSession();
-          router.replace("/login");
-        } else {
-          setError(true);
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [lectureId, router]);
+  const { requireSession, handleUnauthorized } = useProfessorSession();
+  const load = useCallback(async (): Promise<RequestResult<Summary>> => {
+    const session = requireSession();
+    return session ? api.getSummary(session.accessToken, lectureId) : SKIP_REQUEST;
+  }, [lectureId, requireSession]);
+  const { data: summary, loading, error } = useApiResource(load, { handleError: handleUnauthorized });
 
   const maxSignals = Math.max(1, ...(summary?.timeline.map((item) => item.signals) ?? [1]));
 

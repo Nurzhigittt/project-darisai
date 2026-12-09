@@ -13,6 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ThemeSwitcher } from "@/components/ui/theme-switcher";
 import { InsightContentView } from "@/features/brief/insight-content";
 import { api, ApiError, type HandoffPublic } from "@/lib/api/client";
+import { isBrowserOnline, useOnlineStatus } from "@/lib/hooks/use-online-status";
 import { useI18n } from "@/lib/i18n";
 
 type ErrorKind = "missing" | "invalid" | "unavailable" | "network" | "rateLimit" | "server";
@@ -35,20 +36,12 @@ export function HandoffScreen() {
   const { t, locale } = useI18n();
   const [view, setView] = useState<View>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
-  const [online, setOnline] = useState(true);
+  const online = useOnlineStatus();
 
   useEffect(() => {
-    const updateOnline = () => setOnline(navigator.onLine);
     const updateLink = () => setAttempt((value) => value + 1);
-    updateOnline();
-    window.addEventListener("online", updateOnline);
-    window.addEventListener("offline", updateOnline);
     window.addEventListener("hashchange", updateLink);
-    return () => {
-      window.removeEventListener("online", updateOnline);
-      window.removeEventListener("offline", updateOnline);
-      window.removeEventListener("hashchange", updateLink);
-    };
+    return () => window.removeEventListener("hashchange", updateLink);
   }, []);
 
   useEffect(() => {
@@ -64,7 +57,7 @@ export function HandoffScreen() {
       setView({ status: "error", kind: "invalid" });
       return;
     }
-    if (!navigator.onLine) {
+    if (!isBrowserOnline()) {
       setView({ status: "error", kind: "network" });
       return;
     }

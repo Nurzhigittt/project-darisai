@@ -35,11 +35,8 @@ import {
   ApiError,
   type Lecture,
 } from "@/lib/api/client";
-import {
-  clearProfessorSession,
-  getProfessorSession,
-  type ProfessorSession,
-} from "@/lib/auth/professor";
+import type { ProfessorSession } from "@/lib/auth/professor";
+import { useProfessorSession } from "@/lib/hooks/use-professor-session";
 import { useI18n } from "@/lib/i18n";
 import { formatDuration } from "@/lib/utils";
 import {
@@ -78,6 +75,7 @@ const initialRipple: RippleView = {
 export function ProfessorLiveScreen({ lectureId }: { lectureId: string }) {
   const { t } = useI18n();
   const router = useRouter();
+  const { requireSession, expireSession, handleUnauthorized } = useProfessorSession();
   const { push } = useToast();
   const [session, setSession] = useState<ProfessorSession | null>(null);
   const [lecture, setLecture] = useState<Lecture | null>(null);
@@ -98,26 +96,19 @@ export function ProfessorLiveScreen({ lectureId }: { lectureId: string }) {
 
   const handleApiFailure = useCallback(
     (caught: unknown) => {
-      if (caught instanceof ApiError && caught.status === 401) {
-        clearProfessorSession();
-        router.replace("/login");
-        return;
-      }
+      if (handleUnauthorized(caught)) return;
       if (caught instanceof ApiError) {
         setError(caught.message);
       } else {
         setError(t("errors.network"));
       }
     },
-    [router, t],
+    [handleUnauthorized, t],
   );
 
   useEffect(() => {
-    const activeSession = getProfessorSession();
-    if (!activeSession) {
-      router.replace("/login");
-      return;
-    }
+    const activeSession = requireSession();
+    if (!activeSession) return;
     setSession(activeSession);
     const accessToken = activeSession.accessToken;
     let cancelled = false;
@@ -141,7 +132,7 @@ export function ProfessorLiveScreen({ lectureId }: { lectureId: string }) {
     return () => {
       cancelled = true;
     };
-  }, [handleApiFailure, lectureId, router]);
+  }, [handleApiFailure, lectureId, requireSession, router]);
 
   useEffect(() => {
     lectureRef.current = lecture;
@@ -197,8 +188,7 @@ export function ProfessorLiveScreen({ lectureId }: { lectureId: string }) {
     if (!session || !lectureReady || !lectureRef.current) return;
     if (lectureRef.current.status === "ended") return;
     if (new Date(session.expiresAt * 1000).getTime() <= Date.now()) {
-      clearProfessorSession();
-      router.replace("/login");
+      expireSession();
       return;
     }
     const socket = new DarisSocket({
@@ -215,7 +205,7 @@ export function ProfessorLiveScreen({ lectureId }: { lectureId: string }) {
       socket.dispose();
       socketRef.current = null;
     };
-  }, [lectureId, lectureReady, router, session]);
+  }, [expireSession, lectureId, lectureReady, session]);
 
   async function control(action: "start" | "pause" | "resume" | "end") {
     if (!session) return;
@@ -243,10 +233,8 @@ export function ProfessorLiveScreen({ lectureId }: { lectureId: string }) {
         });
       }
     } catch (caught) {
-      if (caught instanceof ApiError && caught.status === 401) {
-        clearProfessorSession();
-        router.replace("/login");
-      } else if (caught instanceof ApiError) {
+      if (handleUnauthorized(caught)) return;
+      if (caught instanceof ApiError) {
         push({ title: t("errors.generic"), description: caught.message, tone: "error" });
       } else {
         push({ title: t("errors.network"), tone: "error" });

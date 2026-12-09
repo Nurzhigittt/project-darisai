@@ -21,11 +21,8 @@ import {
   type Course,
   type Lecture,
 } from "@/lib/api/client";
-import {
-  clearProfessorSession,
-  getProfessorSession,
-  type ProfessorSession,
-} from "@/lib/auth/professor";
+import type { ProfessorSession } from "@/lib/auth/professor";
+import { useProfessorSession } from "@/lib/hooks/use-professor-session";
 import { useI18n } from "@/lib/i18n";
 import { cn, formatDuration } from "@/lib/utils";
 
@@ -41,6 +38,7 @@ const statusTone = {
 export function ProfessorHomeScreen() {
   const { t, locale } = useI18n();
   const router = useRouter();
+  const { requireSession, handleUnauthorized, signOut } = useProfessorSession();
   const { push } = useToast();
   const [session, setSession] = useState<ProfessorSession | null>(null);
   const [courses, setCourses] = useState<Course[]>([]);
@@ -67,39 +65,28 @@ export function ProfessorHomeScreen() {
         setLectures(lectureList);
         setCourseId((current) => current || courseList[0]?.id || "");
       } catch (caught) {
-        if (caught instanceof ApiError && caught.status === 401) {
-          clearProfessorSession();
-          router.replace("/login");
-          return;
-        }
+        if (handleUnauthorized(caught)) return;
         setError(true);
       } finally {
         setLoading(false);
       }
     },
-    [router],
+    [handleUnauthorized],
   );
 
   useEffect(() => {
-    const active = getProfessorSession();
-    if (!active) {
-      router.replace("/login");
-      return;
-    }
+    const active = requireSession();
+    if (!active) return;
     setSession(active);
     void load(active);
-  }, [load, router]);
+  }, [load, requireSession]);
 
   useEffect(() => {
     setLanguage(locale);
   }, [locale]);
 
   function handleApiError(caught: unknown) {
-    if (caught instanceof ApiError && caught.status === 401) {
-      clearProfessorSession();
-      router.replace("/login");
-      return;
-    }
+    if (handleUnauthorized(caught)) return;
     if (caught instanceof ApiError) {
       push({ title: t("errors.generic"), description: caught.message, tone: "error" });
     } else {
@@ -143,11 +130,6 @@ export function ProfessorHomeScreen() {
     }
   }
 
-  function signOut() {
-    clearProfessorSession();
-    router.replace("/");
-  }
-
   return (
     <div className="app-page">
       <header className="app-header">
@@ -159,7 +141,7 @@ export function ProfessorHomeScreen() {
             </span>
             <LanguageSwitcher />
             <ThemeSwitcher />
-            <Button variant="ghost" size="sm" onClick={signOut} aria-label={t("prof.home.logout")}>
+            <Button variant="ghost" size="sm" onClick={() => signOut()} aria-label={t("prof.home.logout")}>
               <LogOut aria-hidden className="size-4" />
               <span className="hidden sm:inline">{t("prof.home.logout")}</span>
             </Button>

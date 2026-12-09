@@ -27,6 +27,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { StatusIndicator } from "@/components/ui/status-indicator";
 import { ThemeSwitcher } from "@/components/ui/theme-switcher";
 import { useI18n } from "@/lib/i18n";
+import { isSignalTokenExpired } from "@/lib/storage/access";
 import {
   addPendingSignal,
   allocateClientSeq,
@@ -97,7 +98,7 @@ export function StudentLectureScreen({ lectureId }: { lectureId: string }) {
         setLectureStatus(stored.lecture.status);
         setCooldown(stored.cooldownUntil || 0);
         cooldownUntilRef.current = stored.cooldownUntil || 0;
-        if (new Date(stored.signalTokenExpiresAt).getTime() <= Date.now()) {
+        if (isSignalTokenExpired(stored)) {
           setFeedback(t("prof.login.expired"));
           setPhase("error");
         }
@@ -192,7 +193,7 @@ export function StudentLectureScreen({ lectureId }: { lectureId: string }) {
 
   useEffect(() => {
     if (!session || session.lecture.status === "ended") return;
-    if (new Date(session.signalTokenExpiresAt).getTime() <= Date.now()) return;
+    if (isSignalTokenExpired(session)) return;
     const socket = new DarisSocket({
       url: session.wsUrl,
       lectureId,

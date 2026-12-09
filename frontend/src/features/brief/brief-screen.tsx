@@ -2,7 +2,6 @@
 
 import { ArrowLeft, BookOpen, FileText, Plus, RefreshCw, ShieldCheck, Sparkles, WifiOff } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -14,7 +13,10 @@ import { Logo } from "@/components/ui/logo";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ThemeSwitcher } from "@/components/ui/theme-switcher";
 import { api, ApiError, type HandoffLink, type Insight, type InsightContent, type InsightDecision, type Lecture } from "@/lib/api/client";
-import { clearProfessorSession, getProfessorSession } from "@/lib/auth/professor";
+import { isUncertainOutcome } from "@/lib/api/errors";
+import { useOnlineStatus } from "@/lib/hooks/use-online-status";
+import { useProtectedProfessorSession } from "@/lib/hooks/use-professor-session";
+import { useRequestLifecycle } from "@/lib/hooks/use-request-lifecycle";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -37,10 +39,6 @@ function errorKey(error: unknown): string {
   return "brief.error";
 }
 
-function uncertainOutcome(error: unknown): boolean {
-  return !(error instanceof ApiError) || error.status === 0 || error.status >= 500 || error.code === "INVALID_RESPONSE";
-}
-
 // A different lecture must not inherit pending requests, drafts or capabilities.
 export function BriefScreen({ lectureId }: { lectureId: string }) {
   return <BriefContent key={lectureId} lectureId={lectureId} />;
@@ -48,7 +46,6 @@ export function BriefScreen({ lectureId }: { lectureId: string }) {
 
 function BriefContent({ lectureId }: { lectureId: string }) {
   const { t, locale } = useI18n();
-  const router = useRouter();
   const [lecture, setLecture] = useState<Lecture | null>(null);
   const [insights, setInsights] = useState<Insight[]>([]);
   const [loading, setLoading] = useState(true);
@@ -65,18 +62,13 @@ function BriefContent({ lectureId }: { lectureId: string }) {
   const [history, setHistory] = useState<{ insight: Insight; decisions: InsightDecision[] } | null>(null);
   const [revoking, setRevoking] = useState<Insight | null>(null);
   const [revokeReason, setRevokeReason] = useState("");
-  const [offline, setOffline] = useState(false);
+  const offline = !useOnlineStatus();
   const [unresolved, setUnresolved] = useState(false);
-  const [sessionRevision, setSessionRevision] = useState(0);
-  const mounted = useRef(false);
   const busyRef = useRef(false);
-  const sessionToken = useRef<string | null>(null);
-  const readController = useRef<AbortController | null>(null);
-  const mutationController = useRef<AbortController | null>(null);
+  const requests = useRequestLifecycle();
 
   const clearProtectedState = useCallback(() => {
-    readController.current?.abort();
-    mutationController.current?.abort();
+    requests.abortAll();
     busyRef.current = false;
     setLecture(null);
     setInsights([]);
@@ -94,32 +86,15 @@ function BriefContent({ lectureId }: { lectureId: string }) {
     setUnresolved(false);
     setBusy(null);
     setLoading(true);
-  }, []);
+  }, [requests]);
 
-  const expireSession = useCallback(() => {
-    clearProtectedState();
-    sessionToken.current = null;
-    clearProfessorSession();
-    router.replace("/login");
-  }, [clearProtectedState, router]);
-
-  const reconcileSession = useCallback(() => {
-    clearProtectedState();
-    const session = getProfessorSession();
-    if (!session) { expireSession(); return; }
-    // Preserve the new login, but never reuse the previous account's draft or link.
-    sessionToken.current = session.accessToken;
-    setSessionRevision((current) => current + 1);
-  }, [clearProtectedState, expireSession]);
+  // A new login (here or in another tab) never reuses the previous account's draft or link.
+  const { revision, acquire, current: currentSession, isCurrent, handleUnauthorized } = useProtectedProfessorSession({ requests, reset: clearProtectedState });
 
   const load = useCallback(async (): Promise<boolean> => {
-    const session = getProfessorSession();
-    if (!session) { expireSession(); return false; }
-    if (sessionToken.current && sessionToken.current !== session.accessToken) clearProtectedState();
-    sessionToken.current = session.accessToken;
-    readController.current?.abort();
-    const request = new AbortController();
-    readController.current = request;
+    const session = acquire();
+    if (!session) return false;
+    const request = requests.begin("read");
     setLoading(true);
     setError(null);
     try {
@@ -127,8 +102,7 @@ function BriefContent({ lectureId }: { lectureId: string }) {
         api.getLecture(session.accessToken, lectureId, request.signal),
         api.listInsights(session.accessToken, lectureId, request.signal),
       ]);
-      if (!mounted.current || request.signal.aborted) return false;
-      if (getProfessorSession()?.accessToken !== session.accessToken) { reconcileSession(); return false; }
+      if (!isCurrent(request, session)) return false;
       setLecture(nextLecture);
       setInsights(nextInsights);
       setRevoked({});
@@ -138,42 +112,16 @@ function BriefContent({ lectureId }: { lectureId: string }) {
       setUnresolved(false);
       return true;
     } catch (caught) {
-      if (!mounted.current || request.signal.aborted) return false;
-      if (getProfessorSession()?.accessToken !== session.accessToken) { reconcileSession(); return false; }
-      if (caught instanceof ApiError && caught.status === 401) { expireSession(); return false; }
+      if (!isCurrent(request, session)) return false;
+      if (handleUnauthorized(caught)) return false;
       setError(errorKey(caught));
       return false;
     } finally {
-      if (mounted.current && !request.signal.aborted) setLoading(false);
+      if (requests.isLive(request)) setLoading(false);
     }
-  }, [lectureId, clearProtectedState, expireSession, reconcileSession]);
+  }, [lectureId, requests, acquire, isCurrent, handleUnauthorized]);
 
-  useEffect(() => {
-    mounted.current = true;
-    void load();
-    return () => {
-      mounted.current = false;
-      readController.current?.abort();
-      mutationController.current?.abort();
-    };
-  }, [load, sessionRevision]);
-
-  useEffect(() => {
-    const update = () => setOffline(!navigator.onLine);
-    const updateSession = (event: StorageEvent) => {
-      if (event.key !== "daris.professor.session" && event.key !== null) return;
-      if (getProfessorSession()?.accessToken !== sessionToken.current) reconcileSession();
-    };
-    update();
-    window.addEventListener("online", update);
-    window.addEventListener("offline", update);
-    window.addEventListener("storage", updateSession);
-    return () => {
-      window.removeEventListener("online", update);
-      window.removeEventListener("offline", update);
-      window.removeEventListener("storage", updateSession);
-    };
-  }, [reconcileSession]);
+  useEffect(() => { void load(); }, [load, revision]);
 
   function replaceInsight(updated: Insight) {
     if (!updated || updated.lecture_id !== lectureId || typeof updated.insight_id !== "string") {
@@ -205,29 +153,23 @@ function BriefContent({ lectureId }: { lectureId: string }) {
 
   async function run<T>(key: string, operation: (token: string, signal: AbortSignal) => Promise<T>, apply: (result: T) => void): Promise<void> {
     if (busyRef.current || offline || loading || unresolved || error) return;
-    const session = getProfessorSession();
-    if (!session) { expireSession(); return; }
-    if (session.accessToken !== sessionToken.current) { reconcileSession(); return; }
+    const session = currentSession();
+    if (!session) return;
     busyRef.current = true;
     setBusy(key);
     setActionError(null);
     setMessage("");
-    const request = new AbortController();
-    mutationController.current = request;
-    const isCurrent = () => {
-      if (!mounted.current || request.signal.aborted) return false;
-      if (getProfessorSession()?.accessToken !== session.accessToken) { reconcileSession(); return false; }
-      return true;
-    };
+    const request = requests.begin("mutation");
+    const stillCurrent = () => isCurrent(request, session);
     try {
       const result = await operation(session.accessToken, request.signal);
       // Request callbacks must not change state until this session/lifecycle check.
-      if (!isCurrent()) return;
+      if (!stillCurrent()) return;
       apply(result);
     } catch (caught) {
-      if (!isCurrent()) return;
-      if (caught instanceof ApiError && caught.status === 401) expireSession();
-      else if (uncertainOutcome(caught)) {
+      if (!stillCurrent()) return;
+      if (handleUnauthorized(caught)) return;
+      if (isUncertainOutcome(caught, { invalidResponse: true })) {
         // The server may have saved the change before the response was lost.
         // Close stale forms and discard capabilities; read once, never replay.
         setEditor(null);
@@ -236,19 +178,18 @@ function BriefContent({ lectureId }: { lectureId: string }) {
         setLinks({});
         setUnresolved(true);
         setActionError("brief.uncertain");
-        if (await load() && isCurrent()) {
+        if (await load() && stillCurrent()) {
           setActionError(null);
           setMessage("brief.resolved");
         }
-      } else {
-        setActionError(caught instanceof ApiError && caught.status === 422 ? "insight.validation" : errorKey(caught));
-        if (caught instanceof ApiError && caught.status === 409) await load();
+        return;
       }
+      setActionError(caught instanceof ApiError && caught.status === 422 ? "insight.validation" : errorKey(caught));
+      if (caught instanceof ApiError && caught.status === 409) await load();
     } finally {
-      if (mutationController.current === request) {
-        mutationController.current = null;
+      if (requests.release("mutation", request)) {
         busyRef.current = false;
-        if (mounted.current && !request.signal.aborted) setBusy(null);
+        if (requests.isLive(request)) setBusy(null);
       }
     }
   }

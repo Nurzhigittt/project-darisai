@@ -12,7 +12,10 @@ import { Logo } from "@/components/ui/logo";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ThemeSwitcher } from "@/components/ui/theme-switcher";
 import { api, ApiError, type ReplayMoment, type ReplayStartOut, type ReplayTurnOut } from "@/lib/api/client";
+import { isUncertainOutcome } from "@/lib/api/errors";
+import { useOnlineStatus } from "@/lib/hooks/use-online-status";
 import { useI18n } from "@/lib/i18n";
+import { hasValidReplayAccess } from "@/lib/storage/access";
 import {
   getHistoryRevision, getSession, listConfirmedSignals, listReplayProgress, saveReplayProgress,
   type LocalSession, type StoredReplayMessage, type StoredReplayProgress,
@@ -51,10 +54,6 @@ function errorKey(error: unknown): string {
   return "replay.generic";
 }
 
-function validAccess(session: LocalSession | null): session is LocalSession {
-  return Boolean(session?.replayToken && new Date(session.replayTokenExpiresAt).getTime() > Date.now());
-}
-
 function Dialogue({ messages }: { messages: StoredReplayMessage[] }) {
   const { t } = useI18n();
   return <ol className={styles.messages}>
@@ -84,7 +83,7 @@ function ReplayContent({ lectureId }: { lectureId: string }) {
   const [error, setError] = useState<string | null>(null);
   const [accessError, setAccessError] = useState<string | null>(null);
   const [storageError, setStorageError] = useState(false);
-  const [offline, setOffline] = useState(false);
+  const offline = !useOnlineStatus();
   const [answer, setAnswer] = useState("");
   const [choice, setChoice] = useState("");
   const mounted = useRef(false);
@@ -145,7 +144,7 @@ function ReplayContent({ lectureId }: { lectureId: string }) {
     historyRevision.current = revision;
     const confirmed = [...new Set(signals.map((signal) => signal.offsetMs).filter((offset) => Number.isSafeInteger(offset) && offset >= 0))].sort((a, b) => a - b);
     setSession(nextSession);
-    setAccessError(nextSession && !validAccess(nextSession) ? "replay.expired" : null);
+    setAccessError(nextSession && !hasValidReplayAccess(nextSession) ? "replay.expired" : null);
     setOffsets(confirmed);
     setSelected(confirmed.slice(0, 20));
     setSaved(progress);
@@ -157,14 +156,6 @@ function ReplayContent({ lectureId }: { lectureId: string }) {
     void loadLocal();
     return () => { mounted.current = false; requestRef.current?.abort(); };
   }, [loadLocal]);
-
-  useEffect(() => {
-    const update = () => setOffline(!navigator.onLine);
-    update();
-    window.addEventListener("online", update);
-    window.addEventListener("offline", update);
-    return () => { window.removeEventListener("online", update); window.removeEventListener("offline", update); };
-  }, []);
 
   useEffect(() => {
     const check = () => { if (historyRevision.current !== null) void sameHistory(historyRevision.current); };
@@ -203,7 +194,7 @@ function ReplayContent({ lectureId }: { lectureId: string }) {
       if (!await sameHistory(revision)) return;
       const current = await getSession(lectureId);
       if (!mounted.current || request.signal.aborted) return;
-      if (!validAccess(current)) throw new ApiError(401, "UNAUTHORIZED", "Replay access expired.");
+      if (!hasValidReplayAccess(current)) throw new ApiError(401, "UNAUTHORIZED", "Replay access expired.");
       token = current.replayToken;
       setSession(current);
       if (kind === "turn" && active?.ownerToken !== token) {
@@ -214,7 +205,7 @@ function ReplayContent({ lectureId }: { lectureId: string }) {
       if (!mounted.current || request.signal.aborted || requestRef.current !== request) return;
       if (token && !await stillOwns(token, request, revision)) return;
       if (caught instanceof ApiError && (caught.status === 401 || caught.status === 403)) setAccessError("replay.expired");
-      const uncertain = !(caught instanceof ApiError) || caught.status === 0 || caught.status >= 500;
+      const uncertain = isUncertainOutcome(caught);
       setError(kind === "turn" && uncertain ? "replay.uncertain" : errorKey(caught));
       if (kind === "turn") {
         // A nonce can be consumed before a timeout, budget error or lost reply.

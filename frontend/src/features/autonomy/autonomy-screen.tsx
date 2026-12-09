@@ -2,7 +2,6 @@
 
 import { ArrowLeft, LockKeyhole, RefreshCw, ShieldCheck, ShieldOff, WifiOff } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
@@ -15,7 +14,10 @@ import { Logo } from "@/components/ui/logo";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ThemeSwitcher } from "@/components/ui/theme-switcher";
 import { api, ApiError, type ConceptAutonomy, type Lecture } from "@/lib/api/client";
-import { clearProfessorSession, getProfessorSession } from "@/lib/auth/professor";
+import { isUncertainOutcome } from "@/lib/api/errors";
+import { useOnlineStatus } from "@/lib/hooks/use-online-status";
+import { useProtectedProfessorSession } from "@/lib/hooks/use-professor-session";
+import { useRequestLifecycle } from "@/lib/hooks/use-request-lifecycle";
 import { useI18n } from "@/lib/i18n";
 
 function errorKey(error: unknown): string {
@@ -30,10 +32,6 @@ function errorKey(error: unknown): string {
   return "autonomy.error";
 }
 
-function uncertainOutcome(error: unknown): boolean {
-  return !(error instanceof ApiError) || error.status === 0 || error.status >= 500;
-}
-
 // A new lecture gets an isolated request lifecycle and cannot inherit a pending decision.
 export function AutonomyScreen({ lectureId }: { lectureId: string }) {
   return <AutonomyContent key={lectureId} lectureId={lectureId} />;
@@ -41,7 +39,6 @@ export function AutonomyScreen({ lectureId }: { lectureId: string }) {
 
 function AutonomyContent({ lectureId }: { lectureId: string }) {
   const { t, locale } = useI18n();
-  const router = useRouter();
   const [lecture, setLecture] = useState<Lecture | null>(null);
   const [policies, setPolicies] = useState<ConceptAutonomy[]>([]);
   const [loading, setLoading] = useState(true);
@@ -50,18 +47,13 @@ function AutonomyContent({ lectureId }: { lectureId: string }) {
   const [message, setMessage] = useState<string | null>(null);
   const [selected, setSelected] = useState<ConceptAutonomy | null>(null);
   const [busy, setBusy] = useState(false);
-  const [offline, setOffline] = useState(false);
+  const offline = !useOnlineStatus();
   const [unresolved, setUnresolved] = useState(false);
-  const [sessionRevision, setSessionRevision] = useState(0);
-  const mounted = useRef(false);
   const busyRef = useRef(false);
-  const sessionToken = useRef<string | null>(null);
-  const readController = useRef<AbortController | null>(null);
-  const mutationController = useRef<AbortController | null>(null);
+  const requests = useRequestLifecycle();
 
   const clearProtectedState = useCallback(() => {
-    readController.current?.abort();
-    mutationController.current?.abort();
+    requests.abortAll();
     busyRef.current = false;
     setLecture(null);
     setPolicies([]);
@@ -72,32 +64,15 @@ function AutonomyContent({ lectureId }: { lectureId: string }) {
     setUnresolved(false);
     setBusy(false);
     setLoading(true);
-  }, []);
+  }, [requests]);
 
-  const expireSession = useCallback(() => {
-    clearProtectedState();
-    sessionToken.current = null;
-    clearProfessorSession();
-    router.replace("/login");
-  }, [clearProtectedState, router]);
-
-  const reconcileSession = useCallback(() => {
-    clearProtectedState();
-    const session = getProfessorSession();
-    if (!session) { expireSession(); return; }
-    // Preserve a new valid session, but never reuse the previous account's selection.
-    sessionToken.current = session.accessToken;
-    setSessionRevision((current) => current + 1);
-  }, [clearProtectedState, expireSession]);
+  // A new login (here or in another tab) never reuses the previous account's selection.
+  const { revision, acquire, current: currentSession, isCurrent, handleUnauthorized } = useProtectedProfessorSession({ requests, reset: clearProtectedState });
 
   const load = useCallback(async (): Promise<boolean> => {
-    const session = getProfessorSession();
-    if (!session) { expireSession(); return false; }
-    if (sessionToken.current && sessionToken.current !== session.accessToken) clearProtectedState();
-    sessionToken.current = session.accessToken;
-    readController.current?.abort();
-    const request = new AbortController();
-    readController.current = request;
+    const session = acquire();
+    if (!session) return false;
+    const request = requests.begin("read");
     setLoading(true);
     setError(null);
     try {
@@ -105,49 +80,21 @@ function AutonomyContent({ lectureId }: { lectureId: string }) {
         api.getLecture(session.accessToken, lectureId, request.signal),
         api.listConceptAutonomy(session.accessToken, lectureId, request.signal),
       ]);
-      if (!mounted.current || request.signal.aborted) return false;
-      if (getProfessorSession()?.accessToken !== session.accessToken) { reconcileSession(); return false; }
+      if (!isCurrent(request, session)) return false;
       setLecture(nextLecture);
       setPolicies(nextPolicies);
       setUnresolved(false);
       return true;
     } catch (caught) {
-      if (!mounted.current || request.signal.aborted) return false;
-      if (getProfessorSession()?.accessToken !== session.accessToken) { reconcileSession(); return false; }
-      if (caught instanceof ApiError && caught.status === 401) expireSession();
-      else setError(errorKey(caught));
+      if (!isCurrent(request, session)) return false;
+      if (!handleUnauthorized(caught)) setError(errorKey(caught));
       return false;
     } finally {
-      if (mounted.current && !request.signal.aborted) setLoading(false);
+      if (requests.isLive(request)) setLoading(false);
     }
-  }, [lectureId, clearProtectedState, expireSession, reconcileSession]);
+  }, [lectureId, requests, acquire, isCurrent, handleUnauthorized]);
 
-  useEffect(() => {
-    mounted.current = true;
-    void load();
-    return () => {
-      mounted.current = false;
-      readController.current?.abort();
-      mutationController.current?.abort();
-    };
-  }, [load, sessionRevision]);
-
-  useEffect(() => {
-    const update = () => setOffline(!navigator.onLine);
-    const updateSession = (event: StorageEvent) => {
-      if (event.key !== "daris.professor.session" && event.key !== null) return;
-      if (getProfessorSession()?.accessToken !== sessionToken.current) reconcileSession();
-    };
-    update();
-    window.addEventListener("online", update);
-    window.addEventListener("offline", update);
-    window.addEventListener("storage", updateSession);
-    return () => {
-      window.removeEventListener("online", update);
-      window.removeEventListener("offline", update);
-      window.removeEventListener("storage", updateSession);
-    };
-  }, [reconcileSession]);
+  useEffect(() => { void load(); }, [load, revision]);
 
   async function refresh() {
     if (busyRef.current || offline) return;
@@ -159,20 +106,17 @@ function AutonomyContent({ lectureId }: { lectureId: string }) {
 
   async function confirm() {
     if (!selected || busyRef.current || loading || offline || unresolved || error) return;
-    const session = getProfessorSession();
-    if (!session) { expireSession(); return; }
-    if (session.accessToken !== sessionToken.current) { reconcileSession(); return; }
+    const session = currentSession();
+    if (!session) return;
     busyRef.current = true;
     setBusy(true);
     setActionError(null);
     setMessage(null);
-    const request = new AbortController();
-    mutationController.current = request;
+    const request = requests.begin("mutation");
     const mode = selected.mode === "locked" ? "whitelisted" : "locked";
     try {
       const updated = await api.updateConceptAutonomy(session.accessToken, lectureId, selected.concept_canonical_id, { mode }, request.signal);
-      if (!mounted.current || request.signal.aborted) return;
-      if (getProfessorSession()?.accessToken !== session.accessToken) { reconcileSession(); return; }
+      if (!isCurrent(request, session)) return;
       // Do not display success for an empty, unrelated or unrecognized response.
       if (!updated || updated.lecture_id !== lectureId || updated.course_id !== selected.course_id ||
         updated.concept_canonical_id !== selected.concept_canonical_id ||
@@ -181,21 +125,20 @@ function AutonomyContent({ lectureId }: { lectureId: string }) {
       setSelected(null);
       setMessage("autonomy.saved");
     } catch (caught) {
-      if (!mounted.current || request.signal.aborted) return;
-      if (getProfessorSession()?.accessToken !== session.accessToken) { reconcileSession(); return; }
-      if (caught instanceof ApiError && caught.status === 401) { expireSession(); return; }
-      if (uncertainOutcome(caught)) {
+      if (!isCurrent(request, session)) return;
+      if (handleUnauthorized(caught)) return;
+      if (isUncertainOutcome(caught)) {
         setSelected(null);
         setUnresolved(true);
         setActionError("autonomy.uncertain");
         // A failed response can follow a successful save. Read, never replay, the mutation.
-        if (await load() && mounted.current && !request.signal.aborted) {
+        if (await load() && requests.isLive(request)) {
           setActionError(null);
           setMessage("autonomy.resolved");
         }
       } else setActionError(errorKey(caught));
     } finally {
-      if (mounted.current && !request.signal.aborted) {
+      if (requests.isLive(request)) {
         busyRef.current = false;
         setBusy(false);
       }

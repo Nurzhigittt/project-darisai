@@ -1,7 +1,7 @@
 "use client";
 
 import { Activity, CircleDot, Database, Radio, RefreshCw } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api, type Status } from "@/lib/api/client";
+import { useApiResource } from "@/lib/hooks/use-api-resource";
 import { useI18n } from "@/lib/i18n";
 
 const tone = {
@@ -24,32 +25,19 @@ const componentTone = {
   unavailable: "danger",
 } as const;
 
+const loadStatus = (): Promise<Status> => api.getStatus();
+
 export function StatusScreen() {
   const { t } = useI18n();
-  const [status, setStatus] = useState<Status | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
   const [checkedAt, setCheckedAt] = useState<Date | null>(null);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(false);
-    try {
-      const result = await api.getStatus();
-      setStatus(result);
-      setCheckedAt(new Date());
-    } catch {
-      setError(true);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const { data: status, loading, error, reload } = useApiResource(loadStatus, {
+    onSuccess: () => setCheckedAt(new Date()),
+  });
 
   useEffect(() => {
-    void load();
-    const timer = window.setInterval(() => void load(), 15_000);
+    const timer = window.setInterval(() => void reload(), 15_000);
     return () => window.clearInterval(timer);
-  }, [load]);
+  }, [reload]);
 
   const overallLabel =
     status?.status === "ok"
@@ -72,7 +60,7 @@ export function StatusScreen() {
             </h1>
             <p className="mt-4 max-w-2xl text-lg leading-8 text-muted">{t("status.intro")}</p>
           </div>
-          <Button variant="secondary" onClick={() => void load()} loading={loading}>
+          <Button variant="secondary" onClick={() => void reload()} loading={loading}>
             <RefreshCw aria-hidden className="size-4" />
             {t("status.refresh")}
           </Button>
@@ -89,7 +77,7 @@ export function StatusScreen() {
             <ErrorState
               title={t("status.unavailable")}
               body={t("errors.network")}
-              action={<Button onClick={() => void load()}>{t("common.retry")}</Button>}
+              action={<Button onClick={() => void reload()}>{t("common.retry")}</Button>}
             />
           </div>
         ) : (

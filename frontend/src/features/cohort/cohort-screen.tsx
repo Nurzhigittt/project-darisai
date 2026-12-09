@@ -3,7 +3,7 @@
 import { ArrowLeft, ChartNoAxesCombined, Info, LogOut, RefreshCw, WifiOff } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -14,7 +14,11 @@ import { Logo } from "@/components/ui/logo";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ThemeSwitcher } from "@/components/ui/theme-switcher";
 import { api, ApiError, type CohortMemory } from "@/lib/api/client";
-import { clearProfessorSession, getProfessorSession } from "@/lib/auth/professor";
+import { isUnauthorized } from "@/lib/api/errors";
+import { getProfessorSession, PROFESSOR_SESSION_KEY } from "@/lib/auth/professor";
+import { useOnlineStatus } from "@/lib/hooks/use-online-status";
+import { useProfessorSession } from "@/lib/hooks/use-professor-session";
+import { useRequestLifecycle } from "@/lib/hooks/use-request-lifecycle";
 import { useI18n } from "@/lib/i18n";
 
 function errorKey(error: unknown): string {
@@ -122,21 +126,25 @@ function CohortTable({ memory }: { memory: CohortMemory }) {
 export function CohortScreen({ courseId }: { courseId: string }) {
   const { locale, t } = useI18n();
   const router = useRouter();
+  const professor = useProfessorSession();
+  const requests = useRequestLifecycle();
+  const offline = !useOnlineStatus();
   const [memory, setMemory] = useState<CohortMemory | null>(null);
   const [courseTitle, setCourseTitle] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [offline, setOffline] = useState(false);
-  const controller = useRef<AbortController | null>(null);
 
-  const expireSession = useCallback(() => {
-    controller.current?.abort();
-    clearProfessorSession();
+  const clearReport = useCallback(() => {
+    requests.abortAll();
     setMemory(null);
     setCourseTitle(null);
     setError(null);
-    router.replace("/login");
-  }, [router]);
+  }, [requests]);
+
+  const expireSession = useCallback(() => {
+    clearReport();
+    professor.expireSession();
+  }, [clearReport, professor]);
 
   const ignoreChangedSession = useCallback((expectedToken: string): boolean => {
     const current = getProfessorSession();
@@ -144,20 +152,15 @@ export function CohortScreen({ courseId }: { courseId: string }) {
     if (!current) { expireSession(); return true; }
     // An old request must neither expose the previous professor's report nor
     // invalidate a newer sign-in when the storage event has not arrived yet.
-    controller.current?.abort();
-    setMemory(null);
-    setCourseTitle(null);
-    setError(null);
+    clearReport();
     router.replace("/professor");
     return true;
-  }, [expireSession, router]);
+  }, [clearReport, expireSession, router]);
 
   const load = useCallback(async () => {
-    controller.current?.abort();
     const session = getProfessorSession();
     if (!session) { expireSession(); return; }
-    const request = new AbortController();
-    controller.current = request;
+    const request = requests.begin("read");
     setLoading(true);
     setMemory(null);
     setCourseTitle(null);
@@ -167,44 +170,33 @@ export function CohortScreen({ courseId }: { courseId: string }) {
         api.getCohortMemory(session.accessToken, courseId, request.signal),
         api.listCourses(session.accessToken, request.signal),
       ]);
-      if (request.signal.aborted || controller.current !== request) return;
+      if (!requests.isLive(request)) return;
       if (ignoreChangedSession(session.accessToken)) return;
       const course = courses.find((item) => item.id === courseId);
       if (!course) throw new ApiError(404, "NOT_FOUND", "Course not found.");
       setMemory(nextMemory);
       setCourseTitle(course.title);
     } catch (caught) {
-      if (request.signal.aborted || controller.current !== request) return;
+      if (!requests.isLive(request)) return;
       if (ignoreChangedSession(session.accessToken)) return;
-      if (caught instanceof ApiError && caught.status === 401) { expireSession(); return; }
+      if (isUnauthorized(caught)) { expireSession(); return; }
       setError(errorKey(caught));
     } finally {
-      if (!request.signal.aborted && controller.current === request) setLoading(false);
+      if (requests.isLive(request)) setLoading(false);
     }
-  }, [courseId, expireSession, ignoreChangedSession]);
+  }, [courseId, requests, expireSession, ignoreChangedSession]);
+
+  useEffect(() => { void load(); }, [load]);
 
   useEffect(() => {
-    void load();
-    return () => controller.current?.abort();
-  }, [load]);
-
-  useEffect(() => {
-    const updateConnection = () => setOffline(!navigator.onLine);
     // Signing out in another tab must also clear the protected report here.
     const updateSession = (event: StorageEvent) => {
-      if (event.key !== "daris.professor.session" && event.key !== null) return;
+      if (event.key !== PROFESSOR_SESSION_KEY && event.key !== null) return;
       if (!getProfessorSession()) expireSession();
       else void load();
     };
-    updateConnection();
-    window.addEventListener("online", updateConnection);
-    window.addEventListener("offline", updateConnection);
     window.addEventListener("storage", updateSession);
-    return () => {
-      window.removeEventListener("online", updateConnection);
-      window.removeEventListener("offline", updateConnection);
-      window.removeEventListener("storage", updateSession);
-    };
+    return () => window.removeEventListener("storage", updateSession);
   }, [expireSession, load]);
 
   const generated = memory ? new Date(memory.generated_at) : null;

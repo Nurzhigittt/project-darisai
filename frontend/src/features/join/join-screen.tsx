@@ -14,6 +14,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { StatusIndicator } from "@/components/ui/status-indicator";
 import { ThemeSwitcher } from "@/components/ui/theme-switcher";
 import { api, ApiError, type JoinPreview } from "@/lib/api/client";
+import { isBrowserOnline, useOnlineStatus } from "@/lib/hooks/use-online-status";
 import { useI18n } from "@/lib/i18n";
 import { saveSession } from "@/lib/storage/db";
 import { normalizeJoinCode } from "@/lib/utils";
@@ -28,18 +29,7 @@ export function JoinScreen({ code }: { code: string }) {
   const [preview, setPreview] = useState<JoinPreview | null>(null);
   const [joining, setJoining] = useState(false);
   const [joinError, setJoinError] = useState<string | null>(null);
-  const [online, setOnline] = useState(true);
-
-  useEffect(() => {
-    const updateOnline = () => setOnline(navigator.onLine);
-    updateOnline();
-    window.addEventListener("online", updateOnline);
-    window.addEventListener("offline", updateOnline);
-    return () => {
-      window.removeEventListener("online", updateOnline);
-      window.removeEventListener("offline", updateOnline);
-    };
-  }, []);
+  const online = useOnlineStatus();
 
   useEffect(() => {
     let active = true;
@@ -48,7 +38,7 @@ export function JoinScreen({ code }: { code: string }) {
         setState("invalid");
         return;
       }
-      if (typeof navigator !== "undefined" && !navigator.onLine) {
+      if (!isBrowserOnline()) {
         setState("offline");
         return;
       }

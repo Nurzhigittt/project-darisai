@@ -10,7 +10,9 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api, ApiError } from "@/lib/api/client";
+import { useOnlineStatus } from "@/lib/hooks/use-online-status";
 import { useI18n } from "@/lib/i18n";
+import { hasValidReplayAccess } from "@/lib/storage/access";
 import { getHistoryRevision, getSession, listConfirmedSignals, listReplayProgress, listStoredGapCards, reviewStoredGapCard, saveStoredGapCards, type GapCardRating, type LocalSession, type StoredGapCard } from "@/lib/storage/db";
 import { formatOffset } from "@/lib/utils";
 
@@ -41,7 +43,7 @@ function GapCardsContent({ lectureId }: { lectureId: string }) {
   const [signalCount, setSignalCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [offline, setOffline] = useState(false);
+  const offline = !useOnlineStatus();
   const [index, setIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
   const [rated, setRated] = useState<string | null>(null);
@@ -86,14 +88,6 @@ function GapCardsContent({ lectureId }: { lectureId: string }) {
     })();
     return () => { active.current = false; controller.current?.abort(); };
   }, [lectureId]);
-
-  useEffect(() => {
-    const update = () => setOffline(!navigator.onLine);
-    update();
-    window.addEventListener("online", update);
-    window.addEventListener("offline", update);
-    return () => { window.removeEventListener("online", update); window.removeEventListener("offline", update); };
-  }, []);
 
   useEffect(() => {
     const verify = () => {
@@ -142,10 +136,7 @@ function GapCardsContent({ lectureId }: { lectureId: string }) {
       setSession(currentSession);
       setCheckedAt(Date.now());
       setSignalCount(signals.length);
-      const expiresAt = currentSession ? new Date(currentSession.replayTokenExpiresAt).getTime() : 0;
-      if (!currentSession || !currentSession.replayToken || !Number.isFinite(expiresAt) || expiresAt <= Date.now()) {
-        setError("gapcards.expired"); return;
-      }
+      if (!hasValidReplayAccess(currentSession)) { setError("gapcards.expired"); return; }
       const offsets = [...new Set(signals.map((signal) => signal.offsetMs))].filter((offset) => Number.isInteger(offset) && offset >= 0).sort((a, b) => b - a).slice(0, 20);
       if (offsets.length === 0) { setError("gapcards.noSignals"); return; }
       // Signed moment IDs are fetched afresh and remain in memory only.
@@ -211,8 +202,7 @@ function GapCardsContent({ lectureId }: { lectureId: string }) {
 
   const card = cards[index];
   const reviewed = cards.filter((item) => item.review).length;
-  const expires = session ? new Date(session.replayTokenExpiresAt).getTime() : 0;
-  const validPass = Boolean(session?.replayToken && Number.isFinite(expires) && expires > checkedAt);
+  const validPass = hasValidReplayAccess(session, checkedAt);
   const canGenerate = validPass && signalCount > 0;
   const dueDate = card?.review ? new Date(card.review.dueAt) : null;
   const nextReview = dueDate && Number.isFinite(dueDate.getTime()) ? new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(dueDate) : null;
