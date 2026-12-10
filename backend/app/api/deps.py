@@ -19,16 +19,20 @@ def get_context(request: Request) -> AppContext:
 ContextDep = Annotated[AppContext, Depends(get_context)]
 
 
-async def get_professor(
-    ctx: ContextDep,
-    authorization: Annotated[str | None, Header()] = None,
-) -> ProfessorClaims:
+def professor_claims_from_header(ctx: AppContext, authorization: str | None) -> ProfessorClaims:
     if not authorization or not authorization.startswith("Bearer "):
         raise AppError(401, "UNAUTHORIZED", "A professor session is required.")
     token = authorization.removeprefix("Bearer ").strip()
     if not token:
         raise AppError(401, "UNAUTHORIZED", "A professor session is required.")
     return ctx.codec.verify_professor_access(token)
+
+
+async def get_professor(
+    ctx: ContextDep,
+    authorization: Annotated[str | None, Header()] = None,
+) -> ProfessorClaims:
+    return professor_claims_from_header(ctx, authorization)
 
 
 ProfessorDep = Annotated[ProfessorClaims, Depends(get_professor)]

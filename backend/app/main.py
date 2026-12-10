@@ -13,6 +13,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.api.upload_guard import UploadSizeGuard
 from app.api.v1.router import api_router
 from app.api.v1.system import health_router
 from app.config import Settings, get_settings
@@ -113,6 +114,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         openapi_url="/api/v1/openapi.json",
     )
 
+    # Starlette makes the last-registered layer outermost: CORS > observability > guard > app.
+    app.add_middleware(UploadSizeGuard)
     app.middleware("http")(observability_middleware)
     app.add_middleware(
         CORSMiddleware,
