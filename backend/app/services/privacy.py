@@ -38,7 +38,14 @@ TABLE_PURPOSES = {
     "professors": "Professor identity and hashed invite credentials (legitimate identity data).",
     "courses": "Course titles owned by a professor.",
     "lectures": "Lecture lifecycle, join codes and aggregate counters.",
-    "transcript_segments": "Lecture transcript text and optional pgvector embeddings.",
+    "materials": (
+        "Uploaded lecture files (PDF) and their processing state; "
+        "originals are deleted after the retention period."
+    ),
+    "transcript_segments": (
+        "Transcript and PDF text fragments with page or time locators "
+        "and optional pgvector embeddings."
+    ),
     "concepts": "Lecture concepts for future retrieval and analytics.",
     "signal_buckets": "Aggregated 10-second signal counts; no token identifiers.",
     "lecture_minutes": "Aggregated minute-level signal counts for the heatmap; no token identifiers.",

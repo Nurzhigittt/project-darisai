@@ -3,12 +3,16 @@ from __future__ import annotations
 import asyncio
 import os
 import secrets
-from collections.abc import Iterator
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
+from dataclasses import dataclass
+from uuid import UUID
 
 import asyncpg
 import pytest
 from app.config import Settings
+from app.db import Database
 from app.main import create_app
+from app.migrations import apply_migrations
 from fastapi.testclient import TestClient
 from redis.asyncio import Redis
 
@@ -43,6 +47,7 @@ def make_settings(**overrides: object) -> Settings:
         "axiom_similarity_floor": 0.0,
         "rate_limit_auth_per_minute": 1000,
         "rate_limit_join_per_minute": 1000,
+        "rate_limit_upload_per_hour": 1000,
     }
     values.update(overrides)
     return Settings(**values)
@@ -97,3 +102,66 @@ def client(
     app = create_app(settings)
     with TestClient(app) as test_client:
         yield test_client
+
+
+@pytest.fixture
+async def db(settings: Settings, reset_infrastructure: None) -> AsyncIterator[Database]:
+    await apply_migrations(settings)
+    database = Database(settings)
+    await database.connect()
+    await database.execute("DELETE FROM materials")
+    try:
+        yield database
+    finally:
+        await database.execute("DELETE FROM materials")
+        await database.disconnect()
+
+
+@dataclass(frozen=True)
+class LectureRef:
+    id: UUID
+    professor_id: UUID
+    course_id: UUID
+    language: str
+
+
+_JOIN_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
+
+
+@pytest.fixture
+def make_lecture(db: Database) -> Callable[..., Awaitable[LectureRef]]:
+    async def make(
+        *, language: str = "ru", status: str = "ended", professor_id: UUID | None = None
+    ) -> LectureRef:
+        if professor_id is None:
+            professor_id = await db.fetchval(
+                "INSERT INTO professors (name, invite_code_hash) VALUES ($1, $2) RETURNING id",
+                "Test Professor",
+                secrets.token_hex(32),
+            )
+        course_id = await db.fetchval(
+            "INSERT INTO courses (title, professor_id) VALUES ($1, $2) RETURNING id",
+            f"Course {secrets.token_hex(4)}",
+            professor_id,
+        )
+        join_code = "".join(secrets.choice(_JOIN_ALPHABET) for _ in range(6))
+        started = "now() - interval '1 hour'" if status != "scheduled" else "NULL"
+        ended = "now()" if status == "ended" else "NULL"
+        lecture_id = await db.fetchval(
+            f"""
+            INSERT INTO lectures
+                (course_id, professor_id, title, language, status, join_code, started_at, ended_at)
+            VALUES ($1, $2, 'Test lecture', $3, $4, $5, {started}, {ended})
+            RETURNING id
+            """,  # noqa: S608
+            course_id,
+            professor_id,
+            language,
+            status,
+            join_code,
+        )
+        return LectureRef(
+            id=lecture_id, professor_id=professor_id, course_id=course_id, language=language
+        )
+
+    return make
