@@ -1,10 +1,72 @@
 from __future__ import annotations
 
+import io
 import json
 import secrets
+import threading
+from pathlib import Path
 from uuid import UUID
 
 from app.db import Database
+from app.materials.types import ExtractionContext
+from pydantic import JsonValue
+from pypdf import PdfReader, PdfWriter
+
+FIXTURES = Path(__file__).resolve().parent.parent / "fixtures"
+
+
+def fixture_path(name: str) -> Path:
+    return FIXTURES / "pdf" / name
+
+
+def pdf_fixture(name: str) -> bytes:
+    return fixture_path(name).read_bytes()
+
+
+def write_pdf(directory: Path, data: bytes) -> Path:
+    path = directory / "upload.bin"
+    path.write_bytes(data)
+    return path
+
+
+def blank_pdf(pages: int) -> bytes:
+    writer = PdfWriter()
+    for _ in range(pages):
+        writer.add_blank_page(width=200, height=200)
+    buffer = io.BytesIO()
+    writer.write(buffer)
+    return buffer.getvalue()
+
+
+def encrypted_pdf(*, user_password: str = "", algorithm: str = "AES-256") -> bytes:
+    writer = PdfWriter(clone_from=PdfReader(io.BytesIO(pdf_fixture("lecture-ru-kk-en.pdf"))))
+    writer.encrypt(user_password=user_password, owner_password="owner-secret", algorithm=algorithm)
+    buffer = io.BytesIO()
+    writer.write(buffer)
+    return buffer.getvalue()
+
+
+def make_ctx(
+    path: Path, *, checkpoint: dict[str, JsonValue] | None = None
+) -> tuple[ExtractionContext, list[tuple[int, int, str]]]:
+    calls: list[tuple[int, int, str]] = []
+
+    async def progress(done: int, total: int, unit: str) -> None:
+        calls.append((done, total, unit))
+
+    async def put_checkpoint(key: str, value: JsonValue) -> None:
+        return None
+
+    ctx = ExtractionContext(
+        path=path,
+        language=None,
+        offset_ms=0,
+        checkpoint=checkpoint or {},
+        put_checkpoint=put_checkpoint,
+        progress=progress,
+        cancelled=threading.Event(),
+    )
+    return ctx, calls
 
 
 async def insert_material(
@@ -40,7 +102,7 @@ async def insert_material(
         for index, name in enumerate(names, start=1)
     )
     arguments = [
-        json.dumps(value) if name in {"progress", "warnings"} else value
+        json.dumps(value) if name in {"progress", "warnings"} and value is not None else value
         for name, value in values.items()
     ]
     # Column names come from this module and trusted test code, never from user input.
@@ -68,7 +130,9 @@ async def insert_fragment(
 ) -> UUID:
     """Insert a transcript_segments row; a document fragment needs start_ms=end_ms=None."""
 
-    vector = "[" + ",".join(str(value) for value in embedding) + "]" if embedding else None
+    vector = (
+        "[" + ",".join(str(value) for value in embedding) + "]" if embedding is not None else None
+    )
     result = await db.fetchval(
         """
         INSERT INTO transcript_segments
