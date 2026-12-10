@@ -1,14 +1,23 @@
 from __future__ import annotations
 
+import asyncio
 import io
 import json
 import secrets
 import threading
+from collections.abc import AsyncIterator, Sequence
+from dataclasses import dataclass
 from pathlib import Path
+from typing import ClassVar
 from uuid import UUID
 
+from app.axiom.embeddings import FakeEmbeddingProvider
+from app.config import Settings
 from app.db import Database
-from app.materials.types import ExtractionContext
+from app.materials.service import Materials
+from app.materials.store import OriginalStore
+from app.materials.types import Extraction, ExtractionContext, Extractor, Kind, Probe
+from app.services.lectures import LectureService
 from pydantic import JsonValue
 from pypdf import PdfReader, PdfWriter
 
@@ -152,3 +161,68 @@ async def insert_fragment(
     )
     assert isinstance(result, UUID)
     return result
+
+
+async def chunks(data: bytes, size: int = 65536) -> AsyncIterator[bytes]:
+    for start in range(0, len(data), size):
+        yield data[start : start + size]
+
+
+class FakeExtractor:
+    """Scriptable extractor: each `extract` call consumes the next script entry."""
+
+    kind: ClassVar[Kind] = "pdf"
+
+    def __init__(
+        self,
+        kind: Kind = "pdf",
+        max_bytes: int = 52_428_800,
+        probe: Probe | None = None,
+        script: Sequence[Extraction | BaseException] = (),
+    ) -> None:
+        self.kind = kind  # type: ignore[misc]
+        self.max_bytes = max_bytes
+        self._probe = probe if probe is not None else Probe(page_count=1)
+        self.script = list(script)
+        self.probe_calls = 0
+        self.extract_calls = 0
+        self.started = asyncio.Event()
+        self.release: asyncio.Event | None = None
+
+    async def probe(self, ctx: ExtractionContext) -> Probe:
+        self.probe_calls += 1
+        return self._probe
+
+    async def extract(self, ctx: ExtractionContext) -> Extraction:
+        self.extract_calls += 1
+        self.started.set()
+        if self.release is not None:
+            await self.release.wait()
+        entry = self.script.pop(0)
+        if isinstance(entry, BaseException):
+            raise entry
+        return entry
+
+
+@dataclass(frozen=True)
+class Stack:
+    materials: Materials
+    store: OriginalStore
+    store_dir: Path
+    lectures: LectureService
+    embeddings: FakeEmbeddingProvider
+
+
+def new_stack(
+    db: Database,
+    settings: Settings,
+    tmp_path: Path,
+    extractor: Extractor | None = None,
+    embeddings: FakeEmbeddingProvider | None = None,
+) -> Stack:
+    store_dir = tmp_path / "originals"
+    store = OriginalStore(store_dir)
+    lectures = LectureService(db, settings)
+    chosen = extractor or FakeExtractor(max_bytes=settings.materials_pdf_max_bytes)
+    materials = Materials(db, settings, store, {chosen.kind: chosen}, lectures)
+    return Stack(materials, store, store_dir, lectures, embeddings or FakeEmbeddingProvider())
