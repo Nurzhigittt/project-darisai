@@ -18,12 +18,19 @@ from app.materials.processor import Processor
 from app.materials.service import Materials
 from app.materials.store import OriginalStore
 from app.materials.types import Extraction, ExtractionContext, Extractor, Kind, Probe
+from app.materials.worker import MaterialWorker, WorkerHeartbeat
+from app.redis_client import RedisClient
 from app.services.concepts import ConceptCatalogService
 from app.services.lectures import LectureService
 from pydantic import JsonValue
 from pypdf import PdfReader, PdfWriter
 
 FIXTURES = Path(__file__).resolve().parent.parent / "fixtures"
+
+# Worker timings for tests: a 1 s lease renewed every 0.1 s, and a 0.05 s queue poll.
+LEASE_SECONDS = 1.0
+HEARTBEAT_SECONDS = 0.1
+POLL_SECONDS = 0.05
 
 
 def fixture_path(name: str) -> Path:
@@ -213,6 +220,28 @@ class Stack:
     embeddings: FakeEmbeddingProvider
     indexer: Indexer
     processor: Processor
+    worker: MaterialWorker
+    heartbeat: WorkerHeartbeat | None
+
+
+def new_worker(
+    db: Database,
+    settings: Settings,
+    processor: Processor,
+    *,
+    heartbeat: WorkerHeartbeat | None = None,
+    heartbeat_seconds: float = HEARTBEAT_SECONDS,
+    poll_seconds: float = POLL_SECONDS,
+) -> MaterialWorker:
+    return MaterialWorker(
+        db=db,
+        settings=settings,
+        processor=processor,
+        heartbeat=heartbeat,
+        lease_seconds=LEASE_SECONDS,
+        heartbeat_seconds=heartbeat_seconds,
+        poll_seconds=poll_seconds,
+    )
 
 
 def new_stack(
@@ -222,7 +251,9 @@ def new_stack(
     extractor: Extractor | None = None,
     embeddings: FakeEmbeddingProvider | None = None,
     concepts: ConceptCatalogService | None = None,
+    redis: RedisClient | None = None,
 ) -> Stack:
+    """The materials pipeline over `db`; the worker beats into `redis` when one is given."""
     store_dir = tmp_path / "originals"
     store = OriginalStore(store_dir)
     lectures = LectureService(db, settings)
@@ -239,4 +270,16 @@ def new_stack(
         indexer=indexer,
         concepts=concepts,
     )
-    return Stack(materials, store, store_dir, lectures, chosen_embeddings, indexer, processor)
+    heartbeat = WorkerHeartbeat(redis) if redis is not None else None
+    worker = new_worker(db, settings, processor, heartbeat=heartbeat)
+    return Stack(
+        materials,
+        store,
+        store_dir,
+        lectures,
+        chosen_embeddings,
+        indexer,
+        processor,
+        worker,
+        heartbeat,
+    )
