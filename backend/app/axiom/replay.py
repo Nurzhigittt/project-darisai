@@ -8,7 +8,7 @@ from app.axiom.abuse import ReplayAbuseGuard
 from app.axiom.concepts import concept_for_segments
 from app.axiom.cost import GenerationBudget
 from app.axiom.engine import AxiomEngine
-from app.axiom.models import Citation
+from app.axiom.models import TranscriptCitation
 from app.axiom.retrieval import TemporalRetriever
 from app.axiom.state import AxiomStateError, AxiomTokenCodec
 from app.config import Settings
@@ -130,7 +130,7 @@ class ReplayService:
             concept = concept_for_segments(texts, language)
             quote = _clip(" ".join(texts), 480)
             citations = [
-                Citation(
+                TranscriptCitation(
                     segment_id=segment.segment_id,
                     start_ms=segment.start_ms,
                     end_ms=segment.end_ms,

@@ -3,19 +3,21 @@ from __future__ import annotations
 import base64
 import binascii
 import re
-import unicodedata
-from collections.abc import Sequence
-from typing import Any
+from collections.abc import Mapping, Sequence
 
 from app.axiom.interfaces import LLMClient
 from app.axiom.llm import LLMError
 from app.axiom.models import (
+    INVALID_CITATION_SHAPE,
     Citation,
+    DocumentCitation,
     RetrievalContext,
     SocraticTurn,
+    TranscriptCitation,
     ValidationResult,
 )
 from app.axiom.prompts import prompt, serialize_context
+from app.axiom.textnorm import normalize_text as normalize_text  # re-exported
 
 LEAK_PATTERNS = (
     r"\bthe answer is\b",
@@ -71,27 +73,12 @@ STOPWORDS = {
 }
 
 
-def normalize_text(value: str) -> str:
-    normalized = unicodedata.normalize("NFKC", value)
-    return re.sub(r"\s+", " ", normalized).strip().lower()
-
-
-def _all_segments(context: RetrievalContext) -> list[Any]:
-    seen: set[str] = set()
-    result = []
-    for segment in context.temporal_segments + context.semantic_segments:
-        key = str(segment.segment_id)
-        if key not in seen:
-            seen.add(key)
-            result.append(segment)
-    return result
-
-
 class DeterministicCitationValidator:
     """Citation validation that does not trust the LLM.
 
-    The LLM may only cite segments that were supplied to it, with timestamps inside
-    the segment and a quote that occurs verbatim in that segment.
+    The LLM may only cite fragments that were supplied to it; the cited fragment
+    decides whether the citation is valid (see `TranscriptSegment.verify` and
+    `DocumentFragment.verify`).
     """
 
     def validate(
@@ -113,48 +100,31 @@ class DeterministicCitationValidator:
     def validate_and_canonicalize(
         self,
         *,
-        citations: Sequence[dict[str, object]] | Sequence[Citation],
+        citations: Sequence[Mapping[str, object]] | Sequence[Citation],
         context: RetrievalContext,
     ) -> tuple[list[Citation], list[str]]:
-        segments = {str(segment.segment_id): segment for segment in _all_segments(context)}
+        fragments = {str(fragment.segment_id): fragment for fragment in context.fragments()}
         accepted: list[Citation] = []
         errors: list[str] = []
         for raw in citations:
-            if isinstance(raw, Citation):
+            if isinstance(raw, TranscriptCitation | DocumentCitation):
                 data: dict[str, object] = raw.model_dump()
             else:
                 data = dict(raw)
             try:
                 segment_id = str(data["segment_id"])
-                segment = segments.get(segment_id)
-                if segment is None:
-                    errors.append(f"Citation {segment_id} is not in the retrieval context.")
-                    continue
-                start = int(str(data["start_ms"]))
-                end = int(str(data["end_ms"]))
-                quote = str(data["quote"]).strip()
-                if not quote:
-                    errors.append(f"Citation {segment_id} has an empty quote.")
-                    continue
-                if len(quote) > 200:
-                    errors.append(f"Citation {segment_id} quote exceeds 200 characters.")
-                    continue
-                if start < segment.start_ms or end > segment.end_ms or end < start:
-                    errors.append(f"Citation {segment_id} timestamps are inconsistent.")
-                    continue
-                if normalize_text(quote) not in normalize_text(segment.text):
-                    errors.append(f"Citation {segment_id} quote is not in the transcript.")
-                    continue
-                accepted.append(
-                    Citation(
-                        segment_id=segment.segment_id,
-                        start_ms=start,
-                        end_ms=end,
-                        quote=quote,
-                    )
-                )
-            except (KeyError, TypeError, ValueError):
-                errors.append("Citation has an invalid shape.")
+            except KeyError:
+                errors.append(INVALID_CITATION_SHAPE)
+                continue
+            fragment = fragments.get(segment_id)
+            if fragment is None:
+                errors.append(f"Citation {segment_id} is not in the retrieval context.")
+                continue
+            verdict = fragment.verify(data)
+            if isinstance(verdict, str):
+                errors.append(verdict)
+            else:
+                accepted.append(verdict)
         return accepted, errors
 
 
@@ -245,7 +215,7 @@ class GroundednessValidator:
         self._llm = llm
 
     def deterministic_score(self, *, answer: str, context: RetrievalContext) -> tuple[float, list[str]]:
-        segments = _all_segments(context)
+        segments = context.fragments()
         if not segments:
             return 0.0, ["No lecture evidence was supplied."]
         evidence = " ".join(segment.text for segment in segments)

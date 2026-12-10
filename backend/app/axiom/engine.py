@@ -14,6 +14,7 @@ from app.axiom.models import (
     GapCard,
     RetrievalContext,
     SocraticTurn,
+    TranscriptCitation,
     ValidationResult,
 )
 from app.axiom.prompts import (
@@ -93,11 +94,7 @@ def _clip(text: str, limit: int = 180) -> str:
 
 
 def _first_evidence(context: RetrievalContext) -> tuple[str, int, int, UUID] | None:
-    segments = [
-        segment
-        for segment in context.temporal_segments + context.semantic_segments
-        if segment.text.strip()
-    ]
+    segments = [segment for segment in context.timed() if segment.text.strip()]
     if not segments:
         return None
     focus = context.focus_offset_ms
@@ -330,16 +327,18 @@ class AxiomEngine:
                 canonical, errors = self._citations.validate_and_canonicalize(
                     citations=item.citations, context=context
                 )
-                if errors or not canonical:
+                # Insights are transcript-only: a citation of another kind voids the insight.
+                transcript = [c for c in canonical if isinstance(c, TranscriptCitation)]
+                if errors or not canonical or len(transcript) != len(canonical):
                     return None
-                all_citations.extend(canonical)
+                all_citations.extend(transcript)
                 concepts.append(
                     InsightConcept(
                         title=item.title,
                         detail=item.detail,
-                        citations=canonical,
-                        window_start_ms=min(c.start_ms for c in canonical),
-                        window_end_ms=max(c.end_ms for c in canonical),
+                        citations=transcript,
+                        window_start_ms=min(c.start_ms for c in transcript),
+                        window_end_ms=max(c.end_ms for c in transcript),
                     )
                 )
             task = None

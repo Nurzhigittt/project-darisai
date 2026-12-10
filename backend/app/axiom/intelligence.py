@@ -6,7 +6,7 @@ from uuid import UUID
 from app.axiom.concepts import concept_title
 from app.axiom.cost import GenerationBudget
 from app.axiom.engine import AxiomEngine
-from app.axiom.models import Citation, RetrievalContext
+from app.axiom.models import Citation, RetrievalContext, TranscriptCitation
 from app.axiom.retrieval import TemporalRetriever
 from app.axiom.validators import DeterministicCitationValidator
 from app.config import Settings
@@ -121,7 +121,7 @@ class IntelligenceService:
                 key=lambda item: (abs(item.start_ms - cluster.start_ms), item.start_ms),
             )
             quote = _clip(segment.text, 180)
-            citation = Citation(
+            citation = TranscriptCitation(
                 segment_id=segment.segment_id,
                 start_ms=segment.start_ms,
                 end_ms=segment.end_ms,

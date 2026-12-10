@@ -3,7 +3,7 @@ from __future__ import annotations
 import uuid
 
 from app.axiom.lexical import BM25Index, expand_query, rank_hybrid
-from app.axiom.models import TranscriptSegment
+from app.axiom.models import DocumentFragment, TranscriptSegment
 
 
 def _segments() -> list[TranscriptSegment]:
@@ -54,3 +54,35 @@ def test_hybrid_rrf_uses_temporal_signal_and_keeps_query_order() -> None:
     )
     assert 0 in fused or 3 in fused
     assert len(fused) == 2
+
+
+def test_rank_hybrid_ranks_a_document_fragment_by_text_and_never_as_temporal() -> None:
+    transcripts = _segments()
+    document = DocumentFragment(
+        lecture_id=transcripts[0].lecture_id,
+        material_id=uuid.uuid4(),
+        page=3,
+        ordinal=0,
+        text="Isolation levels trade anomalies for throughput.",
+    )
+    segments = [*transcripts, document]
+    document_index = len(segments) - 1
+
+    def rank(query: str) -> list[int]:
+        return rank_hybrid(
+            segments=segments,
+            dense_scores=[-1.0] * len(segments),
+            query=query,
+            focus_ms=9_000,
+            before_ms=9_000,
+            after_ms=9_000,
+            top_k=len(segments),
+            dense_floor=0.0,
+            use_temporal=True,
+        )
+
+    by_text = rank("isolation levels anomalies")
+    assert by_text[0] == document_index
+    assert by_text.count(document_index) == 1
+    # No text match and no dense score: only the time window ranks, and a page has no time.
+    assert rank("") == [1, 0, 2]

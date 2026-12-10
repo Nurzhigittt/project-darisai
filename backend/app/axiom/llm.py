@@ -167,7 +167,11 @@ class OpenAICompatibleLLMClient:
 
 
 class FakeLLMClient:
-    """Test-only deterministic client. Never selected by production configuration."""
+    """Test-only deterministic client. Never selected by production configuration.
+
+    It cites the first `<document_page>` block when the prompt has one, otherwise
+    the first `<segment>` block.
+    """
 
     def __init__(self, response: dict[str, object] | None = None) -> None:
         self.response = response
@@ -192,21 +196,38 @@ class FakeLLMClient:
         if "answer-leakage judge" in system_prompt:
             return {"leak": False, "reasons": []}
 
-        match = re.search(
-            r'<segment id="([^"]+)" start_ms="(\d+)" end_ms="(\d+)">\s*(.*?)\s*</segment>',
+        document = re.search(
+            r'<document_page id="([^"]+)" material_id="([^"]+)" page="(\d+)">'
+            r"\s*(.*?)\s*</document_page>",
             user_prompt,
             re.DOTALL,
         )
-        segment_id = match.group(1) if match else "00000000-0000-0000-0000-000000000000"
-        start_ms = int(match.group(2)) if match else 0
-        end_ms = int(match.group(3)) if match else 1000
-        quote = html.unescape(match.group(4)).strip()[:180] if match else "Lecture excerpt."
-        citation = {
-            "segment_id": segment_id,
-            "start_ms": start_ms,
-            "end_ms": end_ms,
-            "quote": quote,
-        }
+        citation: dict[str, object]
+        if document:
+            quote = html.unescape(document.group(4)).strip()[:180]
+            citation = {
+                "kind": "document",
+                "segment_id": document.group(1),
+                "material_id": document.group(2),
+                "page": int(document.group(3)),
+                "quote": quote,
+            }
+        else:
+            match = re.search(
+                r'<segment id="([^"]+)" start_ms="(\d+)" end_ms="(\d+)">\s*(.*?)\s*</segment>',
+                user_prompt,
+                re.DOTALL,
+            )
+            segment_id = match.group(1) if match else "00000000-0000-0000-0000-000000000000"
+            start_ms = int(match.group(2)) if match else 0
+            end_ms = int(match.group(3)) if match else 1000
+            quote = html.unescape(match.group(4)).strip()[:180] if match else "Lecture excerpt."
+            citation = {
+                "segment_id": segment_id,
+                "start_ms": start_ms,
+                "end_ms": end_ms,
+                "quote": quote,
+            }
         lower_sys = system_prompt.lower()
         if (
             '"cards"' in system_prompt
@@ -221,10 +242,7 @@ class FakeLLMClient:
                         "moment_id": moment_id,
                         "concept_title": "Key concept",
                         "front": "How does this lecture idea apply?",
-                        "quote": quote,
-                        "segment_id": segment_id,
-                        "start_ms": start_ms,
-                        "end_ms": end_ms,
+                        **citation,
                         "difficulty": 1,
                     }
                 ]

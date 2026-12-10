@@ -221,9 +221,10 @@ def rank_hybrid(
 ) -> list[int]:
     """Fuse dense, lexical and temporal rankings with weighted RRF.
 
-    Returns indices into `segments`, best first. This function is shared by the
-    PostgreSQL retriever and the in-memory evaluation runner so benchmarks test
-    the same ranking policy.
+    Returns indices into `segments` (any `Fragment`), best first. Only fragments
+    `in_window` get a temporal rank, so a document page is ranked by text and
+    dense score alone. This function is shared by the PostgreSQL retriever and the
+    in-memory evaluation runner so benchmarks test the same ranking policy.
     """
     if not segments:
         return []
@@ -237,19 +238,13 @@ def rank_hybrid(
     temporal = [
         index
         for index, segment in enumerate(segments)
-        if use_temporal
-        and temporal_overlap(
-            start_ms=int(segment.start_ms),
-            end_ms=int(segment.end_ms),
-            focus_ms=focus_ms,
-            before_ms=before_ms,
-            after_ms=after_ms,
-        )
+        if use_temporal and segment.in_window(focus_ms - before_ms, focus_ms + after_ms)
     ]
+    # Only transcript fragments are in a window, so every temporal candidate has a start.
     temporal.sort(
         key=lambda index: (
             abs(int(segments[index].start_ms) - focus_ms),
-            int(segments[index].start_ms),
+            segments[index].sort_key(),
         )
     )
     fused: dict[int, float] = {}
@@ -263,5 +258,5 @@ def rank_hybrid(
         fused[index] = fused.get(index, 0.0) + temporal_weight / (rrf_k + rank + 1)
     return sorted(
         fused,
-        key=lambda index: (-fused[index], -dense_scores[index], int(segments[index].start_ms)),
+        key=lambda index: (-fused[index], -dense_scores[index], segments[index].sort_key()),
     )[:top_k]

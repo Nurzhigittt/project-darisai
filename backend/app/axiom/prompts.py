@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from app.axiom.models import RetrievalContext, TranscriptSegment
+from app.axiom.models import RetrievalContext
 
 PROMPT_DIR = Path(__file__).resolve().parent / "prompts"
 PROMPT_VERSION = "p3.1"
@@ -16,24 +16,8 @@ def prompt(name: str) -> str:
 
 
 def serialize_context(context: RetrievalContext) -> str:
-    segments = _dedupe(context.temporal_segments + context.semantic_segments)
-    rows = []
-    for segment in segments:
-        rows.append(
-            f'<segment id="{segment.segment_id}" start_ms="{segment.start_ms}" end_ms="{segment.end_ms}">\n{html.escape(segment.text)}\n</segment>'
-        )
+    rows = [fragment.context_tag() for fragment in context.fragments()]
     return "<lecture_context>\n" + "\n".join(rows) + "\n</lecture_context>"
-
-
-def _dedupe(segments: list[TranscriptSegment]) -> list[TranscriptSegment]:
-    seen: set[str] = set()
-    result: list[TranscriptSegment] = []
-    for segment in segments:
-        key = str(segment.segment_id)
-        if key not in seen:
-            seen.add(key)
-            result.append(segment)
-    return sorted(result, key=lambda item: (item.start_ms, str(item.segment_id)))
 
 
 def schema_hint(kind: str) -> str:
