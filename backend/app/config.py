@@ -132,7 +132,22 @@ class Settings(BaseSettings):
     axiom_local_stt_download_root: str = ".model_cache/faster-whisper"
     axiom_stt_timeout_seconds: float = Field(default=90.0, ge=5, le=300)
     axiom_stt_max_file_bytes: int = Field(default=26_214_400, ge=1_000_000)
-    axiom_max_transcript_segments: int = Field(default=400, ge=1, le=2_000)
+    axiom_max_transcript_segments: int = Field(default=4_000, ge=1, le=20_000)
+
+    materials_dir: str = ".materials"
+    materials_worker_mode: Literal["external", "embedded"] = "external"
+    materials_max_attempts: int = Field(default=4, ge=1, le=20)
+    materials_retry_base_seconds: int = Field(default=30, ge=0, le=3_600)
+    materials_shutdown_grace_seconds: int = Field(default=60, ge=0, le=600)
+    materials_stall_seconds: int = Field(default=900, ge=1, le=7_200)
+    materials_max_per_lecture: int = Field(default=20, ge=1, le=200)
+    materials_pdf_max_bytes: int = Field(default=52_428_800, ge=1_024)
+    materials_pdf_max_pages: int = Field(default=500, ge=1, le=5_000)
+    materials_pdf_chunk_chars: int = Field(default=900, ge=200, le=3_000)
+    materials_original_retention_hours: int = Field(default=24, ge=0, le=8_760)
+    materials_failed_retention_hours: int = Field(default=168, ge=0, le=8_760)
+    materials_fragment_retention_days: int = Field(default=0, ge=0, le=3_650)
+    rate_limit_upload_per_hour: int = Field(default=30, ge=1, le=10_000)
 
     demo_session_ttl_minutes: int = Field(default=120, ge=5, le=1_440)
     rate_limit_handoff_per_minute: int = Field(default=60, ge=1, le=1_000)
