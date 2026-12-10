@@ -13,9 +13,12 @@ from uuid import UUID
 from app.axiom.embeddings import FakeEmbeddingProvider
 from app.config import Settings
 from app.db import Database
+from app.materials.indexer import Indexer
+from app.materials.processor import Processor
 from app.materials.service import Materials
 from app.materials.store import OriginalStore
 from app.materials.types import Extraction, ExtractionContext, Extractor, Kind, Probe
+from app.services.concepts import ConceptCatalogService
 from app.services.lectures import LectureService
 from pydantic import JsonValue
 from pypdf import PdfReader, PdfWriter
@@ -208,6 +211,8 @@ class Stack:
     store_dir: Path
     lectures: LectureService
     embeddings: FakeEmbeddingProvider
+    indexer: Indexer
+    processor: Processor
 
 
 def new_stack(
@@ -216,10 +221,22 @@ def new_stack(
     tmp_path: Path,
     extractor: Extractor | None = None,
     embeddings: FakeEmbeddingProvider | None = None,
+    concepts: ConceptCatalogService | None = None,
 ) -> Stack:
     store_dir = tmp_path / "originals"
     store = OriginalStore(store_dir)
     lectures = LectureService(db, settings)
     chosen = extractor or FakeExtractor(max_bytes=settings.materials_pdf_max_bytes)
-    materials = Materials(db, settings, store, {chosen.kind: chosen}, lectures)
-    return Stack(materials, store, store_dir, lectures, embeddings or FakeEmbeddingProvider())
+    extractors = {chosen.kind: chosen}
+    materials = Materials(db, settings, store, extractors, lectures)
+    chosen_embeddings = embeddings or FakeEmbeddingProvider()
+    indexer = Indexer(db, chosen_embeddings)
+    processor = Processor(
+        db=db,
+        settings=settings,
+        store=store,
+        extractors=extractors,
+        indexer=indexer,
+        concepts=concepts,
+    )
+    return Stack(materials, store, store_dir, lectures, chosen_embeddings, indexer, processor)

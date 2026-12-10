@@ -34,6 +34,27 @@ class JsonFormatter(logging.Formatter):
         "connection_count",
         "duration_ms",
         "component",
+        "material_id",
+        "step",
+        "attempt",
+    }
+    allowed_events: ClassVar[set[str]] = {
+        "startup",
+        "migrations",
+        "shutdown",
+        "professor_login",
+        "lecture_state",
+        "material_submitted",
+        "material_claimed",
+        "material_step_completed",
+        "material_retry_scheduled",
+        "material_completed",
+        "material_failed",
+        "material_deleted",
+        "materials_purged",
+        "worker_started",
+        "worker_stopped",
+        "retrieval_truncated",
     }
 
     def format(self, record: logging.LogRecord) -> str:
@@ -52,15 +73,7 @@ class JsonFormatter(logging.Formatter):
             if hasattr(record, key):
                 value = getattr(record, key)
                 if key == "event" and (
-                    not isinstance(value, str)
-                    or value
-                    not in {
-                        "startup",
-                        "migrations",
-                        "shutdown",
-                        "professor_login",
-                        "lecture_state",
-                    }
+                    not isinstance(value, str) or value not in self.allowed_events
                 ):
                     continue
                 payload[key] = value
@@ -119,6 +132,17 @@ WS_MESSAGES = Counter(
     "daris_ws_messages_total",
     "WebSocket messages processed by type.",
     ["type", "result"],
+)
+MATERIALS_TOTAL = Counter(
+    "daris_materials_total",
+    "Materials that finished processing, by kind and outcome.",
+    ["kind", "outcome"],
+)
+MATERIAL_STEP_SECONDS = Histogram(
+    "daris_material_step_seconds",
+    "Duration of completed material processing steps.",
+    ["kind", "step"],
+    buckets=(0.05, 0.1, 0.5, 1, 5, 15, 60, 300, 900, 1800),
 )
 
 
