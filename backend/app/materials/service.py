@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import asyncio
+import logging
 from collections.abc import AsyncIterator, Mapping
+from dataclasses import dataclass
 from typing import Any, NamedTuple, get_args
 from uuid import UUID
 
@@ -15,13 +18,28 @@ from app.materials.types import Extractor, Kind, Language
 from app.schemas.materials import MaterialOut, MaterialProgress, MaterialWarningOut
 from app.services.lectures import LectureService
 
+logger = logging.getLogger("daris.materials")
+
+ORPHAN_AGE_SECONDS = 3600
 _LANGUAGES: tuple[str, ...] = get_args(Language)
 MaterialList = list[MaterialOut]  # `list` is shadowed by the method inside the class
+
+
+# The columns that put a material back on the queue; shared by re-upload and retry.
+_REARM = """status = 'uploaded', step = NULL, error_code = NULL, attempts = 0,
+                    run_after = now(), finished_at = NULL"""
 
 
 class Submission(NamedTuple):
     material: MaterialOut
     created: bool
+
+
+@dataclass(frozen=True)
+class PurgeResult:
+    originals: int
+    orphans: int
+    expired_materials: int
 
 
 def _view(row: Mapping[str, Any]) -> MaterialOut:
@@ -189,14 +207,14 @@ class Materials:
                 return Submission(_view(existing), False)
             stale_key = existing["storage_key"]
             row = await connection.fetchrow(
-                """
+                f"""
                 UPDATE materials
-                SET status = 'uploaded', step = NULL, error_code = NULL, attempts = 0,
-                    run_after = now(), finished_at = NULL, storage_key = $2,
+                SET {_REARM}, storage_key = $2,
                     original_purged_at = NULL, updated_at = now()
                 WHERE id = $1
                 RETURNING *
-                """,
+                """,  # noqa: S608
+
                 existing["id"],
                 stored.key,
             )
@@ -225,3 +243,113 @@ class Materials:
             lecture_id,
         )
         return [_view(row) for row in rows]
+
+    async def retry(
+        self, *, material_id: UUID, professor_id: UUID, restart: bool = False
+    ) -> MaterialOut:
+        """Put a failed (or, with `restart`, completed) material back on the queue.
+
+        The row is locked while it is checked and reset, so the worker cannot interleave.
+        A restart drops the checkpoint but keeps the fragments until new ones replace them.
+        """
+        async with self._db.transaction() as connection:
+            row = await connection.fetchrow(
+                """
+                SELECT m.status, m.storage_key FROM materials m
+                JOIN lectures l ON l.id = m.lecture_id
+                WHERE m.id = $1 AND l.professor_id = $2
+                FOR UPDATE OF m
+                """,
+                material_id,
+                professor_id,
+            )
+            if row is None:
+                raise AppError(404, "NOT_FOUND", "Material not found.")
+            if row["status"] != "failed" and not (restart and row["status"] == "completed"):
+                raise AppError(
+                    409, "MATERIAL_NOT_RETRYABLE", "This material cannot be retried right now."
+                )
+            if row["storage_key"] is None:
+                raise AppError(409, "ORIGINAL_PURGED", "The original file is no longer stored.")
+            updated = await connection.fetchrow(
+                f"""
+                UPDATE materials
+                SET {_REARM}, updated_at = now(),
+                    checkpoint = CASE WHEN $2 THEN '{{}}'::jsonb ELSE checkpoint END
+                WHERE id = $1
+                RETURNING *
+                """,  # noqa: S608
+                material_id,
+                restart,
+            )
+        assert updated is not None
+        return _view(updated)
+
+    async def delete(self, *, material_id: UUID, professor_id: UUID) -> None:
+        async with self._db.transaction() as connection:
+            row = await connection.fetchrow(
+                """
+                DELETE FROM materials m USING lectures l
+                WHERE m.id = $1 AND m.lecture_id = l.id AND l.professor_id = $2
+                RETURNING m.storage_key
+                """,
+                material_id,
+                professor_id,
+            )
+        if row is None:
+            raise AppError(404, "NOT_FOUND", "Material not found.")
+        if row["storage_key"] is not None:
+            self._store.delete(row["storage_key"])
+        logger.info(
+            "material deleted",
+            extra={"event": "material_deleted", "material_id": str(material_id)},
+        )
+
+    async def purge_expired(self) -> PurgeResult:
+        """Apply the retention policy: purge originals, expire materials, sweep orphans."""
+        settings = self._settings
+        purged = await self._db.fetch(
+            """
+            UPDATE materials m
+            SET storage_key = NULL, original_purged_at = now(), updated_at = now()
+            FROM (SELECT id, storage_key FROM materials
+                  WHERE storage_key IS NOT NULL
+                    AND ((status = 'completed'
+                          AND finished_at < now() - make_interval(hours => $1))
+                      OR (status = 'failed'
+                          AND finished_at < now() - make_interval(hours => $2)))
+                  FOR UPDATE) old
+            WHERE m.id = old.id
+            RETURNING old.storage_key
+            """,
+            settings.materials_original_retention_hours,
+            settings.materials_failed_retention_hours,
+        )
+        for row in purged:
+            self._store.delete(row["storage_key"])
+        expired: list[str | None] = []
+        if settings.materials_fragment_retention_days > 0:
+            rows = await self._db.fetch(
+                """
+                DELETE FROM materials
+                WHERE created_at < now() - make_interval(days => $1)
+                RETURNING storage_key
+                """,
+                settings.materials_fragment_retention_days,
+            )
+            expired = [row["storage_key"] for row in rows]
+            for key in expired:
+                if key is not None:
+                    self._store.delete(key)
+        known = {
+            row["storage_key"]
+            for row in await self._db.fetch(
+                "SELECT storage_key FROM materials WHERE storage_key IS NOT NULL"
+            )
+        }
+        orphans = await asyncio.to_thread(
+            self._store.sweep_orphans, known, older_than_seconds=ORPHAN_AGE_SECONDS
+        )
+        result = PurgeResult(len(purged), len(orphans), len(expired))
+        logger.info("materials purged", extra={"event": "materials_purged"})
+        return result

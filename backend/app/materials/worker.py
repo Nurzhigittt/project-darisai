@@ -101,12 +101,30 @@ class MaterialWorker:
     async def run(self, stop: asyncio.Event) -> None:
         """Process materials until `stop` is set; a failed iteration is logged, never raised."""
         logger.info("material worker started", extra={"event": "worker_started"})
+        sweeper = (
+            asyncio.create_task(self._sweep_loop(stop)) if self._materials is not None else None
+        )
         try:
             while not stop.is_set():
                 if not await self._iterate(stop):
                     await _pause(stop, self._poll_seconds)
         finally:
+            if sweeper is not None:
+                await _cancel(sweeper)
             logger.info("material worker stopped", extra={"event": "worker_stopped"})
+
+    async def _sweep_loop(self, stop: asyncio.Event) -> None:
+        """Sweep at start and then every interval, independent of any processing attempt."""
+        assert self._materials is not None
+        while not stop.is_set():
+            try:
+                await self._materials.purge_expired()
+            except Exception as error:
+                # Only the type: messages can carry file names or document text.
+                logger.warning(
+                    "material sweep failed", extra={"error_type": type(error).__name__}
+                )
+            await _pause(stop, self._sweep_seconds)
 
     async def _iterate(self, stop: asyncio.Event) -> bool:
         """Run one `run_once`; once `stop` is set it gets the shutdown grace, then is cancelled.
