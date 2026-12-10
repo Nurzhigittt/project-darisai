@@ -7,7 +7,9 @@ import uuid
 from pathlib import Path
 
 import httpx
+import pytest
 from app.context import AppContext
+from app.materials.worker import HEARTBEAT_KEY
 from app.observability import JsonFormatter
 from app.security import hash_invite_code
 from pytest import LogCaptureFixture
@@ -199,3 +201,60 @@ async def test_sentinel_file_name_never_reaches_logs(
     rendered = "\n".join(formatter.format(record) for record in caplog.records)
     assert "material_claimed" in rendered
     assert sentinel not in rendered
+
+
+async def test_status_reports_the_materials_worker_component(async_app: AppPair) -> None:
+    client, ctx = async_app
+    await ctx.redis.client.delete(HEARTBEAT_KEY)  # earlier tests' beats outlive their app
+
+    async def worker_component() -> dict[str, str]:
+        body = (await client.get("/api/v1/status")).json()
+        return next(c for c in body["components"] if c["name"] == "Materials worker")
+
+    before = await worker_component()
+    assert before["status"] == "unavailable"
+    assert "No worker heartbeat" in before["detail"]
+
+    await ctx.materials_worker.run_once()
+
+    assert (await worker_component())["status"] == "available"
+
+
+async def test_metrics_expose_material_counters_and_queue_depth(async_app: AppPair) -> None:
+    client, ctx = async_app
+    token = await login(client)
+    lecture_id = await new_lecture(client, token)
+    await upload(client, token, lecture_id, pdf_fixture("lecture-ru-kk-en.pdf"))
+
+    waiting = (await client.get("/api/v1/metrics")).text
+    assert await ctx.materials_worker.run_once() is True
+    done = (await client.get("/api/v1/metrics")).text
+
+    assert "daris_materials_queue_depth 1.0" in waiting
+    assert "daris_materials_queue_depth 0.0" in done
+    assert 'daris_materials_total{kind="pdf",outcome="completed"}' in done
+
+
+async def test_metrics_survive_a_failing_queue_depth_query(
+    async_app: AppPair, monkeypatch: pytest.MonkeyPatch, caplog: LogCaptureFixture
+) -> None:
+    client, ctx = async_app
+    token = await login(client)
+    lecture_id = await new_lecture(client, token)
+    await upload(client, token, lecture_id, pdf_fixture("lecture-ru-kk-en.pdf"))
+    assert "daris_materials_queue_depth 1.0" in (await client.get("/api/v1/metrics")).text
+    secret = f"SENTINEL-{uuid.uuid4().hex}"
+
+    async def broken(*args: object, **kwargs: object) -> object:
+        raise RuntimeError(secret)
+
+    monkeypatch.setattr(ctx.db, "fetchval", broken)
+    caplog.set_level(logging.DEBUG)
+    response = await client.get("/api/v1/metrics")
+
+    assert response.status_code == 200
+    assert "daris_materials_queue_depth 1.0" in response.text
+    formatter = JsonFormatter()
+    rendered = "\n".join(formatter.format(record) for record in caplog.records)
+    assert "RuntimeError" in rendered
+    assert secret not in rendered

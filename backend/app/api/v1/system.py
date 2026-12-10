@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 from datetime import UTC, datetime
 
 from fastapi import APIRouter, Response
@@ -8,9 +9,28 @@ from fastapi.responses import JSONResponse
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 
 from app.api.deps import ContextDep
+from app.observability import MATERIALS_QUEUE_DEPTH
 from app.schemas.common import ComponentState, HealthResponse, StatusResponse
 
+logger = logging.getLogger("daris.system")
+
 router = APIRouter(tags=["system"])
+
+
+def _materials_worker_component(alive: bool | None) -> ComponentState:
+    if alive is None:
+        return ComponentState(
+            name="Materials worker",
+            status="degraded",
+            detail="Worker liveness is unknown while Redis is down.",
+        )
+    if alive:
+        return ComponentState(name="Materials worker", status="available")
+    return ComponentState(
+        name="Materials worker",
+        status="unavailable",
+        detail="No worker heartbeat; uploaded files wait until a worker starts.",
+    )
 
 
 @router.get("/status", response_model=StatusResponse)
@@ -19,6 +39,7 @@ async def status(ctx: ContextDep) -> StatusResponse:
     db_ok, db_latency = db_result
     redis_ok, redis_latency = redis_result
     connections = await ctx.connections.count()
+    worker_alive = await ctx.worker_heartbeat.alive()
     components = [
         ComponentState(
             name="PostgreSQL",
@@ -50,6 +71,7 @@ async def status(ctx: ContextDep) -> StatusResponse:
                 else f"{ctx.embeddings.model_identifier}; lazy, not loaded"
             ),
         ),
+        _materials_worker_component(worker_alive),
     ]
     if not db_ok:
         overall = "unavailable"
@@ -86,6 +108,16 @@ async def status(ctx: ContextDep) -> StatusResponse:
 async def metrics(ctx: ContextDep) -> Response:
     if not ctx.settings.metrics_enabled:
         return Response(status_code=404)
+    try:
+        depth = await ctx.db.fetchval(
+            "SELECT count(*) FROM materials WHERE status IN ('uploaded', 'processing')"
+        )
+        MATERIALS_QUEUE_DEPTH.set(int(depth or 0))
+    except Exception as exc:
+        logger.warning(
+            "queue depth refresh failed",
+            extra={"event": "metrics_queue_depth_failed", "error_type": type(exc).__name__},
+        )
     return Response(content=generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
 

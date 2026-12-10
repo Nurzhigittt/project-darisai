@@ -16,6 +16,7 @@ COPY app ./app
 
 COPY migrations ./migrations
 RUN mkdir -p /home/daris/.cache/daris && chown -R daris:daris /app /home/daris/.cache
+RUN mkdir -p /var/lib/daris/materials && chown -R daris:daris /var/lib/daris
 
 USER daris
 

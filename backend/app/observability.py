@@ -138,6 +138,10 @@ MATERIALS_TOTAL = Counter(
     "Materials that finished processing, by kind and outcome.",
     ["kind", "outcome"],
 )
+MATERIALS_QUEUE_DEPTH = Gauge(
+    "daris_materials_queue_depth",
+    "Materials waiting for or being processed by a worker (uploaded or processing).",
+)
 MATERIAL_STEP_SECONDS = Histogram(
     "daris_material_step_seconds",
     "Duration of completed material processing steps.",

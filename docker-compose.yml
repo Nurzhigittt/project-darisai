@@ -62,8 +62,10 @@ services:
       AUTO_SEED: "true"
       AXIOM_EMBEDDING_CACHE_DIR: /home/daris/.cache/daris
       AXIOM_EMBEDDING_PREWARM: ${AXIOM_EMBEDDING_PREWARM:-true}
+      MATERIALS_DIR: /var/lib/daris/materials
     volumes:
       - daris_model_cache:/home/daris/.cache/daris
+      - daris_materials:/var/lib/daris/materials
     ports:
       - "8000:8000"
     depends_on:
@@ -73,6 +75,32 @@ services:
         condition: service_healthy
       migrate:
         condition: service_completed_successfully
+    restart: unless-stopped
+
+  worker:
+    build:
+      context: ./backend
+    command: ["python", "-m", "app.worker"]
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql://daris:daris@db:5432/daris
+      REDIS_URL: redis://redis:6379/0
+      AXIOM_EMBEDDING_CACHE_DIR: /home/daris/.cache/daris
+      AXIOM_EMBEDDING_PREWARM: ${AXIOM_EMBEDDING_PREWARM:-true}
+      MATERIALS_DIR: /var/lib/daris/materials
+    volumes:
+      - daris_model_cache:/home/daris/.cache/daris
+      - daris_materials:/var/lib/daris/materials
+    healthcheck:
+      disable: true
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
     restart: unless-stopped
 
   web:
@@ -94,4 +122,5 @@ volumes:
   daris_pgdata:
   daris_redisdata:
   daris_model_cache:
+  daris_materials:
 
