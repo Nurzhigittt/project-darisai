@@ -7,6 +7,7 @@ from httpx import ASGITransport, AsyncClient, Response
 from tests.conftest import make_settings
 
 ALLOWED_ORIGIN = "http://localhost:3000"
+MATERIAL_PATH = "/api/v1/materials/33333333-3333-4333-8333-333333333333"
 AUTONOMY_PATH = (
     "/api/v1/lectures/11111111-1111-4111-8111-111111111111/concept-autonomy/"
     "22222222-2222-4222-8222-222222222222"
@@ -18,6 +19,7 @@ async def preflight(
     origin: str = ALLOWED_ORIGIN,
     method: str = "PUT",
     headers: str = "authorization, content-type, x-request-id",
+    path: str = AUTONOMY_PATH,
 ) -> Response:
     app = create_app(
         make_settings(
@@ -32,7 +34,7 @@ async def preflight(
         transport=ASGITransport(app=app), base_url="http://api.test"
     ) as client:
         return await client.options(
-            AUTONOMY_PATH,
+            path,
             headers={
                 "Origin": origin,
                 "Access-Control-Request-Method": method,
@@ -70,10 +72,10 @@ async def test_autonomy_preflight_rejects_unknown_origin() -> None:
 
 @pytest.mark.asyncio
 async def test_autonomy_preflight_rejects_unsupported_method() -> None:
-    response = await preflight(method="DELETE")
+    response = await preflight(method="PATCH")
 
     assert response.status_code == 400
-    assert "DELETE" not in response.headers["Access-Control-Allow-Methods"]
+    assert "PATCH" not in response.headers["Access-Control-Allow-Methods"]
 
 
 @pytest.mark.asyncio
@@ -82,3 +84,28 @@ async def test_autonomy_preflight_rejects_unapproved_header() -> None:
 
     assert response.status_code == 400
     assert "x-unapproved" not in response.headers["Access-Control-Allow-Headers"].lower()
+
+
+@pytest.mark.asyncio
+async def test_materials_delete_preflight_is_allowed_for_configured_origin() -> None:
+    response = await preflight(method="DELETE", headers="authorization", path=MATERIAL_PATH)
+
+    assert response.status_code == 200
+    assert response.headers["Access-Control-Allow-Origin"] == ALLOWED_ORIGIN
+    allowed_methods = {
+        method.strip() for method in response.headers["Access-Control-Allow-Methods"].split(",")
+    }
+    assert "DELETE" in allowed_methods
+
+
+@pytest.mark.asyncio
+async def test_materials_delete_preflight_from_foreign_origin_is_rejected() -> None:
+    response = await preflight(
+        origin="https://untrusted.example",
+        method="DELETE",
+        headers="authorization",
+        path=MATERIAL_PATH,
+    )
+
+    assert response.status_code == 400
+    assert "Access-Control-Allow-Origin" not in response.headers

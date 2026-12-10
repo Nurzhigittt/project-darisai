@@ -13,6 +13,7 @@ from app.api.v1 import (
     intelligence,
     join,
     lectures,
+    materials,
     privacy,
     replay,
     system,
@@ -30,6 +31,7 @@ api_router.include_router(insights.router)
 api_router.include_router(intelligence.router)
 api_router.include_router(join.router)
 api_router.include_router(lectures.router)
+api_router.include_router(materials.router)
 api_router.include_router(privacy.router)
 api_router.include_router(replay.router)
 api_router.include_router(system.router)

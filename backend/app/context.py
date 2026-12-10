@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import cast
 
 from app.axiom.abuse import ReplayAbuseGuard
 from app.axiom.cost import GenerationBudget
@@ -16,6 +15,9 @@ from app.axiom.state import AxiomTokenCodec
 from app.axiom.transcript import TranscriptService
 from app.config import Settings
 from app.db import Database
+from app.materials.runtime import MaterialsRuntime
+from app.materials.service import Materials
+from app.materials.worker import MaterialWorker, WorkerHeartbeat
 from app.observability import OperationalCounters
 from app.realtime.connection import ConnectionManager
 from app.realtime.pubsub import LectureEventBus
@@ -68,6 +70,9 @@ class AppContext:
     gapcards: GapCardService
     intelligence: IntelligenceService
     demo: DemoService
+    materials: Materials
+    materials_worker: MaterialWorker
+    worker_heartbeat: WorkerHeartbeat
 
     @classmethod
     def build(cls, settings: Settings) -> AppContext:
@@ -82,7 +87,7 @@ class AppContext:
         ripple = RippleRuntime(db, redis_client, settings, signals, analytics, event_bus)
         student_tokens = StudentTokenService(redis_client, codec, settings)
         insights = InsightService(db, settings)
-        embeddings = cast(EmbeddingProvider, build_embedding_provider(settings))
+        embeddings: EmbeddingProvider = build_embedding_provider(settings)
         retrieval = TemporalRetriever(db, settings, embeddings)
         axiom = AxiomEngine(settings, build_llm_client(settings))
         axiom_state = AxiomTokenCodec(settings)
@@ -113,6 +118,15 @@ class AppContext:
             budget=budget,
             guard=replay_guard,
         )
+        lectures = LectureService(db, settings)
+        materials_runtime = MaterialsRuntime.build(
+            settings=settings,
+            db=db,
+            embeddings=embeddings,
+            redis=redis_client,
+            lectures=lectures,
+            concepts=concept_catalog,
+        )
         return cls(
             settings=settings,
             db=db,
@@ -121,7 +135,7 @@ class AppContext:
             counters=counters,
             auth=AuthService(db, settings, codec),
             courses=courses,
-            lectures=LectureService(db, settings),
+            lectures=lectures,
             student_tokens=student_tokens,
             insights=insights,
             rate_limiter=RateLimiter(redis_client, settings),
@@ -159,4 +173,7 @@ class AppContext:
                 transcripts=transcripts,
                 concepts=concept_catalog,
             ),
+            materials=materials_runtime.materials,
+            materials_worker=materials_runtime.worker,
+            worker_heartbeat=materials_runtime.heartbeat,
         )

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import contextlib
 import logging
 from collections.abc import AsyncIterator
@@ -29,6 +30,20 @@ from app.realtime.gateway import websocket_endpoint
 from app.services.auth import seed_development_data
 
 logger = logging.getLogger("daris.app")
+
+
+async def _stop_worker(task: asyncio.Task[None], stop: asyncio.Event, settings: Settings) -> None:
+    """Ask the embedded worker to stop; past the shutdown grace plus 5 s, cancel it."""
+    stop.set()
+    try:
+        await asyncio.wait_for(task, timeout=settings.materials_shutdown_grace_seconds + 5)
+    except TimeoutError:
+        task.cancel()
+        await asyncio.gather(task, return_exceptions=True)
+    except Exception:
+        logger.warning(
+            "embedded material worker ended with an error", extra={"event": "shutdown"}
+        )
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -67,10 +82,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 )
         await ctx.event_bus.start()
         await ctx.ripple.start()
+        worker_stop = asyncio.Event()
+        worker_task: asyncio.Task[None] | None = None
+        if resolved.materials_worker_mode == "embedded":
+            worker_task = asyncio.create_task(ctx.materials_worker.run(worker_stop))
         try:
             yield
         finally:
             logger.info("stopping application", extra={"event": "shutdown"})
+            if worker_task is not None:
+                await _stop_worker(worker_task, worker_stop, resolved)
             await ctx.ripple.stop()
             await ctx.event_bus.stop()
             await ctx.connections.close_all()
@@ -97,7 +118,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         CORSMiddleware,
         allow_origins=resolved.cors_origin_list,
         allow_credentials=False,
-        allow_methods=["GET", "POST", "PUT", "OPTIONS"],
+        allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
         allow_headers=[
             "Authorization",
             "Content-Type",

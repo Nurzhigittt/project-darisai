@@ -35,9 +35,14 @@ class LLMClient(Protocol):
 class EmbeddingProvider(Protocol):
     dimension: int
     model_identifier: str
-    ready: bool
+    model_version: str
+
+    @property
+    def ready(self) -> bool: ...
 
     async def embed(self, texts: Sequence[str]) -> list[list[float]]: ...
+
+    async def embed_passages(self, texts: Sequence[str]) -> list[list[float]]: ...
 
     async def warmup(self) -> None: ...
 

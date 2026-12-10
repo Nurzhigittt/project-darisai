@@ -500,6 +500,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/lectures/{lecture_id}/materials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Materials */
+        get: operations["list_materials_api_v1_lectures__lecture_id__materials_get"];
+        put?: never;
+        /** Upload Material */
+        post: operations["upload_material_api_v1_lectures__lecture_id__materials_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/materials/{material_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Material */
+        get: operations["get_material_api_v1_materials__material_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Material */
+        delete: operations["delete_material_api_v1_materials__material_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/materials/{material_id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retry Material */
+        post: operations["retry_material_api_v1_materials__material_id__retry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/privacy/manifest": {
         parameters: {
             query?: never;
@@ -736,6 +789,18 @@ export interface components {
             start_ms: number;
             /** Mime Type */
             mime_type: string;
+        };
+        /** Body_upload_material_api_v1_lectures__lecture_id__materials_post */
+        Body_upload_material_api_v1_lectures__lecture_id__materials_post: {
+            /** File */
+            file: string;
+            /** Language */
+            language?: string | null;
+            /**
+             * Offset Ms
+             * @default 0
+             */
+            offset_ms: number;
         };
         /** Citation */
         Citation: {
@@ -1537,6 +1602,96 @@ export interface components {
              */
             interpretation_note: string;
         };
+        /** MaterialListOut */
+        MaterialListOut: {
+            /** Materials */
+            materials: components["schemas"]["MaterialOut"][];
+            /**
+             * Worker
+             * @enum {string}
+             */
+            worker: "ok" | "unavailable";
+        };
+        /** MaterialOut */
+        MaterialOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Lecture Id
+             * Format: uuid
+             */
+            lecture_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "audio" | "pdf";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "uploaded" | "processing" | "completed" | "failed";
+            /** Step */
+            step: ("probe" | "extract" | "index" | "finalize") | null;
+            /** Filename */
+            filename: string;
+            /** Mime Type */
+            mime_type: string;
+            /** Size Bytes */
+            size_bytes: number;
+            /** Language */
+            language: ("ru" | "kk" | "en") | null;
+            /** Offset Ms */
+            offset_ms: number;
+            /** Duration Ms */
+            duration_ms: number | null;
+            /** Page Count */
+            page_count: number | null;
+            /** Fragment Count */
+            fragment_count: number;
+            /** Degraded */
+            degraded: boolean;
+            progress: components["schemas"]["MaterialProgress"] | null;
+            /** Warnings */
+            warnings: components["schemas"]["MaterialWarningOut"][];
+            /** Error Code */
+            error_code: string | null;
+            /** Retrying */
+            retrying: boolean;
+            /** Original Available */
+            original_available: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Finished At */
+            finished_at: string | null;
+        };
+        /** MaterialProgress */
+        MaterialProgress: {
+            /** Unit */
+            unit: string;
+            /** Done */
+            done: number;
+            /** Total */
+            total: number;
+        };
+        /** MaterialWarningOut */
+        MaterialWarningOut: {
+            /** Code */
+            code: string;
+            /** Pages */
+            pages?: number[];
+        };
         /** PrivacyManifest */
         PrivacyManifest: {
             /** Version */
@@ -1710,6 +1865,14 @@ export interface components {
             start_ms: number;
             /** End Ms */
             end_ms: number;
+        };
+        /** RetryRequest */
+        RetryRequest: {
+            /**
+             * Restart
+             * @default false
+             */
+            restart: boolean;
         };
         /** SocraticTurn */
         SocraticTurn: {
@@ -3013,6 +3176,177 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LectureSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_materials_api_v1_lectures__lecture_id__materials_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                lecture_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaterialListOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_material_api_v1_lectures__lecture_id__materials_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                lecture_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_material_api_v1_lectures__lecture_id__materials_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaterialOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_material_api_v1_materials__material_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                material_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaterialOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_material_api_v1_materials__material_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                material_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retry_material_api_v1_materials__material_id__retry_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                material_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RetryRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaterialOut"];
                 };
             };
             /** @description Validation Error */

@@ -1,15 +1,19 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import os
 import secrets
 from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
 from dataclasses import dataclass
+from pathlib import Path
 from uuid import UUID
 
 import asyncpg
+import httpx
 import pytest
 from app.config import Settings
+from app.context import AppContext
 from app.db import Database
 from app.main import create_app
 from app.migrations import apply_migrations
@@ -102,6 +106,40 @@ def client(
     app = create_app(settings)
     with TestClient(app) as test_client:
         yield test_client
+
+
+@contextlib.asynccontextmanager
+async def running_app(
+    tmp_path: Path, **overrides: object
+) -> AsyncIterator[tuple[httpx.AsyncClient, AppContext]]:
+    """The app with its lifespan running in the caller's event loop, over an ASGI transport."""
+    settings = make_settings(
+        materials_dir=str(tmp_path / "materials"),
+        **{"materials_worker_mode": "external", **overrides},
+    )
+    app = create_app(settings)
+    async with app.router.lifespan_context(app):
+        ctx: AppContext = app.state.ctx
+        transport = httpx.ASGITransport(app=app)
+        try:
+            async with httpx.AsyncClient(transport=transport, base_url="http://api.test") as http:
+                yield http, ctx
+        finally:
+            await ctx.db.execute("DELETE FROM materials")
+
+
+@pytest.fixture
+async def async_app(
+    tmp_path: Path, reset_infrastructure: None
+) -> AsyncIterator[tuple[httpx.AsyncClient, AppContext]]:
+    async with running_app(tmp_path) as pair:
+        yield pair
+
+
+async def login(client: httpx.AsyncClient, invite_code: str = "TEST-INVITE-CODE") -> str:
+    response = await client.post("/api/v1/auth/professor", json={"invite_code": invite_code})
+    assert response.status_code == 200, response.text
+    return str(response.json()["access_token"])
 
 
 @pytest.fixture
