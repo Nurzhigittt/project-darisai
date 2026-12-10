@@ -65,7 +65,7 @@ class TemporalRetriever:
             """
             SELECT id, lecture_id, start_ms, end_ms, text
             FROM transcript_segments
-            WHERE lecture_id = $1
+            WHERE lecture_id = $1 AND kind = 'transcript'
             ORDER BY start_ms, id
             LIMIT $2
             """,
@@ -95,7 +95,7 @@ class TemporalRetriever:
                     """
                     SELECT id, 1 - (embedding <=> $2::vector) AS similarity
                     FROM transcript_segments
-                    WHERE lecture_id = $1 AND embedding IS NOT NULL
+                    WHERE lecture_id = $1 AND kind = 'transcript' AND embedding IS NOT NULL
                     ORDER BY embedding <=> $2::vector
                     LIMIT $3
                     """,

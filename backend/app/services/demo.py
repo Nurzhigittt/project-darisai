@@ -200,7 +200,8 @@ class DemoService:
                 lecture_id,
             )
             segments = await connection.fetchval(
-                "SELECT count(*) FROM transcript_segments WHERE lecture_id = $1",
+                "SELECT count(*) FROM transcript_segments "
+                "WHERE lecture_id = $1 AND kind = 'transcript'",
                 lecture_id,
             )
         return DemoResetOut(

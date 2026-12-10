@@ -194,7 +194,7 @@ class TranscriptService:
             SELECT id, lecture_id, start_ms, end_ms, text, language,
                    embedding IS NOT NULL AS has_embedding
             FROM transcript_segments
-            WHERE lecture_id = $1
+            WHERE lecture_id = $1 AND kind = 'transcript'
             ORDER BY start_ms, id
             """,
             lecture_id,
@@ -343,7 +343,7 @@ class TranscriptService:
     async def segments_for_retrieval(
         self, lecture_id: UUID, *, start_ms: int | None = None, end_ms: int | None = None
     ) -> list[TranscriptSegment]:
-        conditions = ["lecture_id = $1"]
+        conditions = ["lecture_id = $1", "kind = 'transcript'"]
         args: list[object] = [lecture_id]
         if start_ms is not None:
             args.append(start_ms)

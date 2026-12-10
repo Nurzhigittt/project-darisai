@@ -36,7 +36,7 @@ class ConceptCatalogService:
             """
             SELECT start_ms, end_ms, text
             FROM transcript_segments
-            WHERE lecture_id = $1
+            WHERE lecture_id = $1 AND kind = 'transcript'
             ORDER BY start_ms, id
             """,
             lecture_id,

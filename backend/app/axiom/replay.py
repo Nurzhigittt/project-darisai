@@ -79,7 +79,9 @@ class ReplayService:
                 "Replay becomes available after the lecture ends.",
             )
         count = await self._db.fetchval(
-            "SELECT count(*) FROM transcript_segments WHERE lecture_id = $1", lecture_id
+            "SELECT count(*) FROM transcript_segments "
+            "WHERE lecture_id = $1 AND kind = 'transcript'",
+            lecture_id,
         )
         if not count:
             raise AppError(
