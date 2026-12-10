@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import asyncio
 import io
-import json
 import secrets
 import threading
 from collections.abc import AsyncIterator, Sequence
@@ -102,7 +101,7 @@ async def insert_material(
         "size_bytes": 1024,
         "sha256": sha256 if sha256 is not None else secrets.token_hex(32),
         "storage_key": storage_key,
-        "checkpoint": json.dumps(checkpoint or {}),
+        "checkpoint": checkpoint or {},
     }
     values.update(columns)
     names = list(values)
@@ -110,10 +109,8 @@ async def insert_material(
         f"${index}::jsonb" if name in {"checkpoint", "progress", "warnings"} else f"${index}"
         for index, name in enumerate(names, start=1)
     )
-    arguments = [
-        json.dumps(value) if name in {"progress", "warnings"} and value is not None else value
-        for name, value in values.items()
-    ]
+    # The connection's jsonb codec encodes Python values; never pre-encode them.
+    arguments = list(values.values())
     # Column names come from this module and trusted test code, never from user input.
     query = (
         f"INSERT INTO materials ({', '.join(names)}) "  # noqa: S608
