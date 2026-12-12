@@ -7,11 +7,12 @@ import threading
 from collections.abc import AsyncIterator, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import ClassVar
+from typing import ClassVar, cast
 from uuid import UUID
 
 from app.axiom.embeddings import FakeEmbeddingProvider
 from app.config import Settings
+from app.context import AppContext
 from app.db import Database
 from app.materials.indexer import Indexer
 from app.materials.processor import Processor
@@ -282,4 +283,20 @@ def new_stack(
         processor,
         worker,
         heartbeat,
+    )
+
+
+def install_extractor(ctx: AppContext, extractor: Extractor) -> None:
+    """Swap the extractor the running app's service and worker share (a real seam)."""
+    shared = cast(dict[Kind, Extractor], ctx.materials._extractors)
+    shared[extractor.kind] = extractor
+
+
+def fast_worker(ctx: AppContext) -> MaterialWorker:
+    """A worker over the app's own processor with test timings, so a lost lease shows fast."""
+    return new_worker(
+        ctx.db,
+        ctx.settings,
+        ctx.materials_worker._processor,
+        heartbeat=ctx.worker_heartbeat,
     )
