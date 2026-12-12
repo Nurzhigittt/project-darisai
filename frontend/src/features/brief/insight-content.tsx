@@ -2,13 +2,13 @@
 
 import { Clock3, NotebookPen } from "lucide-react";
 
-import type { Citation, InsightContent } from "@/lib/api/client";
+import type { InsightContent, TranscriptCitation } from "@/lib/api/client";
 import { useI18n } from "@/lib/i18n";
 import { formatOffset } from "@/lib/utils";
 
 import styles from "./brief.module.css";
 
-function CitationList({ citations }: { citations?: Citation[] }) {
+function CitationList({ citations }: { citations?: TranscriptCitation[] }) {
   const { t } = useI18n();
   if (!citations?.length) return null;
   return <details className={styles.evidence}>

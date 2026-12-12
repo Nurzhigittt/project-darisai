@@ -2895,40 +2895,6 @@
         ],
         "title": "Body_upload_material_api_v1_lectures__lecture_id__materials_post"
       },
-      "Citation": {
-        "properties": {
-          "segment_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Segment Id"
-          },
-          "start_ms": {
-            "type": "integer",
-            "minimum": 0.0,
-            "title": "Start Ms"
-          },
-          "end_ms": {
-            "type": "integer",
-            "minimum": 0.0,
-            "title": "End Ms"
-          },
-          "quote": {
-            "type": "string",
-            "maxLength": 200,
-            "minLength": 1,
-            "title": "Quote"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "segment_id",
-          "start_ms",
-          "end_ms",
-          "quote"
-        ],
-        "title": "Citation"
-      },
       "ClusterOut": {
         "properties": {
           "cluster_id": {
@@ -3566,11 +3532,55 @@
         ],
         "title": "DemoScenarioOut"
       },
+      "DocumentCitation": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "document",
+            "title": "Kind",
+            "default": "document"
+          },
+          "segment_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Segment Id"
+          },
+          "material_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Material Id"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Page"
+          },
+          "quote": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Quote"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "segment_id",
+          "material_id",
+          "page",
+          "quote"
+        ],
+        "title": "DocumentCitation"
+      },
       "GapCardBack": {
         "properties": {
           "type": {
             "type": "string",
-            "const": "transcript_quote",
+            "enum": [
+              "transcript_quote",
+              "document_quote"
+            ],
             "title": "Type",
             "default": "transcript_quote"
           },
@@ -3579,7 +3589,15 @@
             "title": "Quote"
           },
           "citation": {
-            "$ref": "#/components/schemas/Citation"
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/TranscriptCitation-Output"
+              },
+              {
+                "$ref": "#/components/schemas/DocumentCitation"
+              }
+            ],
+            "title": "Citation"
           }
         },
         "additionalProperties": false,
@@ -3785,13 +3803,13 @@
           },
           "concepts": {
             "items": {
-              "$ref": "#/components/schemas/InsightConcept"
+              "$ref": "#/components/schemas/InsightConcept-Output"
             },
             "type": "array",
             "title": "Concepts"
           },
           "task": {
-            "$ref": "#/components/schemas/InsightTask"
+            "$ref": "#/components/schemas/InsightTask-Output"
           },
           "lecture_title": {
             "type": "string",
@@ -4012,7 +4030,7 @@
         ],
         "title": "HeatmapResponse"
       },
-      "InsightConcept": {
+      "InsightConcept-Input": {
         "properties": {
           "title": {
             "type": "string",
@@ -4028,7 +4046,7 @@
           },
           "citations": {
             "items": {
-              "$ref": "#/components/schemas/Citation"
+              "$ref": "#/components/schemas/TranscriptCitation-Input"
             },
             "type": "array",
             "maxItems": 8,
@@ -4079,7 +4097,74 @@
         ],
         "title": "InsightConcept"
       },
-      "InsightContent": {
+      "InsightConcept-Output": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "detail": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Detail"
+          },
+          "citations": {
+            "items": {
+              "$ref": "#/components/schemas/TranscriptCitation-Output"
+            },
+            "type": "array",
+            "maxItems": 8,
+            "title": "Citations"
+          },
+          "window_start_ms": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Window Start Ms"
+          },
+          "window_end_ms": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Window End Ms"
+          },
+          "unique_signals": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unique Signals"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "title",
+          "detail"
+        ],
+        "title": "InsightConcept"
+      },
+      "InsightContent-Input": {
         "properties": {
           "headline": {
             "type": "string",
@@ -4095,7 +4180,7 @@
           },
           "concepts": {
             "items": {
-              "$ref": "#/components/schemas/InsightConcept"
+              "$ref": "#/components/schemas/InsightConcept-Input"
             },
             "type": "array",
             "maxItems": 12,
@@ -4104,7 +4189,48 @@
           "task": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/InsightTask"
+                "$ref": "#/components/schemas/InsightTask-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "headline",
+          "read_time_sec"
+        ],
+        "title": "InsightContent"
+      },
+      "InsightContent-Output": {
+        "properties": {
+          "headline": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Headline"
+          },
+          "read_time_sec": {
+            "type": "integer",
+            "maximum": 60.0,
+            "minimum": 1.0,
+            "title": "Read Time Sec"
+          },
+          "concepts": {
+            "items": {
+              "$ref": "#/components/schemas/InsightConcept-Output"
+            },
+            "type": "array",
+            "maxItems": 12,
+            "title": "Concepts"
+          },
+          "task": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InsightTask-Output"
               },
               {
                 "type": "null"
@@ -4131,7 +4257,7 @@
             "title": "Kind"
           },
           "content": {
-            "$ref": "#/components/schemas/InsightContent"
+            "$ref": "#/components/schemas/InsightContent-Input"
           }
         },
         "additionalProperties": false,
@@ -4223,7 +4349,7 @@
             "title": "Reason"
           },
           "content": {
-            "$ref": "#/components/schemas/InsightContent"
+            "$ref": "#/components/schemas/InsightContent-Input"
           }
         },
         "additionalProperties": false,
@@ -4296,7 +4422,7 @@
             "title": "Source"
           },
           "content": {
-            "$ref": "#/components/schemas/InsightContent"
+            "$ref": "#/components/schemas/InsightContent-Output"
           },
           "decision_reason": {
             "anyOf": [
@@ -4363,7 +4489,7 @@
         ],
         "title": "InsightReject"
       },
-      "InsightTask": {
+      "InsightTask-Input": {
         "properties": {
           "title": {
             "type": "string",
@@ -4392,7 +4518,51 @@
           },
           "grounded_in": {
             "items": {
-              "$ref": "#/components/schemas/Citation"
+              "$ref": "#/components/schemas/TranscriptCitation-Input"
+            },
+            "type": "array",
+            "maxItems": 8,
+            "title": "Grounded In"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "title",
+          "instructions"
+        ],
+        "title": "InsightTask"
+      },
+      "InsightTask-Output": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "instructions": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Instructions"
+          },
+          "duration_minutes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 180.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Minutes"
+          },
+          "grounded_in": {
+            "items": {
+              "$ref": "#/components/schemas/TranscriptCitation-Output"
             },
             "type": "array",
             "maxItems": 8,
@@ -5346,7 +5516,14 @@
           },
           "citations": {
             "items": {
-              "$ref": "#/components/schemas/Citation"
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/TranscriptCitation-Output"
+                },
+                {
+                  "$ref": "#/components/schemas/DocumentCitation"
+                }
+              ]
             },
             "type": "array",
             "title": "Citations"
@@ -5569,7 +5746,14 @@
           },
           "citations": {
             "items": {
-              "$ref": "#/components/schemas/Citation"
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/TranscriptCitation-Output"
+                },
+                {
+                  "$ref": "#/components/schemas/DocumentCitation"
+                }
+              ]
             },
             "type": "array",
             "title": "Citations"
@@ -5760,6 +5944,87 @@
           "notes"
         ],
         "title": "TokenPolicy"
+      },
+      "TranscriptCitation-Input": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "transcript",
+            "title": "Kind",
+            "default": "transcript"
+          },
+          "segment_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Segment Id"
+          },
+          "start_ms": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Start Ms"
+          },
+          "end_ms": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "End Ms"
+          },
+          "quote": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Quote"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "segment_id",
+          "start_ms",
+          "end_ms",
+          "quote"
+        ],
+        "title": "TranscriptCitation"
+      },
+      "TranscriptCitation-Output": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "transcript",
+            "title": "Kind",
+            "default": "transcript"
+          },
+          "segment_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Segment Id"
+          },
+          "start_ms": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Start Ms"
+          },
+          "end_ms": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "End Ms"
+          },
+          "quote": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Quote"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "segment_id",
+          "start_ms",
+          "end_ms",
+          "quote"
+        ],
+        "title": "TranscriptCitation"
       },
       "TranscriptImportOut": {
         "properties": {

@@ -6,9 +6,11 @@ import {
   getSession,
   listConfirmedSignals,
   listPendingSignals,
+  listStoredGapCards,
   recordConfirmedSignal,
   resetLocalDbForTests,
   saveSession,
+  saveStoredGapCards,
 } from "@/lib/storage/db";
 
 const baseSession = {
@@ -75,5 +77,15 @@ describe("local IndexedDB history", () => {
   it("returns safe defaults for an unknown lecture", async () => {
     expect(await getSession("missing")).toBeNull();
     expect(await listConfirmedSignals("missing")).toEqual([]);
+  });
+
+  it("reads a stored gap card without citation kind as transcript", async () => {
+    const legacy = { segment_id: "seg-1", start_ms: 1000, end_ms: 2000, quote: "q" };
+    expect(await saveStoredGapCards("lecture-test-1", [{
+      id: "lecture-test-1:card-1", lectureId: "lecture-test-1", front: "f", quote: "q",
+      offsetMs: 1000, createdAt: "2026-11-25T10:00:00Z", citation: legacy as never,
+    }])).toBe(true);
+    const [card] = await listStoredGapCards("lecture-test-1");
+    expect(card?.citation).toEqual({ ...legacy, kind: "transcript" });
   });
 });

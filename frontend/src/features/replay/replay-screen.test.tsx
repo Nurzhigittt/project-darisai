@@ -17,7 +17,7 @@ const momentToken = "signed-moment-test-only-12345678";
 const stateToken = "signed-state-test-only-12345678";
 const offset = 250_000;
 const label = (key: string) => dictionaries.en[key] ?? key;
-const citation = { segment_id: "33333333-3333-4333-8333-333333333333", start_ms: 240_000, end_ms: 260_000, quote: "Acceleration follows the net force." };
+const citation = { kind: "transcript" as const, segment_id: "33333333-3333-4333-8333-333333333333", start_ms: 240_000, end_ms: 260_000, quote: "Acceleration follows the net force." };
 
 function localSession(overrides: Partial<LocalSession> = {}): LocalSession {
   return {

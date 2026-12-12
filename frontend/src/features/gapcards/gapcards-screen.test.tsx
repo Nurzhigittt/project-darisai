@@ -21,7 +21,7 @@ function fixture(): GapCard {
   return {
     card_id: "22222222-2222-4222-8222-222222222222", moment_id: momentId,
     concept_title: "Net force", front: "How does net force change acceleration?",
-    back: { type: "transcript_quote", quote: "Acceleration increases with net force.", citation: { segment_id: "33333333-3333-4333-8333-333333333333", start_ms: 10000, end_ms: 20000, quote: "Acceleration increases with net force." } },
+    back: { type: "transcript_quote", quote: "Acceleration increases with net force.", citation: { kind: "transcript" as const, segment_id: "33333333-3333-4333-8333-333333333333", start_ms: 10000, end_ms: 20000, quote: "Acceleration increases with net force." } },
     difficulty: 2, source: "template",
     validation: { schema_ok: true, citations_ok: true, answer_leak: false, grounded_score: 1, attempts: 1, fallback_used: true, details: [] },
   };

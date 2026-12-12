@@ -14,7 +14,7 @@ export type Cluster = components["schemas"]["ClusterOut"];
 export type HeatmapBucket = components["schemas"]["HeatmapBucket"];
 export type PublicLecture = components["schemas"]["PublicLecture"];
 export type Insight = components["schemas"]["InsightOut"];
-export type InsightContent = components["schemas"]["InsightContent"];
+export type InsightContent = components["schemas"]["InsightContent-Output"];
 export type InsightCreate = components["schemas"]["InsightCreate"];
 export type InsightEdit = components["schemas"]["InsightEdit"];
 export type HandoffLink = components["schemas"]["HandoffLinkOut"];
@@ -33,7 +33,12 @@ export type ReplayTurnRequest = components["schemas"]["ReplayTurnRequest"];
 export type ReplayTurnOut = components["schemas"]["ReplayTurnOut"];
 export type ReplayMoment = components["schemas"]["ReplayMomentOut"];
 export type ReplayHistoryItem = components["schemas"]["ReplayHistoryItem"];
-export type Citation = components["schemas"]["Citation"];
+export type TranscriptCitation = components["schemas"]["TranscriptCitation-Output"];
+export type DocumentCitation = components["schemas"]["DocumentCitation"];
+export type Citation = TranscriptCitation | DocumentCitation;
+export function isDocumentCitation(citation: Citation): citation is DocumentCitation {
+  return citation.kind === "document";
+}
 export type SocraticTurn = components["schemas"]["SocraticTurn"];
 export type GapCard = components["schemas"]["GapCardOut"];
 export type GapCardsResponse = components["schemas"]["GapCardsResponse"];

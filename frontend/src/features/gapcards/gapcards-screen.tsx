@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
-import { api, ApiError } from "@/lib/api/client";
+import { api, ApiError, isDocumentCitation } from "@/lib/api/client";
 import { useOnlineStatus } from "@/lib/hooks/use-online-status";
 import { useI18n } from "@/lib/i18n";
 import { hasValidReplayAccess } from "@/lib/storage/access";
@@ -238,7 +238,7 @@ function GapCardsContent({ lectureId }: { lectureId: string }) {
             {flipped ? <section id="gapcard-back" aria-label={t("gapcards.quote")} className="app-panel app-panel-mint mt-7 p-5 sm:p-6">
               <h3 className="text-lg font-semibold">{t("gapcards.quote")}</h3>
               <blockquote className="mt-5 whitespace-pre-wrap break-words border-l-2 border-primary/60 pl-5 text-base leading-8 sm:text-lg">{card.quote}</blockquote>
-              <p className="mt-4 inline-block rounded-full border border-border bg-surface/75 px-3 py-1.5 text-xs font-medium leading-5 tabular-nums text-muted">{t("gapcards.timestamp")}: {formatOffset(card.citation?.start_ms ?? card.offsetMs)}{card.citation ? `–${formatOffset(card.citation.end_ms)}` : ""}</p>
+              <p className="mt-4 inline-block rounded-full border border-border bg-surface/75 px-3 py-1.5 text-xs font-medium leading-5 tabular-nums text-muted">{card.citation && isDocumentCitation(card.citation) ? t("replay.pdfPage", { page: card.citation.page }) : <>{t("gapcards.timestamp")}: {formatOffset(card.citation?.start_ms ?? card.offsetMs)}{card.citation ? `–${formatOffset(card.citation.end_ms)}` : ""}</>}</p>
               <Link href={`/replay/${lectureId}#offset-${card.offsetMs}`} className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-xl text-sm font-semibold text-primary">{t("gapcards.context")}<ArrowRight aria-hidden className="size-4" /></Link>
               <p className="mt-5 text-sm text-muted">{t("gapcards.ratingPrompt")}</p>
               <div role="group" aria-label={t("gapcards.ratingPrompt")} className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">

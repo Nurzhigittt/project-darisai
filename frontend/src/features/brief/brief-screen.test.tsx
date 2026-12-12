@@ -69,6 +69,7 @@ function insightFixture(overrides: Partial<Insight> = {}): Insight {
 function generatedFixture(kind: Insight["kind"] = "brief_next", source: Insight["source"] = "template"): Insight {
   const insight = insightFixture({ kind, source });
   const citation = {
+    kind: "transcript" as const,
     segment_id: "66666666-6666-4666-8666-666666666666",
     start_ms: 60_000,
     end_ms: 75_000,

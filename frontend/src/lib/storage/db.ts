@@ -1,6 +1,6 @@
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
 
-import type { GapCard, PublicLecture } from "@/lib/api/client";
+import type { Citation, GapCard, PublicLecture } from "@/lib/api/client";
 
 export type LocalSession = {
   lectureId: string;
@@ -316,10 +316,17 @@ export async function clearLectureHistory(lectureId: string): Promise<boolean> {
   }
 }
 
+// Cards stored before citations carried a kind are transcript citations.
+function withCitationKind(card: StoredGapCard): StoredGapCard {
+  const citation = card.citation as (Partial<Pick<Citation, "kind">> & Omit<Citation, "kind">) | undefined;
+  if (!citation || citation.kind) return card;
+  return { ...card, citation: { ...citation, kind: "transcript" } as Citation };
+}
+
 export async function listStoredGapCards(lectureId: string): Promise<StoredGapCard[]> {
   try {
     const db = await getDb();
-    return await db.getAllFromIndex("gapcards", "by-lecture", lectureId);
+    return (await db.getAllFromIndex("gapcards", "by-lecture", lectureId)).map(withCitationKind);
   } catch {
     return [];
   }

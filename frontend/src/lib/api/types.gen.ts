@@ -802,20 +802,6 @@ export interface components {
              */
             offset_ms: number;
         };
-        /** Citation */
-        Citation: {
-            /**
-             * Segment Id
-             * Format: uuid
-             */
-            segment_id: string;
-            /** Start Ms */
-            start_ms: number;
-            /** End Ms */
-            end_ms: number;
-            /** Quote */
-            quote: string;
-        };
         /** ClusterOut */
         ClusterOut: {
             /**
@@ -1086,17 +1072,41 @@ export interface components {
              */
             synthetic: true;
         };
+        /** DocumentCitation */
+        DocumentCitation: {
+            /**
+             * Kind
+             * @default document
+             * @constant
+             */
+            kind: "document";
+            /**
+             * Segment Id
+             * Format: uuid
+             */
+            segment_id: string;
+            /**
+             * Material Id
+             * Format: uuid
+             */
+            material_id: string;
+            /** Page */
+            page: number;
+            /** Quote */
+            quote: string;
+        };
         /** GapCardBack */
         GapCardBack: {
             /**
              * Type
              * @default transcript_quote
-             * @constant
+             * @enum {string}
              */
-            type: "transcript_quote";
+            type: "transcript_quote" | "document_quote";
             /** Quote */
             quote: string;
-            citation: components["schemas"]["Citation"];
+            /** Citation */
+            citation: components["schemas"]["TranscriptCitation-Output"] | components["schemas"]["DocumentCitation"];
         };
         /** GapCardGenerateRequest */
         GapCardGenerateRequest: {
@@ -1184,8 +1194,8 @@ export interface components {
             /** Read Time Sec */
             read_time_sec: number;
             /** Concepts */
-            concepts: components["schemas"]["InsightConcept"][];
-            task: components["schemas"]["InsightTask"];
+            concepts: components["schemas"]["InsightConcept-Output"][];
+            task: components["schemas"]["InsightTask-Output"];
             /** Lecture Title */
             lecture_title: string;
             /**
@@ -1294,13 +1304,28 @@ export interface components {
             note: string;
         };
         /** InsightConcept */
-        InsightConcept: {
+        "InsightConcept-Input": {
             /** Title */
             title: string;
             /** Detail */
             detail: string;
             /** Citations */
-            citations?: components["schemas"]["Citation"][];
+            citations?: components["schemas"]["TranscriptCitation-Input"][];
+            /** Window Start Ms */
+            window_start_ms?: number | null;
+            /** Window End Ms */
+            window_end_ms?: number | null;
+            /** Unique Signals */
+            unique_signals?: number | null;
+        };
+        /** InsightConcept */
+        "InsightConcept-Output": {
+            /** Title */
+            title: string;
+            /** Detail */
+            detail: string;
+            /** Citations */
+            citations?: components["schemas"]["TranscriptCitation-Output"][];
             /** Window Start Ms */
             window_start_ms?: number | null;
             /** Window End Ms */
@@ -1309,14 +1334,24 @@ export interface components {
             unique_signals?: number | null;
         };
         /** InsightContent */
-        InsightContent: {
+        "InsightContent-Input": {
             /** Headline */
             headline: string;
             /** Read Time Sec */
             read_time_sec: number;
             /** Concepts */
-            concepts?: components["schemas"]["InsightConcept"][];
-            task?: components["schemas"]["InsightTask"] | null;
+            concepts?: components["schemas"]["InsightConcept-Input"][];
+            task?: components["schemas"]["InsightTask-Input"] | null;
+        };
+        /** InsightContent */
+        "InsightContent-Output": {
+            /** Headline */
+            headline: string;
+            /** Read Time Sec */
+            read_time_sec: number;
+            /** Concepts */
+            concepts?: components["schemas"]["InsightConcept-Output"][];
+            task?: components["schemas"]["InsightTask-Output"] | null;
         };
         /** InsightCreate */
         InsightCreate: {
@@ -1325,7 +1360,7 @@ export interface components {
              * @enum {string}
              */
             kind: "brief_next" | "handoff";
-            content: components["schemas"]["InsightContent"];
+            content: components["schemas"]["InsightContent-Input"];
         };
         /** InsightDecisionOut */
         InsightDecisionOut: {
@@ -1362,7 +1397,7 @@ export interface components {
         InsightEdit: {
             /** Reason */
             reason: string;
-            content: components["schemas"]["InsightContent"];
+            content: components["schemas"]["InsightContent-Input"];
         };
         /** InsightOut */
         InsightOut: {
@@ -1398,7 +1433,7 @@ export interface components {
              * @enum {string}
              */
             source: "live" | "prebaked" | "template" | "manual";
-            content: components["schemas"]["InsightContent"];
+            content: components["schemas"]["InsightContent-Output"];
             /** Decision Reason */
             decision_reason?: string | null;
             /**
@@ -1420,7 +1455,7 @@ export interface components {
             reason: string;
         };
         /** InsightTask */
-        InsightTask: {
+        "InsightTask-Input": {
             /** Title */
             title: string;
             /** Instructions */
@@ -1428,7 +1463,18 @@ export interface components {
             /** Duration Minutes */
             duration_minutes?: number | null;
             /** Grounded In */
-            grounded_in?: components["schemas"]["Citation"][];
+            grounded_in?: components["schemas"]["TranscriptCitation-Input"][];
+        };
+        /** InsightTask */
+        "InsightTask-Output": {
+            /** Title */
+            title: string;
+            /** Instructions */
+            instructions: string;
+            /** Duration Minutes */
+            duration_minutes?: number | null;
+            /** Grounded In */
+            grounded_in?: components["schemas"]["TranscriptCitation-Output"][];
         };
         /** IntelligenceGenerateRequest */
         IntelligenceGenerateRequest: {
@@ -1794,7 +1840,7 @@ export interface components {
             /** Text */
             text: string;
             /** Citations */
-            citations?: components["schemas"]["Citation"][];
+            citations?: (components["schemas"]["TranscriptCitation-Output"] | components["schemas"]["DocumentCitation"])[];
         };
         /** ReplayStartOut */
         ReplayStartOut: {
@@ -1884,7 +1930,7 @@ export interface components {
             /** Text */
             text: string;
             /** Citations */
-            citations?: components["schemas"]["Citation"][];
+            citations?: (components["schemas"]["TranscriptCitation-Output"] | components["schemas"]["DocumentCitation"])[];
             /** Options */
             options?: {
                 [key: string]: string;
@@ -1959,6 +2005,46 @@ export interface components {
             storage: string;
             /** Notes */
             notes: string;
+        };
+        /** TranscriptCitation */
+        "TranscriptCitation-Input": {
+            /**
+             * Kind
+             * @default transcript
+             * @constant
+             */
+            kind: "transcript";
+            /**
+             * Segment Id
+             * Format: uuid
+             */
+            segment_id: string;
+            /** Start Ms */
+            start_ms: number;
+            /** End Ms */
+            end_ms: number;
+            /** Quote */
+            quote: string;
+        };
+        /** TranscriptCitation */
+        "TranscriptCitation-Output": {
+            /**
+             * Kind
+             * @default transcript
+             * @constant
+             */
+            kind: "transcript";
+            /**
+             * Segment Id
+             * Format: uuid
+             */
+            segment_id: string;
+            /** Start Ms */
+            start_ms: number;
+            /** End Ms */
+            end_ms: number;
+            /** Quote */
+            quote: string;
         };
         /** TranscriptImportOut */
         TranscriptImportOut: {
