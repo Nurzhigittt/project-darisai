@@ -129,7 +129,7 @@ flowchart LR
 4. No global DDoS protection, WAF or managed Redis/PostgreSQL hardening is included.
 5. No formal penetration test, threat-model sign-off or manual screen-reader audit has been completed.
 6. Prompt-injection defenses are interfaces and documented design, not implemented LLM behavior.
-7. Docker images and remote CI have not been executed in the build environment; see the handover.
+7. Container images were first executed on 12 December 2026: the `api` and `worker` images were built and run under Docker Compose on a development machine, with the worker running as the non-root `daris` user (`BUILD_LOG.md`, "Stage 2 part 1"). The `web` image was not rebuilt in that run, there is no permanent hosting yet (see `DEPLOYMENT.md`), and remote CI has not run for the unpushed `feat/materials-pipeline` branch; see the handover.
 8. Service-worker caching is intentionally limited to the app shell; API responses and credentials are never cached.
 
 ## P2 completion controls
@@ -142,3 +142,15 @@ flowchart LR
 - Cohort structural gaps are labeled `synthetic`, `observed` or `mixed`; synthetic seed rows are not presented as real institutional history.
 - All new queries are parameterized and ownership-scoped.
 - Remaining risks: signed Replay state is replayable until expiry except the single-use nonce; a Replay Token is pseudonymous, not a unique person; provider retention is outside backend control.
+
+## Lecture materials (PDF)
+
+Professors can upload PDF lecture materials (Stage 2 part 1; design in [`MATERIALS_PIPELINE.md`](MATERIALS_PIPELINE.md) §10). What is kept, for how long, and where it goes:
+
+- **Original file.** Stored as `{uuid}.bin` under `MATERIALS_DIR` (directory mode `0700`, file mode `0600`) and never served by any endpoint. The worker's retention sweep (every 15 minutes) deletes it **24 hours after processing completes** (`MATERIALS_ORIGINAL_RETENTION_HOURS`) or **168 hours after it fails** (`MATERIALS_FAILED_RETENTION_HOURS`), which leaves the professor time to retry. The material row stays, with `original_available = false`.
+- **Fragments.** The extracted page text (chunks of at most 900 characters, never across a page) and its embeddings are kept **until the professor deletes the material or the lecture is deleted**. Both deletions remove the fragments in the database (`ON DELETE CASCADE`). The optional age limit `MATERIALS_FRAGMENT_RETENTION_DAYS` is off (`0`) by default.
+- **Nothing leaves the machine during PDF processing.** Parsing (pypdf), chunking and embedding (local ONNX e5) all run in the worker process. The pipeline's only network access is the one-time download of the embedding model from Hugging Face, and that request carries no material data. Retrieved PDF fragments reach an LLM later, inside a Replay or GapCards turn, as part of the at most `AXIOM_MAX_CONTEXT_CHARS` (12,000) characters of context. They reach a third party only if a cloud LLM provider is configured.
+- **Access.** Only the owning professor can list, read, retry or delete a material. Students see quotes of at most 200 characters inside citations, labelled `PDF · p. N`, never the file name. PDF text is untrusted LLM input, exactly like transcripts: it is HTML-escaped inside prompts.
+- **Logs and metrics** carry material ids, steps, attempts, codes and durations, never file names or PDF text. A test with a sentinel file name asserts this.
+
+Still open (slice S5): the privacy-manifest sections for materials, the external-services table, `DEPLOYMENT.md` (reverse-proxy limits) and the rest of this document's materials rewrite.

@@ -4,7 +4,7 @@ Status is honest and reflects this repository, not a pitch deck.
 
 ## Phase 0 — Engineering Foundation
 
-**Status: COMPLETE (local verification), with Docker/remote-CI unverified.**
+**Status: COMPLETE (local verification), with Docker/remote-CI unverified.** Update, 12 December 2026: the `api` and `worker` Docker images were built and run with Compose (`BUILD_LOG.md`, "Stage 2 part 1"); the `web` image was not rebuilt in that run.
 
 - Monorepo, typed config, FastAPI lifecycle, async PostgreSQL and Redis.
 - SQL migrations, pgvector, privacy allowlist and manifest.
@@ -25,7 +25,7 @@ Environment limitation: Docker was not installed and remote GitHub Actions were 
 - Student local history, post-lecture states, PWA.
 - E2E workflow, 300-client load test and reconnect/duplicate probes.
 
-Known limitations: one API worker, no join-code rotation UI, no full manual accessibility audit, Docker/remote CI unverified.
+Known limitations: one API worker, no join-code rotation UI, no full manual accessibility audit, Docker/remote CI unverified (Docker: the `api` and `worker` images were built and run with Compose on 12 December 2026; see Phase 0).
 
 ## Phase 2 — Axiom & Temporal RAG
 

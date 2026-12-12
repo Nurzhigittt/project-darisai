@@ -28,6 +28,8 @@ Do not describe deferred features as complete. Do not replace real infrastructur
 - `backend/app/realtime/` — gateway, signal processor, Ripple engine/runtime, Pub/Sub.
 - `backend/app/services/` — auth, lectures, tokens, analytics, privacy.
 - `backend/app/axiom/` — interfaces/models only until Phase 2.
+- `backend/app/materials/` — Materials pipeline: upload facade (`service.py`), PostgreSQL queue claim/lease/fence (`claim.py`), worker loop, processor, PDF extractor, indexer and original-file store. Design: `docs/MATERIALS_PIPELINE.md`.
+- `backend/app/worker.py` — `python -m app.worker`, the standalone materials worker (Compose service `worker`); `MATERIALS_WORKER_MODE=embedded` runs it inside the API process for development.
 - `backend/migrations/` — raw SQL.
 - `frontend/src/app/` — App Router routes.
 - `frontend/src/features/` — product flows.

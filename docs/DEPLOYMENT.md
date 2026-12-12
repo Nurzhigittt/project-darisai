@@ -71,8 +71,12 @@ phone. Do not use `localhost` in a QR intended for another device.
 
 ## Permanent hosting blocker and verified temporary demonstration
 
-This environment has **no Docker executable and no authorized permanent cloud
-infrastructure or billing account**. Container build/start remains unverified.
+The environment used for the November 2026 publication had **no Docker
+executable and no authorized permanent cloud infrastructure or billing
+account**, so container build/start was not verified there. On 12 December 2026
+the `api` and `worker` images were built and started with Docker Compose on a
+development machine, and a PDF upload was processed through them
+(`BUILD_LOG.md`, "Stage 2 part 1"); the `web` image was not rebuilt in that run.
 A temporary Cloudflare HTTPS tunnel was verified on 26 November 2026 using the
 real locally running production application. It forwards only the application
 proxy; PostgreSQL, Redis and Ollama are not exposed through it. HTTP, WebSocket,

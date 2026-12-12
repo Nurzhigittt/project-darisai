@@ -144,3 +144,56 @@ Numeric ordering for consecutive-semester structural-gap detection.
 ### `demo_sessions`
 
 `id`, `lecture_id` (unique), `professor_id`, `scenario`, `synthetic`, `expires_at`, `created_at`, `last_reset_at`. Demo reset/delete is scoped through this table.
+
+## Materials pipeline additions (migration 400)
+
+Source: [`backend/migrations/400_materials_pipeline.sql`](../backend/migrations/400_materials_pipeline.sql). Design: [`MATERIALS_PIPELINE.md`](MATERIALS_PIPELINE.md) §8.
+
+### `materials`
+
+One uploaded lecture file (a PDF in this part) and, in the same row, its processing task.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | uuid PK | Also the task id returned by the upload endpoint |
+| `lecture_id` | uuid FK → `lectures`, `ON DELETE CASCADE` | |
+| `kind` | text | `audio\|pdf` (only `pdf` is accepted until the audio extractor exists) |
+| `status` | text | `uploaded\|processing\|completed\|failed`, default `uploaded` |
+| `step` | text, nullable | `probe\|extract\|index\|finalize` |
+| `original_filename` | text | 1–200 characters, sanitized; shown to the owning professor only, never logged |
+| `mime_type`, `size_bytes`, `sha256` | text, bigint, text | Computed from the uploaded bytes (the MIME type by sniffing, not from the client); `sha256` is 64 lowercase hex characters |
+| `language` | text, nullable | `ru\|kk\|en`, resolved at upload (default: the lecture's language) |
+| `offset_ms`, `duration_ms` | bigint | Audio only (`offset_ms = 0` and `duration_ms` null for a PDF) |
+| `page_count` | integer, nullable | PDF only |
+| `fragment_count`, `embedded_count`, `degraded` | integer, integer, boolean | Set by indexing; `degraded` means stored without embeddings (lexical retrieval only) |
+| `progress` | jsonb, nullable | `{unit, done, total}` while a step runs |
+| `warnings` | jsonb | List of `{code, pages}` |
+| `error_code` | text, nullable | Stable code of the last error |
+| `attempts`, `run_after` | integer, timestamptz | Queue bookkeeping: `attempts` counts claims, and the worker fails a material after `MATERIALS_MAX_ATTEMPTS` claims (enforced in the queue code, `app/materials/claim.py` and `processor.py`, not by a database constraint); backoff via `run_after` |
+| `locked_by`, `locked_until` | text, timestamptz | Lease holder (`worker_id/token`) and lease end; set only while `processing` |
+| `checkpoint` | jsonb | Per-step resume data; cleared on completion |
+| `storage_key`, `original_purged_at` | text, timestamptz | Name of the stored original (`{uuid}.bin`); null once the retention sweep purged it |
+| `created_at`, `updated_at`, `finished_at` | timestamptz | |
+
+Constraints: unique `(lecture_id, sha256)` (re-uploading the same bytes returns the existing row); `locked_by` only while `status = 'processing'`; audio-only and PDF-only columns as above. Indexes: partial `materials_queue_idx (run_after) WHERE status IN ('uploaded', 'processing')` and `materials_lecture_idx (lecture_id, created_at)`. All lease and backoff comparisons use the database clock (`now()`).
+
+### `transcript_segments` additions (the fragment table)
+
+The table keeps its historical name and now holds both fragment kinds.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `material_id` | uuid, nullable, FK → `materials`, `ON DELETE CASCADE` | Owner of a material-derived fragment; deleting the material deletes its fragments |
+| `kind` | text | `transcript\|document`, default `transcript` (existing rows are transcripts) |
+| `page` | integer, nullable | 1-based PDF page of a document fragment |
+| `ordinal` | integer | Position within the material, default 0 |
+
+`start_ms` and `end_ms` are now nullable. The `source` check also accepts `pdf`.
+
+**Locator rule** (`transcript_segments_locator_check`): a `transcript` fragment has `start_ms` and `end_ms` and no `page`; a `document` fragment has `page` and `material_id` and no `start_ms`/`end_ms`. A fragment is never both.
+
+Indexes: unique `transcript_segments_material_ordinal_idx (material_id, ordinal) WHERE material_id IS NOT NULL` (a material's fragments are replaced as a set, never duplicated) and `transcript_segments_lecture_kind_idx (lecture_id, kind)`. Readers that need a time range read transcript fragments only (`kind = 'transcript'`; covered by `backend/tests/integration/test_fragment_readers.py`). Retrieval reads both kinds up to `AXIOM_MAX_TRANSCRIPT_SEGMENTS` (default 4,000, ceiling 20,000) and reports an overflow (`degraded` plus a `retrieval_truncated` log event) instead of truncating silently.
+
+### Retention of materials
+
+Defaults, configurable in `app/config.py`: the original file is deleted `MATERIALS_ORIGINAL_RETENTION_HOURS` (24) after `completed` and `MATERIALS_FAILED_RETENTION_HOURS` (168) after `failed`; the row stays. Fragments stay until the material or its lecture is deleted (`MATERIALS_FRAGMENT_RETENTION_DAYS` = 0, off). The sweep runs inside the worker.

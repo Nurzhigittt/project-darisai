@@ -40,6 +40,11 @@ Professor endpoints use `Authorization: Bearer <JWT>`. Replay and GapCards use `
 | POST | `/api/v1/lectures/{id}/transcript/import` | professor | Timestamped JSON transcript import; idempotent segments |
 | POST | `/api/v1/lectures/{id}/audio-chunks` | professor | Multipart audio chunk → Whisper-compatible STT |
 | GET | `/api/v1/lectures/{id}/transcript` | professor | Owned transcript, embedding counts and latest run |
+| POST | `/api/v1/lectures/{lecture_id}/materials` | professor | Multipart upload of a lecture file (PDF); `202` + `MaterialOut`, `200` for bytes already submitted |
+| GET | `/api/v1/lectures/{lecture_id}/materials` | professor | Materials of an owned lecture, newest first, plus a `worker` indicator |
+| GET | `/api/v1/materials/{material_id}` | professor | One owned material; the client polls this |
+| POST | `/api/v1/materials/{material_id}/retry` | professor | Re-queue a failed material (`restart` also re-runs a completed one) |
+| DELETE | `/api/v1/materials/{material_id}` | professor | Remove the material, its fragments and its stored original |
 | POST | `/api/v1/replay/start` | Replay Token | Signed replay moments from flagged offsets |
 | POST | `/api/v1/replay/turn` | Replay Token | Stateless Socratic turn with signed state |
 | POST | `/api/v1/gapcards/generate` | Replay Token | Grounded review cards from signed moments |
@@ -226,6 +231,35 @@ Fixtures contain placeholder credentials, not usable secrets.
 - AI errors use the normal error envelope: `TRANSCRIPT_REQUIRED`, `LECTURE_NOT_ENDED`, `REPLAY_STATE_INVALID`, `REPLAY_STATE_EXPIRED`, `REPLAY_COMPLETE`, `AI_BUDGET_EXHAUSTED`, `STT_NOT_CONFIGURED`.
 
 Replay/GapCards require `X-Replay-Token`. No AI endpoint accepts a Signal Token.
+
+## Materials (Stage 2 part 1: PDF)
+
+Source of truth: `backend/app/api/v1/materials.py`, `backend/app/schemas/materials.py`, `backend/app/api/upload_guard.py`. Design: [`MATERIALS_PIPELINE.md`](MATERIALS_PIPELINE.md) §9. All five endpoints require a professor bearer token and act only on materials of lectures the professor owns; a foreign or unknown id answers `404 NOT_FOUND`. Students never call them.
+
+| Method and path | Request | Success |
+| --- | --- | --- |
+| `POST /api/v1/lectures/{lecture_id}/materials` | multipart: `file` (required), `language` (`ru\|kk\|en`, optional, default = lecture language), `offset_ms` (audio only, default 0) | `202` + `MaterialOut` for a new material; `200` + the existing `MaterialOut` when the same bytes were already submitted to this lecture (a `failed` one is re-queued) |
+| `GET /api/v1/lectures/{lecture_id}/materials` | — | `200` `{materials: MaterialOut[], worker: "ok" \| "unavailable"}` |
+| `GET /api/v1/materials/{material_id}` | — | `200` `MaterialOut` |
+| `POST /api/v1/materials/{material_id}/retry` | JSON body `{"restart": false}` (send `{}` for the default; a request without a JSON body is rejected with `422`) | `202` `MaterialOut` |
+| `DELETE /api/v1/materials/{material_id}` | — | `204` |
+
+`MaterialOut`: `id` (also the task id), `lecture_id`, `kind` (`audio|pdf`), `status` (`uploaded|processing|completed|failed`), `step` (`probe|extract|index|finalize` or null), `filename`, `mime_type`, `size_bytes`, `language`, `offset_ms`, `duration_ms`, `page_count`, `fragment_count`, `degraded`, `progress` (`{unit, done, total}` or null), `warnings` (`[{code, pages}]`), `error_code`, `retrying` (still `processing` with an error recorded), `original_available`, `created_at`, `updated_at`, `finished_at`. The stored original is never served by any endpoint.
+
+**Upload guard.** An ASGI guard in front of `POST /api/v1/lectures/{lecture_id}/materials` checks the headers before any body byte is read, in this order: bearer token (`401 UNAUTHORIZED`), `Content-Length` present (`411 LENGTH_REQUIRED`) and numeric (`400 BAD_REQUEST`), declared length not above the largest accepted file plus 1 MiB of multipart overhead (`413 MATERIAL_TOO_LARGE`; the PDF limit is `MATERIALS_PDF_MAX_BYTES`, 50 MiB), then the per-professor upload limit (`429 RATE_LIMITED` with `Retry-After: 3600`; `RATE_LIMIT_UPLOAD_PER_HOUR`, 30). Its rejections carry CORS headers and a `request_id` like any other error. A reverse proxy must forward `Content-Length` rather than re-chunk the body.
+
+**Request error codes** (same `{"error": {...}}` envelope): `NOT_FOUND` 404; `UNSUPPORTED_MATERIAL` 415 (the sniffed bytes are not a PDF; audio is also refused until the audio extractor exists); `MATERIAL_TOO_LARGE` 413 (also enforced while the file is stored); `MATERIAL_EMPTY` 422; `INVALID_OFFSET` 422 (negative, or set on a non-audio file); `UNSUPPORTED_LANGUAGE` 422; `LECTURE_MATERIAL_LIMIT` 409 (`MATERIALS_MAX_PER_LECTURE`, 20); `MATERIAL_NOT_RETRYABLE` 409; `ORIGINAL_PURGED` 409 (the retention sweep already deleted the original); plus the guard codes above.
+
+**Codes recorded on a material** (`error_code`): `PDF_UNREADABLE`, `PDF_ENCRYPTED` (a password other than the empty one is needed), `PDF_TOO_MANY_PAGES` (`MATERIALS_PDF_MAX_PAGES`, 500), `PDF_NO_TEXT` (no extractable text, for example a scan), `ORIGINAL_MISSING`, `PROCESSING_ERROR` (unclassified, retried with backoff up to `MATERIALS_MAX_ATTEMPTS` = 4), `PROCESSING_STALLED` (no progress for `MATERIALS_STALL_SECONDS`, 900), `PROCESSING_CRASHED` (the lease of the last allowed attempt expired and no other code was recorded). **Warnings**: `PDF_EMPTY_PAGES`, `PDF_UNREADABLE_PAGES` (each with `pages`), `EMBEDDINGS_UNAVAILABLE` (stored with `degraded = true`; lexical retrieval only).
+
+**Citation union.** `SocraticTurn`, `ReplayRecap` and `GapCardBack` citations are a union discriminated by `kind`:
+
+```text
+{ "kind": "transcript", "segment_id": "…", "start_ms": 61000, "end_ms": 68000, "quote": "…" }
+{ "kind": "document", "segment_id": "…", "material_id": "…", "page": 3, "quote": "…" }
+```
+
+`quote` is 1–200 characters and must appear verbatim (after normalization) in the cited fragment. The server verifies every citation against the stored fragment: a document citation whose `page` or `material_id` does not match, or that cites a fragment of another lecture, is rejected, never corrected. A stored citation without `kind` is read as `transcript`, so payloads written before documents existed stay valid. BriefNext and Handoff insights stay transcript-only (`TranscriptCitation`). Students see a document citation as `PDF · p. N`, never the file name. A lecture with only PDF materials still cannot be replayed: Replay start answers `409 TRANSCRIPT_REQUIRED` until a transcript exists.
 
 ## Change policy
 

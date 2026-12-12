@@ -143,6 +143,39 @@ Printed output:
 | paraphrase | 10 | 0.0 | 0.0 |
 
 Lexical matching finds every exact query and, by construction, none of the
-paraphrases: that gap is what dense retrieval has to close. Dense and hybrid
-numbers for documents need the e5 model and are measured in the final
-verification (Task 22) with `make eval`.
+paraphrases: that gap is what dense retrieval has to close.
+
+### PDF fragments with the real e5 model (12 December 2026)
+
+Command, from `backend/`: `~/.venvs/darisai-312/bin/python -m evals.runner`
+(the command `make eval` runs). The model
+`intfloat/multilingual-e5-small` (`onnx/model_O4.onnx`, 384-d) was downloaded
+from Hugging Face into the git-ignored `backend/.model_cache` during this run;
+the whole run took 54.9 s wall-clock including the download. Raw result:
+`artifacts/evals/eval-20261212T105641Z.json`. Printed `documents` line:
+
+```
+{"fragments": 12, "exact": {"cases": 10, "lexical": {"recall@4": 1.0, "mrr": 1.0}, "dense": {"recall@4": 1.0, "mrr": 1.0}, "hybrid": {"recall@4": 1.0, "mrr": 1.0}}, "paraphrase": {"cases": 10, "lexical": {"recall@4": 0.0, "mrr": 0.0}, "dense": {"recall@4": 1.0, "mrr": 0.9}, "hybrid": {"recall@4": 1.0, "mrr": 0.7083}}}
+```
+
+| Query type | Cases | Lexical R@4 / MRR | Dense R@4 / MRR | Hybrid R@4 / MRR |
+| --- | ---: | ---: | ---: | ---: |
+| exact | 10 | 1.0 / 1.0 | 1.0 / 1.0 | 1.0 / 1.0 |
+| paraphrase | 10 | 0.0 / 0.0 | 1.0 / 0.9 | 1.0 / 0.7083 |
+
+Reading:
+
+- Dense e5 retrieval closes the paraphrase gap on this corpus: every paraphrase
+  finds its gold fragment in the top 4 (lexical finds none).
+- Hybrid keeps Recall@4 at 1.0 but ranks the gold fragment lower than dense
+  alone on paraphrases (MRR 0.7083 against 0.9). The lexical side, which has no
+  paraphrase gold fragment in its top 4, is fused in by RRF. Production uses
+  hybrid; this cost is measured here, not tuned away.
+- The same run reproduced the transcript results above exactly (best
+  `hybrid_temporal` Recall@4 0.8667, MRR 0.7; per-method and per-language
+  figures identical), and 10 of 10 guardrail cases passed.
+
+Limits: 12 fragments and 20 queries written by the project, with labels
+authored by the project rather than independent annotators; no real professor
+PDFs (PDF text quality on other producers is tracked as risk R1
+in `MATERIALS_PIPELINE.md`); in-memory ranking, not the PostgreSQL query path.

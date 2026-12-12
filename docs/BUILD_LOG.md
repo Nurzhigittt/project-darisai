@@ -394,3 +394,578 @@ Verification (local, this run):
 - Two new tests (shared footer, landing footer) failed before the change for the expected reason (each received the two `/api/v1/…` links) and pass after it.
 - ESLint clean, `tsc --noEmit` clean, **270 unit tests passed in 31 files** (268 before), `next build` passed and emits the same 18 page routes.
 - Backend untouched. Playwright E2E not run (needs a running API and web server).
+
+## Roadmap Stage 2 part 1 — Materials Pipeline, PDF from upload to citations (branch `feat/materials-pipeline`)
+
+Tasks 1–21 of the part-1 plan are committed up to `fd3253d`. This entry records the final verification run on 12 December 2026 (Asia/Qyzylorda, UTC+05:00). Every block below is command output from this run unless it says otherwise. Output is trimmed only where a line reads `…`; nothing else is changed. `exit=` lines are printed by the capturing shell (`echo "exit=$?"`). Anything that was not run says "not run".
+
+Environment: macOS 27.2.1 (arm64), Python 3.12.16 (`~/.venvs/darisai-312`), Ruff 0.14.5, mypy 1.18.2, Node 25.4.0, pnpm 12.4.1, Docker 29.9.3, Docker Compose v5.7.1. PostgreSQL 16 with pgvector (`pgvector/pgvector:pg16`) and Redis 7 run as the Compose `db` and `redis` services. Tests use `TEST_DATABASE_URL=postgresql://daris:daris@127.0.0.1:5433/daris_test` and `TEST_REDIS_URL=redis://127.0.0.1:6380/15`.
+
+Working tree: HEAD `fd3253d` plus the owner's uncommitted version bump from 0.1.0 to 0.2.0 in seven files (`backend/app/api/v1/system.py`, `backend/app/main.py`, `backend/app/schemas/common.py`, `backend/pyproject.toml`, `docs/contracts/openapi.json`, `frontend/package.json`, `frontend/src/lib/api/types.gen.ts`). The bump is in no commit on this branch. The gate (A) and the Docker images (E) were built from this working tree and include it. The drift check (B) ran on a clean checkout of HEAD.
+
+### A. Full gate
+
+Backend, from `backend/`. The one pytest warning, here and in every run below, is Starlette's `httpx` deprecation notice raised from `fastapi.testclient`.
+
+```
+$ ruff check app tests evals
+All checks passed!
+exit=0
+$ mypy app
+Success: no issues found in 101 source files
+exit=0
+$ pytest -q
+........................................................................ [ 19%]
+…
+..............                                                           [100%]
+=============================== warnings summary ===============================
+…
+374 passed, 1 warning in 37.93s
+exit=0
+```
+
+Frontend, from `frontend/`:
+
+```
+$ pnpm lint
+$ eslint .
+exit=0
+$ pnpm typecheck
+$ tsc --noEmit
+exit=0
+$ pnpm test
+$ vitest run
+…
+ Test Files  32 passed (32)
+      Tests  274 passed (274)
+   Start at  15:51:41
+   Duration  8.74s (environment 40%, tests 31%, setup 16%, import 10%, transform 3%, worker 1%)
+…
+exit=0
+$ pnpm build
+$ next build
+▲ Next.js 16.4.6 (Turbopack)
+…
+✓ Compiled successfully in 1309ms
+  Running TypeScript ...
+  Finished TypeScript in 3.1s ...
+…
+✓ Generating static pages using 7 workers (12/12) in 210ms
+  Finalizing page optimization ...
+…
+exit=0
+```
+
+The build's route table lists 20 entries: 18 page routes plus `/_not-found` and `/icon.png`. Vitest ran 274 tests; the previous entry had 270.
+
+### B. Contract drift
+
+The owner's uncommitted bump changes both generated contract files in the working tree, so the check ran in a temporary detached worktree of HEAD instead: the contracts were regenerated there, compared with the committed files, and the worktree was then removed.
+
+```
+$ git worktree add --detach <scratch>/drift-head HEAD
+Preparing worktree (detached HEAD fd3253d)
+HEAD is now at fd3253d fix(backend): share one embedding provider across the benchmark runs
+exit=0
+$ git rev-parse HEAD
+fd3253d4a36044c6a18f01b2dab0f9fe10ba7046
+$ ~/.venvs/darisai-312/bin/python -I scripts/export_schemas.py
+Exported OpenAPI, WebSocket schema and fixtures.
+exit=0
+$ <main worktree>/frontend/node_modules/.bin/openapi-typescript docs/contracts/openapi.json -o frontend/src/lib/api/types.gen.ts
+✨ openapi-typescript 7.13.0
+🚀 docs/contracts/openapi.json → frontend/src/lib/api/types.gen.ts [91.8ms]
+exit=0
+$ git status --porcelain
+exit=0
+$ git diff --exit-code
+exit=0
+$ git worktree remove <scratch>/drift-head
+exit=0
+```
+
+### C. Mutation checks
+
+Procedure for each check: make one edit, run the named test file(s) with `pytest -q <files> -rf --tb=line`, restore the edit, confirm with `git diff --exit-code <file>`, then rerun green with `pytest -q <files>`. Every run also passed `-p no:cacheprovider`, which the `$` lines below omit. All paths are under `backend/`. The tests that actually failed are recorded. Where they differ from the plan's prediction, this entry says so (ruling R3).
+
+**Check 1: `Claim._fenced` without the `locked_by` condition** (`app/materials/claim.py`).
+
+1a is the literal deletion the plan asks for:
+
+```
+-            "WHERE id = $1 AND locked_by = $2"
++            "WHERE id = $1"
+$ pytest -q tests/integration/test_materials_claim.py tests/integration/test_materials_worker.py -rf --tb=line
+.....FFFFFFFFFF...FFFFFFF..FFFFFF.FFFFF.FF                               [100%]
+=================================== FAILURES ===================================
+asyncpg/protocol/protocol.pyx:161: asyncpg.exceptions.IndeterminateDatatypeError: could not determine data type of parameter $2
+…
+asyncpg/protocol/prepared_stmt.pyx:149: asyncpg.exceptions._base.InterfaceError: the server expects 1 argument for this query, 2 were passed
+…
+=========================== short test summary info ============================
+FAILED tests/integration/test_materials_claim.py::test_heartbeat_extends_the_lease
+FAILED tests/integration/test_materials_claim.py::test_every_fenced_write_raises_lease_lost_after_takeover[heartbeat]
+FAILED tests/integration/test_materials_claim.py::test_every_fenced_write_raises_lease_lost_after_takeover[set_step]
+FAILED tests/integration/test_materials_claim.py::test_every_fenced_write_raises_lease_lost_after_takeover[set_progress]
+FAILED tests/integration/test_materials_claim.py::test_every_fenced_write_raises_lease_lost_after_takeover[put_checkpoint]
+FAILED tests/integration/test_materials_claim.py::test_every_fenced_write_raises_lease_lost_after_takeover[record_probe]
+FAILED tests/integration/test_materials_claim.py::test_every_fenced_write_raises_lease_lost_after_takeover[complete]
+FAILED tests/integration/test_materials_claim.py::test_every_fenced_write_raises_lease_lost_after_takeover[fail]
+FAILED tests/integration/test_materials_claim.py::test_every_fenced_write_raises_lease_lost_after_takeover[schedule_retry]
+FAILED tests/integration/test_materials_claim.py::test_every_fenced_write_raises_lease_lost_after_takeover[release]
+FAILED tests/integration/test_materials_claim.py::test_schedule_retry_keeps_processing_clears_the_lock_and_delays
+FAILED tests/integration/test_materials_claim.py::test_release_returns_the_attempt_and_keeps_the_checkpoint
+FAILED tests/integration/test_materials_claim.py::test_complete_clears_checkpoint_error_and_lock_and_sets_finished_at
+FAILED tests/integration/test_materials_claim.py::test_fail_records_step_code_and_finish_time_and_keeps_checkpoint
+FAILED tests/integration/test_materials_claim.py::test_put_checkpoint_merges_keys
+FAILED tests/integration/test_materials_claim.py::test_record_probe_writes_columns_and_checkpoint
+FAILED tests/integration/test_materials_claim.py::test_set_progress_stores_unit_done_total
+FAILED tests/integration/test_materials_worker.py::test_run_once_processes_one_material_to_completion
+FAILED tests/integration/test_materials_worker.py::test_two_workers_never_process_the_same_material
+FAILED tests/integration/test_materials_worker.py::test_a_crashed_worker_is_replaced_without_duplicate_fragments[extract]
+FAILED tests/integration/test_materials_worker.py::test_a_crashed_worker_is_replaced_without_duplicate_fragments[index]
+FAILED tests/integration/test_materials_worker.py::test_lease_lost_mid_attempt_stops_the_slow_attempt[fence]
+FAILED tests/integration/test_materials_worker.py::test_lease_lost_mid_attempt_stops_the_slow_attempt[heartbeat]
+FAILED tests/integration/test_materials_worker.py::test_shutdown_releases_a_running_attempt_after_the_grace_period
+FAILED tests/integration/test_materials_worker.py::test_shutdown_lets_a_running_attempt_finish_within_the_grace_period
+FAILED tests/integration/test_materials_worker.py::test_deleting_a_material_during_processing_leaves_nothing
+FAILED tests/integration/test_materials_worker.py::test_a_failed_lease_renewal_is_retried_on_the_next_tick
+FAILED tests/integration/test_materials_worker.py::test_run_survives_a_failing_iteration_and_keeps_processing
+FAILED tests/integration/test_materials_worker.py::test_the_key_is_renewed_while_a_long_attempt_runs
+FAILED tests/integration/test_materials_worker.py::test_an_unreachable_redis_never_stops_the_worker
+30 failed, 12 passed, 1 warning in 53.15s
+exit=1
+```
+
+Deleting the condition leaves `$2` unreferenced, so PostgreSQL rejects every fenced write. Both tests the plan names do fail, but on that parameter error, not because a stale lease holder was allowed to write. 1a therefore does not test the fence itself.
+
+1b removes the condition but keeps the parameter typed. This variant is my addition, not part of the plan:
+
+```
+-            "WHERE id = $1 AND locked_by = $2"
++            "WHERE id = $1 AND $2::text IS NOT NULL"
+$ pytest -q tests/integration/test_materials_claim.py tests/integration/test_materials_worker.py -rf --tb=line
+......FFFFFFFFF.................F.........                               [100%]
+=================================== FAILURES ===================================
+…/backend/tests/integration/test_materials_claim.py:134: Failed: DID NOT RAISE <class 'app.materials.types.LeaseLost'>
+…
+…/lib/python3.12/asyncio/timeouts.py:115: TimeoutError
+…
+=========================== short test summary info ============================
+FAILED tests/integration/test_materials_claim.py::test_every_fenced_write_raises_lease_lost_after_takeover[heartbeat]
+FAILED tests/integration/test_materials_claim.py::test_every_fenced_write_raises_lease_lost_after_takeover[set_step]
+FAILED tests/integration/test_materials_claim.py::test_every_fenced_write_raises_lease_lost_after_takeover[set_progress]
+FAILED tests/integration/test_materials_claim.py::test_every_fenced_write_raises_lease_lost_after_takeover[put_checkpoint]
+FAILED tests/integration/test_materials_claim.py::test_every_fenced_write_raises_lease_lost_after_takeover[record_probe]
+FAILED tests/integration/test_materials_claim.py::test_every_fenced_write_raises_lease_lost_after_takeover[complete]
+FAILED tests/integration/test_materials_claim.py::test_every_fenced_write_raises_lease_lost_after_takeover[fail]
+FAILED tests/integration/test_materials_claim.py::test_every_fenced_write_raises_lease_lost_after_takeover[schedule_retry]
+FAILED tests/integration/test_materials_claim.py::test_every_fenced_write_raises_lease_lost_after_takeover[release]
+FAILED tests/integration/test_materials_worker.py::test_lease_lost_mid_attempt_stops_the_slow_attempt[heartbeat]
+10 failed, 32 passed, 1 warning in 12.16s
+exit=1
+```
+
+With the fence condition gone, `test_every_fenced_write_raises_lease_lost_after_takeover` fails for all nine fenced writes, as the plan predicted: the stale holder's write is no longer refused. `test_lease_lost_mid_attempt_stops_the_slow_attempt[heartbeat]` also fails, with a `TimeoutError`. **`test_deleting_a_material_during_processing_leaves_nothing` passes under 1b.** A deleted row fails the `WHERE id = $1` match whatever the `locked_by` condition says, so that test cannot detect this mutation. This differs from the plan's prediction and matches the pre-flight note behind ruling R3.
+
+Restored:
+
+```
+$ git diff --exit-code app/materials/claim.py
+exit=0
+$ pytest -q tests/integration/test_materials_claim.py tests/integration/test_materials_worker.py
+..........................................                               [100%]
+…
+42 passed, 1 warning in 7.18s
+exit=0
+```
+
+**Check 2: `_assert_replayable` without `AND kind = 'transcript'`** (`app/axiom/replay.py`). The predicted test fails:
+
+```
+-            "WHERE lecture_id = $1 AND kind = 'transcript'",
++            "WHERE lecture_id = $1",
+$ pytest -q tests/integration/test_fragment_readers.py -rf --tb=line
+...F..                                                                   [100%]
+=================================== FAILURES ===================================
+…/backend/tests/integration/test_fragment_readers.py:95: AssertionError: assert 'TRANSCRIPT_EVIDENCE_REQUIRED' == 'TRANSCRIPT_REQUIRED'
+…
+=========================== short test summary info ============================
+FAILED tests/integration/test_fragment_readers.py::test_pdf_only_lecture_is_not_replayable
+1 failed, 5 passed, 1 warning in 0.80s
+exit=1
+$ git diff --exit-code app/axiom/replay.py
+exit=0
+$ pytest -q tests/integration/test_fragment_readers.py
+......                                                                   [100%]
+…
+6 passed, 1 warning in 0.60s
+exit=0
+```
+
+**Check 3: `Indexer.replace` without `DELETE FROM transcript_segments WHERE material_id`** (`app/materials/indexer.py`). The predicted test fails. The failure comes from the unique index on `(material_id, ordinal)`, which refuses the second set before the test's own count assertion is reached:
+
+```
+-            await connection.execute(
+-                "DELETE FROM transcript_segments WHERE material_id = $1", claim.material_id
+-            )
+$ pytest -q tests/integration/test_materials_indexer.py -rf --tb=line
+..F.....                                                                 [100%]
+=================================== FAILURES ===================================
+asyncpg/protocol/protocol.pyx:254: asyncpg.exceptions.UniqueViolationError: duplicate key value violates unique constraint "transcript_segments_material_ordinal_idx"
+…
+=========================== short test summary info ============================
+FAILED tests/integration/test_materials_indexer.py::test_second_replace_leaves_exactly_the_new_set
+1 failed, 7 passed, 1 warning in 0.68s
+exit=1
+$ git diff --exit-code app/materials/indexer.py
+exit=0
+$ pytest -q tests/integration/test_materials_indexer.py
+........                                                                 [100%]
+…
+8 passed, 1 warning in 0.91s
+exit=0
+```
+
+**Check 4: `DocumentFragment.verify` without the page comparison** (`app/axiom/models.py`). The predicted test fails:
+
+```
+-        if claimed_page is not None and claimed_page != self.page:
+-            return f"Citation {self.segment_id} page does not match the fragment."
+$ pytest -q tests/unit/test_axiom_fragments.py -rf --tb=line
+.F.............                                                          [100%]
+=================================== FAILURES ===================================
+…/backend/tests/unit/test_axiom_fragments.py:92: AssertionError: assert DocumentCitation(kind='document', segment_id=UUID('55555555-5555-4555-8555-555555555555'), material_id=UUID('33333333-3333-4333-8333-333333333333'), page=12, quote='Isolation levels') == 'Citation 55555555-5555-4555-8555-555555555555 page does not match the fragment.'
+…
+=========================== short test summary info ============================
+FAILED tests/unit/test_axiom_fragments.py::test_document_citation_with_the_wrong_page_is_rejected
+1 failed, 14 passed, 1 warning in 0.20s
+exit=1
+$ git diff --exit-code app/axiom/models.py
+exit=0
+$ pytest -q tests/unit/test_axiom_fragments.py
+...............                                                          [100%]
+…
+15 passed, 1 warning in 0.25s
+exit=0
+```
+
+After the four checks, `git status --short` listed only the owner's seven files.
+
+### D. Retrieval benchmark with the real e5 model
+
+From `backend/`, the command `make eval` runs, wrapped in `/usr/bin/time -p` (the timestamps come from `date`):
+
+```
+$ /usr/bin/time -p ~/.venvs/darisai-312/bin/python -m evals.runner
+start 2026-12-12 15:55:46 +0500
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+retrieval cases=30 best=hybrid_temporal recall@4=0.8667 mrr=0.7
+{"dense": {"ru": {"cases": 10.0, "recall@4": 0.9, "mrr": 0.9}, "en": {"cases": 10.0, "recall@4": 0.6, "mrr": 0.3917}, "kk": {"cases": 10.0, "recall@4": 0.6, "mrr": 0.425}}, "lexical": {"ru": {"cases": 10.0, "recall@4": 0.9, "mrr": 0.7833}, "en": {"cases": 10.0, "recall@4": 0.6, "mrr": 0.6}, "kk": {"cases": 10.0, "recall@4": 0.9, "mrr": 0.7833}}, "hybrid": {"ru": {"cases": 10.0, "recall@4": 0.9, "mrr": 0.825}, "en": {"cases": 10.0, "recall@4": 0.8, "mrr": 0.4417}, "kk": {"cases": 10.0, "recall@4": 0.9, "mrr": 0.6}}, "hybrid_no_expansion": {"ru": {"cases": 10.0, "recall@4": 0.9, "mrr": 0.7833}, "en": {"cases": 10.0, "recall@4": 0.6, "mrr": 0.3917}, "kk": {"cases": 10.0, "recall@4": 0.5, "mrr": 0.4}}, "hybrid_temporal": {"ru": {"cases": 10.0, "recall@4": 0.9, "mrr": 0.85}, "en": {"cases": 10.0, "recall@4": 0.8, "mrr": 0.575}, "kk": {"cases": 10.0, "recall@4": 0.9, "mrr": 0.675}}}
+{"fragments": 12, "exact": {"cases": 10, "lexical": {"recall@4": 1.0, "mrr": 1.0}, "dense": {"recall@4": 1.0, "mrr": 1.0}, "hybrid": {"recall@4": 1.0, "mrr": 1.0}}, "paraphrase": {"cases": 10, "lexical": {"recall@4": 0.0, "mrr": 0.0}, "dense": {"recall@4": 1.0, "mrr": 0.9}, "hybrid": {"recall@4": 1.0, "mrr": 0.7083}}}
+guardrail cases=10 passed=10
+wrote …/darisai-stage2/artifacts/evals/eval-20261212T105641Z.json
+real 54.87
+user 4.36
+sys 2.55
+exit=0
+end 2026-12-12 15:56:41 +0500
+```
+
+- The run downloaded `intfloat/multilingual-e5-small` (`onnx/model_O4.onnx`) from Hugging Face into the git-ignored `backend/.model_cache`; `du -sh backend/.model_cache` afterwards printed `241M`.
+- **Documents (PDF fragments).** Exact queries score Recall@4 1.0 and MRR 1.0 for lexical, dense and hybrid. On paraphrases, lexical scores 0.0 / 0.0, dense 1.0 / 0.9 and hybrid 1.0 / 0.7083.
+- The transcript part reproduces the figures already in `RETRIEVAL_BENCHMARK.md` exactly. All 10 guardrail cases passed.
+- The raw result `artifacts/evals/eval-20261212T105641Z.json` is a new file (no existing artifact changed) and is committed with this entry.
+- `RETRIEVAL_BENCHMARK.md` "PDF fragments" now carries these numbers.
+
+### E. Docker image and Compose `worker` service
+
+All commands ran from the repository root (Compose project `daris-ai`). Only `api` and `worker` were built and recreated. `db`, `redis` and `web` were not touched, and no volume was removed. `migrate` was started once as a side effect of `docker compose start worker`; see step 5.
+
+**1. Build.** `--progress=plain` was added for readable logs. Build time was 15:57:18–15:57:33. The dependency layer (`pip install -r requirements.lock`) came from the build cache, and the `COPY app` layer onward was rebuilt. The images include the owner's uncommitted version bump: `/api/v1/status` reports `"version":"0.2.0"`.
+
+```
+$ docker compose --progress=plain build api worker
+…
+#12 [api 5/9] RUN pip install --no-cache-dir -r requirements.lock
+#12 CACHED
+
+#13 [api 6/9] COPY app ./app
+#13 DONE 0.1s
+
+#14 [api 7/9] COPY migrations ./migrations
+#14 DONE 0.0s
+
+#15 [api 8/9] RUN mkdir -p /home/daris/.cache/daris && chown -R daris:daris /app /home/daris/.cache
+#15 DONE 0.9s
+
+#16 [api 9/9] RUN mkdir -p /var/lib/daris/materials && chown -R daris:daris /var/lib/daris
+#16 DONE 0.3s
+…
+#17 naming to docker.io/library/daris-ai-worker:latest done
+…
+#18 naming to docker.io/library/daris-ai-api:latest done
+…
+ Image daris-ai-api Built 
+ Image daris-ai-worker Built 
+exit=0
+```
+
+**2. Recreate `api` and `worker` only.**
+
+```
+$ docker compose up -d --no-deps api worker
+ Container daris-ai-api-1 Recreate 
+ Container daris-ai-worker-1 Recreate 
+ Container daris-ai-worker-1 Recreated 
+ Container daris-ai-api-1 Recreated 
+ Container daris-ai-worker-1 Starting 
+ Container daris-ai-api-1 Starting 
+ Container daris-ai-worker-1 Started 
+ Container daris-ai-api-1 Started 
+exit=0
+$ docker compose ps
+NAME                IMAGE                    COMMAND                  SERVICE   CREATED          STATUS                            PORTS
+daris-ai-api-1      daris-ai-api             "uvicorn app.main:ap…"   api       6 seconds ago    Up 4 seconds (health: starting)   0.0.0.0:8000->8000/tcp, [::]:8000->8000/tcp
+daris-ai-db-1       pgvector/pgvector:pg16   "docker-entrypoint.s…"   db        2 weeks ago      Up About an hour (healthy)        0.0.0.0:5433->5432/tcp, [::]:5433->5432/tcp
+daris-ai-redis-1    redis:7-alpine           "docker-entrypoint.s…"   redis     2 days ago       Up About an hour (healthy)        0.0.0.0:6380->6379/tcp, [::]:6380->6379/tcp
+daris-ai-web-1      daris-ai-web             "docker-entrypoint.s…"   web       58 minutes ago   Up 58 minutes                     0.0.0.0:3000->3000/tcp, [::]:3000->3000/tcp
+daris-ai-worker-1   daris-ai-worker          "python -m app.worker"   worker    6 seconds ago    Up 5 seconds                      8000/tcp
+```
+
+**3. Worker start and `/status`.** The `/health` and `/ready` checks answered 200 before these two commands.
+
+```
+$ docker compose logs --no-color --tail 50 worker
+worker-1  | {"ts":"2026-12-12T10:57:45.436321+00:00","level":"INFO","logger":"daris.materials","message":"material worker started","request_id":"-","event":"worker_started"}
+worker-1  | {"ts":"2026-12-12T10:57:45.446931+00:00","level":"INFO","logger":"daris.materials","message":"materials purged","request_id":"-","event":"materials_purged"}
+$ curl -s http://localhost:8000/api/v1/status
+{"status":"ok","environment":"development","version":"0.2.0","timestamp":"2026-12-12T10:57:57.098832Z","components":[{"name":"PostgreSQL","status":"available","detail":null,"latency_ms":0.75},{"name":"Redis","status":"available","detail":null,"latency_ms":0.35},{"name":"WebSocket gateway","status":"available","detail":"Public WebSocket fan-out uses Redis Pub/Sub.","latency_ms":null},{"name":"Axiom embedding","status":"degraded","detail":"intfloat/multilingual-e5-small; lazy, not loaded","latency_ms":null},{"name":"Materials worker","status":"available","detail":null,"latency_ms":null}],"websocket_connections":0,"accepted_signals_total":0,"rejected_signals_total":0,"limits":{"signal_cooldown_ms":15000,"ripple_window_ms":20000,"ripple_active_window_ms":60000,"ripple_broadcast_max_hz":2,"ws_max_message_bytes":4096,"signal_bucket_ms":10000,"axiom_retrieval_mode":"hybrid","axiom_daily_generation_budget":100,"axiom_replay_requests_per_token":40,"axiom_llm_provider":"disabled","axiom_llm_usage":{}}}
+```
+
+**4. End to end through the containers.**
+
+The professor logged in through `POST /api/v1/auth/professor` with the seeded development invite (`SEED_PROFESSOR_INVITE_CODE` in `.env`). The bearer token was written to a `0600` header file for curl, never printed, and deleted afterwards. A dedicated lecture was created in the existing course rather than reusing one of the owner's lectures. The output below comes from small client scripts kept outside the repository:
+
+```
+POST /auth/professor -> 200
+POST /lectures -> 201
+lecture_id 87cd8d63-b2a3-4e6d-8f25-802644124070 status scheduled
+```
+
+Upload. The fixture's SHA-256 is `7aed00ddff7da054b8037dc87cc4536e6bc18b44e2ab7344ea3f26ac64f12e3d`:
+
+```
+$ curl -s -w '\nhttp=%{http_code}\n' -H @<header file: Authorization: Bearer <redacted>> -F "file=@backend/tests/fixtures/pdf/lecture-ru-kk-en.pdf;type=application/pdf" http://localhost:8000/api/v1/lectures/87cd8d63-b2a3-4e6d-8f25-802644124070/materials
+{"id":"ac979e9b-9f61-44e4-bc23-24ec2f20d564","lecture_id":"87cd8d63-b2a3-4e6d-8f25-802644124070","kind":"pdf","status":"uploaded","step":null,"filename":"lecture-ru-kk-en.pdf","mime_type":"application/pdf","size_bytes":19652,"language":"ru","offset_ms":0,"duration_ms":null,"page_count":null,"fragment_count":0,"degraded":false,"progress":null,"warnings":[],"error_code":null,"retrying":false,"original_available":true,"created_at":"2026-12-12T10:59:06.772097Z","updated_at":"2026-12-12T10:59:06.772097Z","finished_at":null}
+http=202
+```
+
+Polling `GET /api/v1/materials/{id}` every second, with a 180 s deadline. Only state changes were printed, and the final body is shown without `lecture_id`, `filename`, `offset_ms`, `duration_ms` and `updated_at`:
+
+```
+t=   0.0s http=200 status=processing step=index
+t=  48.7s http=200 status=completed step=None
+final after 48.7s:
+{
+ "id": "ac979e9b-9f61-44e4-bc23-24ec2f20d564",
+ "kind": "pdf",
+ "status": "completed",
+ "step": null,
+ "mime_type": "application/pdf",
+ "size_bytes": 19652,
+ "language": "ru",
+ "page_count": 4,
+ "fragment_count": 4,
+ "degraded": false,
+ "progress": null,
+ "warnings": [],
+ "error_code": null,
+ "retrying": false,
+ "original_available": true,
+ "created_at": "2026-12-12T10:59:06.772097Z",
+ "finished_at": "2026-12-12T11:00:00.359893Z"
+}
+```
+
+Worker log for that material. The index step took 52.4 s because the container downloaded the e5 model into the `daris_model_cache` volume on first use. The `httpx` lines are that download, logged as `external log event` by the allowlist formatter.
+
+```
+$ docker compose logs --no-color --tail 50 worker
+…
+worker-1  | {"ts":"2026-12-12T10:59:07.919027+00:00","level":"INFO","logger":"daris.materials","message":"material claimed","request_id":"-","attempt":1,"event":"material_claimed","material_id":"ac979e9b-9f61-44e4-bc23-24ec2f20d564"}
+worker-1  | {"ts":"2026-12-12T10:59:07.953675+00:00","level":"INFO","logger":"daris.materials","message":"material step completed","request_id":"-","duration_ms":25.12,"attempt":1,"step":"probe","event":"material_step_completed","material_id":"ac979e9b-9f61-44e4-bc23-24ec2f20d564"}
+worker-1  | {"ts":"2026-12-12T10:59:07.971675+00:00","level":"INFO","logger":"daris.materials","message":"material step completed","request_id":"-","duration_ms":16.82,"attempt":1,"step":"extract","event":"material_step_completed","material_id":"ac979e9b-9f61-44e4-bc23-24ec2f20d564"}
+worker-1  | {"ts":"2026-12-12T10:59:09.783164+00:00","level":"INFO","logger":"httpx","message":"external log event","request_id":"-"}
+worker-1  | {"ts":"2026-12-12T10:59:09.992494+00:00","level":"INFO","logger":"httpx","message":"external log event","request_id":"-"}
+worker-1  | Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+worker-1  | {"ts":"2026-12-12T10:59:09.993857+00:00","level":"WARNING","logger":"huggingface_hub.utils._http","message":"external log event","request_id":"-"}
+worker-1  | {"ts":"2026-12-12T10:59:10.304156+00:00","level":"INFO","logger":"httpx","message":"external log event","request_id":"-"}
+worker-1  | {"ts":"2026-12-12T10:59:13.825554+00:00","level":"INFO","logger":"httpx","message":"external log event","request_id":"-"}
+worker-1  | {"ts":"2026-12-12T11:00:00.356400+00:00","level":"INFO","logger":"daris.materials","message":"material step completed","request_id":"-","duration_ms":52383.15,"attempt":1,"step":"index","event":"material_step_completed","material_id":"ac979e9b-9f61-44e4-bc23-24ec2f20d564"}
+worker-1  | {"ts":"2026-12-12T11:00:00.360715+00:00","level":"INFO","logger":"daris.materials","message":"material step completed","request_id":"-","duration_ms":1.61,"attempt":1,"step":"finalize","event":"material_step_completed","material_id":"ac979e9b-9f61-44e4-bc23-24ec2f20d564"}
+worker-1  | {"ts":"2026-12-12T11:00:00.361513+00:00","level":"INFO","logger":"daris.materials","message":"material completed","request_id":"-","duration_ms":52441.59,"attempt":1,"step":"finalize","event":"material_completed","material_id":"ac979e9b-9f61-44e4-bc23-24ec2f20d564"}
+```
+
+The list endpoint, the shared originals volume and a search for the file name in the logs. The list result was printed by a Python one-liner as `worker`, count and statuses:
+
+```
+$ curl -s -H @<auth header> http://localhost:8000/api/v1/lectures/87cd8d63-b2a3-4e6d-8f25-802644124070/materials  (fields: worker, count, status)
+worker= ok materials= 1 ['completed']
+$ docker compose exec -T worker sh -c 'stat -c %a /var/lib/daris/materials; ls -l /var/lib/daris/materials'
+700
+total 20
+-rw------- 1 daris daris 19652 Dec 12 10:59 4fa1551d-1362-48d6-8793-fbe963f1eff0.bin
+$ docker compose logs --no-color api worker | grep -c lecture-ru-kk-en
+0
+```
+
+Delete:
+
+```
+$ curl -s -o /dev/null -w 'http=%{http_code}\n' -X DELETE -H @<auth header> http://localhost:8000/api/v1/materials/ac979e9b-9f61-44e4-bc23-24ec2f20d564
+http=204
+$ curl -s -w '\nhttp=%{http_code}\n' -H @<auth header> http://localhost:8000/api/v1/materials/ac979e9b-9f61-44e4-bc23-24ec2f20d564
+{"error":{"code":"NOT_FOUND","message":"Material not found.","request_id":"1ed6deae-87db-4157-a292-6b8d8c18fac5"}}
+http=404
+$ docker compose exec -T worker ls -l /var/lib/daris/materials
+total 0
+$ docker compose logs --no-color --tail 20 api | grep material_deleted
+api-1  | {"ts":"2026-12-12T11:00:29.408809+00:00","level":"INFO","logger":"daris.materials","message":"material deleted","request_id":"d21febc7-ea39-43cf-bddc-8291971f7347","material_id":"ac979e9b-9f61-44e4-bc23-24ec2f20d564","event":"material_deleted"}
+```
+
+The verification lecture `87cd8d63-b2a3-4e6d-8f25-802644124070` ("Materials pipeline verification (PDF upload check)", course "Applied Physics") **was left in place**. The API has no delete endpoint for non-demo lectures. Its only material was deleted.
+
+**5. Graceful stop and restart.**
+
+```
+$ /usr/bin/time -p docker compose stop worker
+ Container daris-ai-worker-1 Stopping 
+ Container daris-ai-worker-1 Stopped 
+real 1.31
+user 0.05
+sys 0.06
+exit=0
+$ docker inspect -f '{{.State.ExitCode}} {{.State.Status}} {{.State.FinishedAt}}' daris-ai-worker-1
+0 exited 2026-12-12T11:00:43.89717967Z
+$ docker compose logs --no-color --tail 5 worker
+…
+worker-1  | {"ts":"2026-12-12T11:00:43.099245+00:00","level":"INFO","logger":"daris.materials","message":"material worker stopped","request_id":"-","event":"worker_stopped"}
+```
+
+With the worker stopped, a script polled `/api/v1/status` every 2 s. The Materials worker component turned unavailable once the 45 s heartbeat key expired:
+
+```
+t=  0.1s Materials worker: available (None)
+t= 34.6s Materials worker: unavailable (No worker heartbeat; uploaded files wait until a worker starts.)
+final t=34.6s status=unavailable
+```
+
+```
+$ docker compose start worker
+ Container daris-ai-redis-1 Waiting 
+ Container daris-ai-db-1 Waiting 
+ Container daris-ai-redis-1 Healthy 
+ Container daris-ai-db-1 Healthy 
+ Container daris-ai-migrate-1 Starting 
+ Container daris-ai-migrate-1 Started 
+ Container daris-ai-migrate-1 Waiting 
+ Container daris-ai-migrate-1 Exited 
+ Container daris-ai-worker-1 Starting 
+ Container daris-ai-worker-1 Started 
+exit=0
+$ docker compose logs --no-color --timestamps migrate
+migrate-1  | 2026-12-12T09:59:38.944410340Z INFO:app.migrations:Applying migration 400_materials_pipeline
+migrate-1  | 2026-12-12T09:59:38.998715590Z Applied migrations: 400_materials_pipeline
+migrate-1  | 2026-12-12T11:01:37.823280792Z Database schema is up to date.
+```
+
+`docker compose start worker` also started the existing one-shot `migrate` container, because `worker` depends on `migrate: service_completed_successfully`. This was a side effect of the prescribed command, not intended. That container, still on the owner's image from 14:58, ran once at 11:01:37Z, found nothing to apply and exited 0 (`docker inspect`: `exit=0`). The 09:59 lines are the owner's earlier run. The worker came back:
+
+```
+t=  0.0s Materials worker: available (None)
+final t=0.0s status=available
+$ docker compose logs --no-color --tail 3 worker
+worker-1  | {"ts":"2026-12-12T11:00:43.099245+00:00","level":"INFO","logger":"daris.materials","message":"material worker stopped","request_id":"-","event":"worker_stopped"}
+worker-1  | {"ts":"2026-12-12T11:01:38.682815+00:00","level":"INFO","logger":"daris.materials","message":"material worker started","request_id":"-","event":"worker_started"}
+worker-1  | {"ts":"2026-12-12T11:01:38.686227+00:00","level":"INFO","logger":"daris.materials","message":"materials purged","request_id":"-","event":"materials_purged"}
+```
+
+`docker compose ps` afterwards showed `api` (healthy), `worker`, `web`, `db` and `redis` up. Two further checks:
+
+```
+$ docker compose exec -T worker id
+uid=1001(daris) gid=1001(daris) groups=1001(daris)
+$ docker inspect -f 'StopTimeout={{.Config.StopTimeout}} StopSignal={{.Config.StopSignal}} Healthcheck={{json .Config.Healthcheck}}' daris-ai-worker-1
+StopTimeout=<nil> StopSignal= Healthcheck={"Test":["NONE"],"Interval":20000000000,"Timeout":5000000000,"StartPeriod":20000000000,"Retries":5}
+$ grep -n stop_grace_period docker-compose.yml
+exit=1
+```
+
+**6. What the containers prove:**
+
+- The Dockerfile builds on `python:3.12-slim` with the pipeline's dependencies.
+- The Compose `worker` service runs `python -m app.worker` as the non-root user `daris`. It connects to PostgreSQL and Redis, runs the retention sweep at start and keeps the `/status` component in step with its heartbeat. Its healthcheck is disabled, so it is never reported unhealthy.
+- A real PDF uploaded to the API container was claimed and processed by the separate worker container: 4 pages, 4 fragments, embeddings stored (`degraded: false`), no warnings. This took 53.6 s from upload to `finished_at`, including the first model download.
+- The `daris_materials` volume is shared. The API wrote the original as `{uuid}.bin` with mode `0600` in a `0700` directory, the worker read it, and the API's DELETE removed it.
+- The uploaded file name did not appear in the API or worker logs.
+- SIGTERM ends the idle worker with exit code 0 and a `worker_stopped` event in 1.31 s.
+
+**What the containers do not prove:**
+
+- A stop with an attempt in flight was not exercised. The worker service sets no `stop_grace_period`, so Docker's default 10 s stop timeout applies, which is shorter than `MATERIALS_SHUTDOWN_GRACE_SECONDS` (60). Under Compose, a running attempt would therefore be killed after 10 s and resumed after its lease expires, rather than finished.
+- No Replay turn ran through the containers: no LLM provider is configured here (`axiom_llm_provider: disabled`).
+- Fragment removal after DELETE was not inspected in the database.
+- Multiple worker replicas and embedded mode were not run in containers.
+- Retention periods were not observed in real time.
+
+### Scale test (Task 17)
+
+- Task 17 run (from that task's report): `SCALE_WALL_TIME` 0.032 s for retrieval over 1,500 transcript and 600 document fragments at the default cap, against a guard of < 2.0 s. An earlier run gave 0.045 s.
+- This session:
+
+```
+$ pytest -q -s tests/integration/test_retrieval_documents.py::test_scale_1500_transcript_and_600_document_fragments_are_all_visible
+SCALE_WALL_TIME 0.027
+.
+=============================== warnings summary ===============================
+…
+1 passed, 1 warning in 0.47s
+exit=0
+```
+
+### Process note: Task 13's RED run was retroactive
+
+The Task 13 implementer (materials HTTP endpoints, embedded worker, CORS `DELETE`) wrote the code before running the tests, so that task had no RED run of its own. The controller ran the RED afterwards. In a temporary worktree, the committed Task 13 tests (commit `6f807c8`) ran against the pre-task code `ebb92eb` with `python -m pytest -q tests/integration/test_materials_api.py tests/unit/test_cors.py -rf --tb=line`. The result line was `8 failed, 5 passed, 1 warning in 0.91s`.
+
+- The 8 failures had the expected causes. The materials routes did not exist (`404 NOT_FOUND`, `KeyError: 'id'`), `AppContext` had no `materials_worker`, and the CORS `DELETE` preflight answered 400.
+- The 5 passes were the pre-existing CORS tests plus the `PATCH` and foreign-origin tests, which hold before and after the change.
+- The output was kept in the process workspace, which is not committed. The Task 13 review confirmed these as the brief's predicted failures.
+
+### Verified here
+
+- Backend: Ruff and mypy clean, **374 tests passed** on real PostgreSQL 16/pgvector and Redis 7.
+- Frontend: ESLint and TypeScript clean, **274 tests passed**, production build passed.
+- Contracts: regenerating at HEAD `fd3253d` changes nothing.
+- Mutation checks:
+  - Checks 2, 3 and 4 fail the predicted tests.
+  - Check 1 fails the takeover test in its semantic form (1b), but not the delete-during-processing test (ruling R3).
+- Real e5 retrieval:
+  - PDF paraphrase Recall@4 is 1.0 for dense (MRR 0.9) and hybrid (MRR 0.7083), against 0.0 for lexical.
+  - The transcript benchmark reproduced exactly.
+- The Dockerfile builds, and the Compose `api` and `worker` services run the new code.
+- A real PDF went from upload to `completed` through the containers. Upload, poll, list, delete and the shared volume all behaved as designed, and the file name stayed out of the logs.
+- The worker exits on SIGTERM with code 0, and the `/status` worker component follows its heartbeat.
+- Scale test: 0.027 s this session (0.032 s in Task 17), against a guard of 2.0 s.
+
+### Not verified here
+
+- **PDFs beyond the LibreOffice fixtures (R1).** No real RU/KK lecture PDFs or other producers were tested; only the four LibreOffice-generated fixtures were used.
+- **Playwright end-to-end:** not run.
+- **Prometheus scraping of the external worker process (F8):** not scraped in Stage 2, by design; not run.
+- **Compose stop with an attempt in flight:** not run (see E.6); the 10 s default stop timeout is shorter than the 60 s grace.
+- **Page-cited Replay turn through the containers:** not run, because no LLM provider is configured. It is covered with a fake LLM by `test_pdf_flow_upload_to_cited_replay_turn` and `test_replay_turn_cites_a_pdf_page`.
+- **Fragment removal, replicas and embedded mode in containers:** not run. They are covered by `test_delete_removes_row_fragments_and_original`, `test_two_workers_never_process_the_same_material` and `test_embedded_mode_processes_without_manual_driving`.
+- **Retention in real time (24 h / 168 h):** not observed; covered by tests with backdated timestamps.
+- **Remote CI:** not run; nothing was pushed.
+- **Known gap, not a verification item:** the allowlisted `material_submitted` log event is never emitted.

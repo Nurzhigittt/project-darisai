@@ -60,7 +60,8 @@ C1–C15 changes.** The sections below are corrected in place; this list says wh
 
 | Slice | Status |
 |---|---|
-| S1 Materials core, S2 PDF end to end | Planned in the part-1 plan; implementation starts after the plan is reviewed |
+| S1 Materials core | **Done** for the exit criteria, verified 12 December 2026 (`BUILD_LOG.md`, "Stage 2 part 1"): queue, lease, fence, retry, poison-pill, delete and ownership tests green on real PostgreSQL; the fence mutation check is caught; the worker image and the Compose `worker` service were built and run, processed a real PDF upload and stopped on SIGTERM with exit code 0. **Open:** the allowlisted `material_submitted` event is never emitted; the Compose `worker` service sets no `stop_grace_period`, so Docker's default 10 s stop timeout is shorter than `MATERIALS_SHUTDOWN_GRACE_SECONDS` (60), and an attempt still running at `docker compose stop` is killed and later resumed after its lease expires rather than finished (not exercised; the stop was verified with an idle worker) |
+| S2 PDF end to end | **Done** for the exit criteria, verified 12 December 2026: a PDF uploaded through the API is cited by page in a fake-LLM Replay turn; wrong-page, wrong-material and other-lecture citations are rejected (page-check mutation caught); fragments are documented in `DB_SCHEMA.md` and `API_CONTRACTS.md`; scale test 1,500 + 600 fragments well under its 2 s guard; the real e5 benchmark gives PDF paraphrase Recall@4 1.0 (dense and hybrid; `RETRIEVAL_BENCHMARK.md`). **Open:** PDFs from producers other than LibreOffice (R1, needs real professor PDFs); Playwright end-to-end not run; Prometheus metrics of the external worker are not scraped (F8, by design) |
 | S3 Audio · S4 AI providers · S5 Privacy and retention · S6 Frontend · S7 End to end | Not started; each part gets its plan when it is reached |
 
 Sections 1–4 were written for the person approving the design. Sections 5–15 are for whoever builds it
@@ -172,7 +173,10 @@ students, see §10).
   (the Compose worker service cannot be started here); `huggingface.co`, `api.deepseek.com` and Groq are
   blocked, so real embedding, STT and LLM models cannot be run — tests use fakes at the seams;
   PostgreSQL 16 + pgvector 0.8.1 and Redis do run for real; the sandbox venv has Python 3.13 and PyAV 19
-  while the lock file pins PyAV 16 and CI uses Python 3.12, so code must stay valid on both.
+  while the lock file pins PyAV 16 and CI uses Python 3.12, so code must stay valid on both. (These are
+  the limits of the sandbox this design was written in. The part-1 verification on 12 December 2026 ran
+  on a machine with Docker and internet access, where the real e5 model and the Compose `worker` service
+  were exercised; see §12 and `BUILD_LOG.md`. Real STT and LLM providers were still not run.)
 - Three spikes confirmed feasibility without touching the repo: PyAV decodes WAV and MP3 and resamples to
   16 kHz mono PCM with exact duration (6.000 s in, 6.000 s out; 0.19 s for the MP3). pypdf 7.3.1 extracts
   Russian, Kazakh and English text per page from LibreOffice-generated PDFs identically to `pdftotext`, and
@@ -798,7 +802,10 @@ synthesised with PyAV (tones with silent gaps), never real recordings.
 **What cannot be verified in the sandbox (and is therefore labelled so in `BUILD_LOG.md`):** real
 Whisper quality on Russian and Kazakh (2.12), real e5 paraphrase quality, live DeepSeek/Groq/OpenAI
 calls, the Compose `worker` service and the Dockerfile change, pypdf behaviour on PDFs from producers other
-than LibreOffice (R1).
+than LibreOffice (R1). Two of these were later verified outside the sandbox. On 12 December 2026, on a
+machine with Docker and internet access, the part-1 verification measured real e5 paraphrase quality on
+the project's PDF corpus and ran the Compose `worker` service and the Dockerfile change (`BUILD_LOG.md`,
+"Stage 2 part 1"; limits in R5 and R6). The other items remain unverified.
 
 **The 2.12 kit** (S7): a script that takes a folder of the user's recordings plus reference texts,
 runs them through `AudioExtractor` with the local model, and writes a JSON report (character and word
@@ -846,8 +853,8 @@ Delivery to the user in four patch groups: **S1+S2** (PDF works end to end), **S
 | R2 | BM25 runs in memory over the whole lecture on every Replay turn | scale test in S2; cache keyed by fragment count/version only if p95 > ~300 ms |
 | R3 | `api` and `worker` must share the originals volume; multi-host deployments need object storage | documented; S3 adapter is the future second adapter |
 | R4 | Real STT quality for RU/KK unverified (2.12) | kit + procedure; **needs the user's recordings and model access** |
-| R5 | e5 paraphrase quality cannot be measured here (Hugging Face blocked) | benchmark extended with PDF fragments; lexical and fake-embedding runs only here; run on a machine with the model |
-| R6 | Compose `worker` service and Dockerfile change untestable here (no Docker daemon) | validated statically; documented as unverified |
+| R5 | e5 paraphrase quality on PDF fragments could not be measured in the design sandbox (Hugging Face blocked) | benchmark extended with PDF fragments; lexical and fake-embedding runs only in the sandbox. **Measured on 12 December 2026** with the real model (`RETRIEVAL_BENCHMARK.md`; `BUILD_LOG.md`, "Stage 2 part 1"): paraphrase Recall@4 is 1.0 for dense (MRR 0.9) and for hybrid (MRR 0.7083), against 0.0 for lexical. **Still open:** the corpus is small (12 fragments, 20 queries) and its labels were written by the project, not by independent annotators; hybrid, which production uses, ranks the paraphrase gold fragment lower than dense alone (MRR 0.7083 against 0.9); no real professor PDFs were measured (R1) |
+| R6 | Compose `worker` service and Dockerfile change could not be tested in the design sandbox (no Docker daemon) | validated statically at first. **Executed on 12 December 2026** (`BUILD_LOG.md`, "Stage 2 part 1"): the `api` and `worker` images were built and run with Docker Compose; the worker ran as the non-root `daris` user with its healthcheck disabled, processed a real PDF upload and stopped on SIGTERM with exit code 0. **Still open:** the `worker` service sets no `stop_grace_period`, so Docker's default 10 s stop timeout is shorter than `MATERIALS_SHUTDOWN_GRACE_SECONDS` (60); a stop with an attempt in flight was not exercised (the verified stop was of an idle worker); the `web` image was not rebuilt in that run |
 | R7 | `DELETE` needs a CORS change | deliberate, tested; allowed only for configured origins |
 | R8 | Whisper can hallucinate on silence or music | drop empty/punctuation-only segments; use `no_speech_prob` where the adapter exposes it; flagged as a known limit |
 | R9 | PDFs are an attack surface (decompression bombs, malformed objects) | size and page ceilings, work only in the worker process (non-root user, no network need), per-step timeout |
