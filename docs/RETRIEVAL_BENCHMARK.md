@@ -118,3 +118,31 @@ generalization claim.
 - `hybrid_temporal` and `hybrid` tie on Recall@4; temporal RRF improves MRR from
   0.6222 to 0.7000. Select based on MRR and the product requirement to prefer
   the moment the student flagged.
+
+## PDF fragments
+
+Corpus: `backend/evals/cases/documents.json`, 12 original lecture-style fragments
+(Russian, Kazakh, English; pages 1-6; databases and networks) and 20 cases: 10
+`exact` (the query shares content words with the gold fragment) and 10
+`paraphrase` (it shares none, checked mechanically by the corpus-consistency
+test). Ranking runs the production `BM25Index` and `rank_hybrid` over real
+`DocumentFragment`s (temporal weight 0, fragments are never temporal).
+
+### PDF fragments (lexical only)
+
+Command: `python -m evals.runner --lexical-only --output <file outside the repo>`.
+Printed output:
+
+```
+{"fragments": 12, "exact": {"cases": 10, "lexical": {"recall@4": 1.0, "mrr": 1.0}, "dense": null, "hybrid": null}, "paraphrase": {"cases": 10, "lexical": {"recall@4": 0.0, "mrr": 0.0}, "dense": null, "hybrid": null}}
+```
+
+| Query type | Cases | Lexical Recall@4 | Lexical MRR |
+| --- | --- | --- | --- |
+| exact | 10 | 1.0 | 1.0 |
+| paraphrase | 10 | 0.0 | 0.0 |
+
+Lexical matching finds every exact query and, by construction, none of the
+paraphrases: that gap is what dense retrieval has to close. Dense and hybrid
+numbers for documents need the e5 model and are measured in the final
+verification (Task 22) with `make eval`.

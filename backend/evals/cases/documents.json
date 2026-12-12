@@ -1,0 +1,268 @@
+{
+  "version": "1",
+  "note": "Original lecture-style fragments on databases and networks, authored by the project. Exact queries share content words with the gold fragment; paraphrase queries share none.",
+  "fragments": [
+    {
+      "page": 1,
+      "language": "en",
+      "text": "A relational database stores data in tables made of rows and columns, and every row is identified by a primary key."
+    },
+    {
+      "page": 1,
+      "language": "ru",
+      "text": "Реляционная база данных хранит информацию в таблицах из строк и столбцов, а каждая строка однозначно определяется первичным ключом."
+    },
+    {
+      "page": 1,
+      "language": "kk",
+      "text": "Реляциялық деректер қоры ақпаратты жолдар мен бағандардан тұратын кестелерде сақтайды, ал әр жолды бастапқы кілт анықтайды."
+    },
+    {
+      "page": 2,
+      "language": "en",
+      "text": "An index is an auxiliary structure, usually a balanced tree, that lets the query planner find rows without scanning the whole table."
+    },
+    {
+      "page": 2,
+      "language": "ru",
+      "text": "Индекс представляет собой вспомогательную структуру, обычно сбалансированное дерево, которая позволяет находить записи без полного просмотра таблицы."
+    },
+    {
+      "page": 3,
+      "language": "kk",
+      "text": "Транзакция — бұл бір бүтін ретінде орындалатын операциялар тізбегі: не барлығы сәтті аяқталады, не ешқайсысы орындалмайды."
+    },
+    {
+      "page": 3,
+      "language": "en",
+      "text": "A transaction groups several statements so that either all of them commit or none of them do; this property is called atomicity."
+    },
+    {
+      "page": 4,
+      "language": "ru",
+      "text": "Протокол TCP устанавливает соединение с помощью трёхстороннего рукопожатия и гарантирует доставку пакетов в правильном порядке."
+    },
+    {
+      "page": 4,
+      "language": "en",
+      "text": "The TCP protocol opens a connection with a three-way handshake and guarantees that packets are delivered in the correct order."
+    },
+    {
+      "page": 5,
+      "language": "kk",
+      "text": "DNS сервері домендік атауларды IP-мекенжайларға аударады, сондықтан пайдаланушы сандарды жаттап жүрмейді."
+    },
+    {
+      "page": 5,
+      "language": "ru",
+      "text": "Система доменных имён преобразует понятные адреса сайтов в числовые IP-адреса, которые используются маршрутизаторами."
+    },
+    {
+      "page": 6,
+      "language": "en",
+      "text": "A router forwards packets between networks by looking up the destination address in its routing table."
+    }
+  ],
+  "cases": [
+    {
+      "id": "doc-01",
+      "language": "en",
+      "query": "primary key identifies each row",
+      "relevant": [
+        0
+      ],
+      "type": "exact",
+      "split": "tune"
+    },
+    {
+      "id": "doc-02",
+      "language": "ru",
+      "query": "Чем определяется каждая строка таблицы первичным ключом?",
+      "relevant": [
+        1
+      ],
+      "type": "exact",
+      "split": "holdout"
+    },
+    {
+      "id": "doc-03",
+      "language": "kk",
+      "query": "Бастапқы кілт жолды қалай анықтайды?",
+      "relevant": [
+        2
+      ],
+      "type": "exact",
+      "split": "tune"
+    },
+    {
+      "id": "doc-04",
+      "language": "en",
+      "query": "balanced tree index for the query planner",
+      "relevant": [
+        3
+      ],
+      "type": "exact",
+      "split": "holdout"
+    },
+    {
+      "id": "doc-05",
+      "language": "ru",
+      "query": "индекс как сбалансированное дерево для поиска записей",
+      "relevant": [
+        4
+      ],
+      "type": "exact",
+      "split": "tune"
+    },
+    {
+      "id": "doc-06",
+      "language": "kk",
+      "query": "транзакция операциялар тізбегі",
+      "relevant": [
+        5
+      ],
+      "type": "exact",
+      "split": "holdout"
+    },
+    {
+      "id": "doc-07",
+      "language": "en",
+      "query": "transaction commit atomicity several statements",
+      "relevant": [
+        6
+      ],
+      "type": "exact",
+      "split": "tune"
+    },
+    {
+      "id": "doc-08",
+      "language": "ru",
+      "query": "TCP соединение трёхстороннее рукопожатие",
+      "relevant": [
+        7
+      ],
+      "type": "exact",
+      "split": "holdout"
+    },
+    {
+      "id": "doc-09",
+      "language": "en",
+      "query": "TCP three-way handshake connection",
+      "relevant": [
+        8
+      ],
+      "type": "exact",
+      "split": "tune"
+    },
+    {
+      "id": "doc-10",
+      "language": "kk",
+      "query": "DNS домендік атауларды IP-мекенжайларға аударады",
+      "relevant": [
+        9
+      ],
+      "type": "exact",
+      "split": "holdout"
+    },
+    {
+      "id": "doc-11",
+      "language": "en",
+      "query": "How does a system arrange information in grids where each entry has a distinct label?",
+      "relevant": [
+        0
+      ],
+      "type": "paraphrase",
+      "split": "tune"
+    },
+    {
+      "id": "doc-12",
+      "language": "ru",
+      "query": "Как организованы сведения в двумерных массивах с уникальным идентификатором записи?",
+      "relevant": [
+        1
+      ],
+      "type": "paraphrase",
+      "split": "holdout"
+    },
+    {
+      "id": "doc-13",
+      "language": "en",
+      "query": "What speeds up lookups so the engine avoids reading everything?",
+      "relevant": [
+        3
+      ],
+      "type": "paraphrase",
+      "split": "tune"
+    },
+    {
+      "id": "doc-14",
+      "language": "ru",
+      "query": "Что ускоряет выборку, чтобы не перебирать каждую строку?",
+      "relevant": [
+        4
+      ],
+      "type": "paraphrase",
+      "split": "holdout"
+    },
+    {
+      "id": "doc-15",
+      "language": "kk",
+      "query": "Бірнеше әрекетті біріктіріп, нәтиже толық жасалады немесе мүлде күшіне енбейтін ұғым қандай?",
+      "relevant": [
+        5
+      ],
+      "type": "paraphrase",
+      "split": "tune"
+    },
+    {
+      "id": "doc-16",
+      "language": "en",
+      "query": "Why must a bundle of updates fully succeed, otherwise leave no trace?",
+      "relevant": [
+        6
+      ],
+      "type": "paraphrase",
+      "split": "holdout"
+    },
+    {
+      "id": "doc-17",
+      "language": "ru",
+      "query": "Как два узла согласуют обмен и сохраняют очерёдность отправленных блоков?",
+      "relevant": [
+        7
+      ],
+      "type": "paraphrase",
+      "split": "tune"
+    },
+    {
+      "id": "doc-18",
+      "language": "en",
+      "query": "How do two hosts agree on a link and keep the sequence of what they send?",
+      "relevant": [
+        8
+      ],
+      "type": "paraphrase",
+      "split": "holdout"
+    },
+    {
+      "id": "doc-19",
+      "language": "kk",
+      "query": "Түсінікті сайт атын компьютер қолданатын цифрларға қалай ауыстырады?",
+      "relevant": [
+        9
+      ],
+      "type": "paraphrase",
+      "split": "tune"
+    },
+    {
+      "id": "doc-20",
+      "language": "ru",
+      "query": "Как удобные для человека названия ресурсов превращаются в цифровые метки для узлов?",
+      "relevant": [
+        10
+      ],
+      "type": "paraphrase",
+      "split": "holdout"
+    }
+  ]
+}

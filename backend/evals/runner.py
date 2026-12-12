@@ -17,6 +17,7 @@ from pathlib import Path
 from uuid import NAMESPACE_URL, uuid5
 
 from app.axiom.embeddings import OnnxE5EmbeddingProvider
+from app.axiom.interfaces import EmbeddingProvider
 from app.axiom.lexical import BM25Index, rank_hybrid
 from app.axiom.models import RetrievalContext, SocraticTurn, TranscriptSegment
 from app.axiom.prompts import serialize_context
@@ -28,6 +29,7 @@ from app.axiom.validators import (
 )
 from app.config import get_settings
 
+from evals.documents import run_documents
 from evals.scoring import mean, recall_at_k, reciprocal_rank
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -51,10 +53,9 @@ def _segments() -> list[TranscriptSegment]:
     ]
 
 
-async def _retrieval() -> dict[str, object]:
+async def _retrieval(provider: EmbeddingProvider) -> dict[str, object]:
     segments = _segments()
     settings = get_settings()
-    provider = OnnxE5EmbeddingProvider(settings)
     passages = await provider.embed_passages([segment.text for segment in segments])
     cases = json.loads(CASES.read_text(encoding="utf-8"))["cases"]
     queries = [await provider.embed_query(str(case["query"])) for case in cases]
@@ -359,6 +360,11 @@ async def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", type=Path, default=None)
     parser.add_argument("--skip-retrieval", action="store_true")
+    parser.add_argument(
+        "--lexical-only",
+        action="store_true",
+        help="Run only the lexical document benchmark; never loads the ONNX model.",
+    )
     args = parser.parse_args()
     payload: dict[str, object] = {
         "generated_at": datetime.now(UTC).isoformat(),
@@ -369,8 +375,15 @@ async def main() -> None:
             "No live LLM or Whisper call was made.",
         ],
     }
-    if not args.skip_retrieval:
-        payload["retrieval"] = await _retrieval()
+    if args.lexical_only:
+        payload["documents"] = await run_documents(None)
+    else:
+        if args.skip_retrieval:
+            payload["documents"] = await run_documents(None)
+        else:
+            provider = OnnxE5EmbeddingProvider(get_settings())
+            payload["retrieval"] = await _retrieval(provider)
+            payload["documents"] = await run_documents(provider)
     payload["guardrails"] = await _guardrails()
     OUT.mkdir(parents=True, exist_ok=True)
     target = args.output or OUT / f"eval-{datetime.now(UTC).strftime('%Y%m%dT%H%M%SZ')}.json"
@@ -385,6 +398,7 @@ async def main() -> None:
             f"recall@4={stats['recall@4']} mrr={stats['mrr']}"
         )
         print(json.dumps(retrieval["by_language"], ensure_ascii=False))
+    print(json.dumps(payload["documents"], ensure_ascii=False))
     guard = payload["guardrails"]
     print(f"guardrail cases={guard['cases']} passed={guard['passed']}")
     print(f"wrote {target}")
