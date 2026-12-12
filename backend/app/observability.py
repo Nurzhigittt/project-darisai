@@ -138,6 +138,10 @@ MATERIALS_TOTAL = Counter(
     "Materials that finished processing, by kind and outcome.",
     ["kind", "outcome"],
 )
+RETRIEVAL_TRUNCATED_TOTAL = Counter(
+    "daris_retrieval_truncated_total",
+    "Retrievals that hit the per-lecture fragment cap and were flagged degraded.",
+)
 MATERIALS_QUEUE_DEPTH = Gauge(
     "daris_materials_queue_depth",
     "Materials waiting for or being processed by a worker (uploaded or processing).",

@@ -108,6 +108,7 @@ class IntelligenceService:
                 focus_offset_ms=cluster.start_ms,
                 query="",
                 top_k=self._settings.axiom_retrieval_top_k,
+                scope="transcript",
             )
             if not context.temporal_segments:
                 continue

@@ -100,7 +100,10 @@ async def test_temporal_retriever_survives_document_fragments(
 ) -> None:
     lecture = await _mixed_lecture(db, make_lecture)
     context = await app_context.retrieval.retrieve(
-        lecture_id=lecture.id, focus_offset_ms=500, query="ideal gas law pressure"
+        lecture_id=lecture.id,
+        focus_offset_ms=500,
+        query="ideal gas law pressure",
+        scope="transcript",
     )
     returned = [*context.temporal_segments, *context.semantic_segments]
     assert returned

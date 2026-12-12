@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from typing import Protocol
+from typing import Literal, Protocol
 from uuid import UUID
 
 from app.axiom.models import (
@@ -61,6 +61,7 @@ class TemporalRetriever(Protocol):
         top_k: int = 4,
         before_ms: int = 90_000,
         after_ms: int = 10_000,
+        scope: Literal["all", "transcript"] = "all",
     ) -> RetrievalContext: ...
 
 
