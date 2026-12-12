@@ -330,6 +330,11 @@ class GapCardService:
                     concept_title=card.concept_title,
                     front=card.front,
                     back=GapCardBack(
+                        type=(
+                            "document_quote"
+                            if card.back_citation.kind == "document"
+                            else "transcript_quote"
+                        ),
                         quote=card.back_quote,
                         citation=card.back_citation,
                     ),

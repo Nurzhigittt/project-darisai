@@ -168,7 +168,7 @@ class GapCardGenerateRequest(ApiModel):
 
 
 class GapCardBack(ApiModel):
-    type: Literal["transcript_quote"] = "transcript_quote"
+    type: Literal["transcript_quote", "document_quote"] = "transcript_quote"
     quote: str
     citation: Citation
 

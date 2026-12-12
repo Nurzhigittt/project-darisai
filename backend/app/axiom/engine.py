@@ -56,9 +56,19 @@ class GeneratedGapCard(AxiomModel):
     front: str = Field(min_length=1, max_length=500)
     quote: str = Field(min_length=1, max_length=200)
     segment_id: UUID
-    start_ms: int = Field(ge=0)
-    end_ms: int = Field(ge=0)
+    kind: Literal["transcript", "document"] = "transcript"
+    start_ms: int | None = Field(default=None, ge=0)
+    end_ms: int | None = Field(default=None, ge=0)
+    material_id: UUID | None = None
+    page: int | None = Field(default=None, ge=1)
     difficulty: Literal[1, 2, 3] = 1
+
+    def raw_citation(self) -> dict[str, object]:
+        """The citation as the model wrote it; the cited fragment decides whether it holds."""
+        return self.model_dump(
+            include={"kind", "segment_id", "start_ms", "end_ms", "material_id", "page", "quote"},
+            exclude_none=True,
+        )
 
 
 class GeneratedGapCards(AxiomModel):
@@ -85,22 +95,10 @@ class GeneratedInsight(AxiomModel):
     task: GeneratedInsightTask | None = None
 
 
-def _clip(text: str, limit: int = 180) -> str:
-    value = " ".join(text.split())
-    if len(value) <= limit:
-        return value
-    cut = value[:limit].rsplit(" ", 1)[0]
-    return cut or value[:limit]
-
-
-def _first_evidence(context: RetrievalContext) -> tuple[str, int, int, UUID] | None:
-    segments = [segment for segment in context.timed() if segment.text.strip()]
-    if not segments:
-        return None
-    focus = context.focus_offset_ms
-    segments.sort(key=lambda segment: (abs(segment.start_ms - focus), segment.start_ms))
-    segment = segments[0]
-    return _clip(segment.text), segment.start_ms, segment.end_ms, segment.segment_id
+def _transcript_only(citations: Sequence[Citation]) -> list[TranscriptCitation] | None:
+    """Insights are transcript-only: any citation of another kind voids them."""
+    transcript = [c for c in citations if isinstance(c, TranscriptCitation)]
+    return transcript if len(transcript) == len(citations) else None
 
 
 def _timestamp(ms: int) -> str:
@@ -327,9 +325,8 @@ class AxiomEngine:
                 canonical, errors = self._citations.validate_and_canonicalize(
                     citations=item.citations, context=context
                 )
-                # Insights are transcript-only: a citation of another kind voids the insight.
-                transcript = [c for c in canonical if isinstance(c, TranscriptCitation)]
-                if errors or not canonical or len(transcript) != len(canonical):
+                transcript = _transcript_only(canonical)
+                if errors or not transcript:
                     return None
                 all_citations.extend(transcript)
                 concepts.append(
@@ -348,13 +345,14 @@ class AxiomEngine:
                 canonical_task, task_errors = self._citations.validate_and_canonicalize(
                     citations=generated.task.grounded_in, context=context
                 )
-                if task_errors or not canonical_task:
+                grounded_in = _transcript_only(canonical_task)
+                if task_errors or not grounded_in:
                     return None
                 task = InsightTask(
                     title=generated.task.title,
                     instructions=generated.task.instructions,
                     duration_minutes=generated.task.duration_minutes,
-                    grounded_in=canonical_task,
+                    grounded_in=grounded_in,
                 )
             grounded = await self._grounding.validate(
                 answer=" ".join(concept.detail for concept in concepts), context=context
@@ -420,14 +418,8 @@ class AxiomEngine:
                 )
                 generated = GeneratedGapCards.model_validate(raw)
                 for item in generated.cards:
-                    citation_data = {
-                        "segment_id": str(item.segment_id),
-                        "start_ms": item.start_ms,
-                        "end_ms": item.end_ms,
-                        "quote": item.quote,
-                    }
                     canonical, errors = self._citations.validate_and_canonicalize(
-                        citations=[citation_data], context=context
+                        citations=[item.raw_citation()], context=context
                     )
                     if errors or not canonical:
                         continue
