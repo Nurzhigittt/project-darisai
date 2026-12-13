@@ -1248,7 +1248,7 @@ export interface components {
             service: string;
             /**
              * Version
-             * @default 0.1.0
+             * @default 0.2.0
              */
             version: string;
             /**

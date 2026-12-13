@@ -103,7 +103,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(
         title="DärisAI API",
-        version="0.1.0",
+        version="0.2.0",
         description=(
             "DärisAI Phase 1 Signal & Ripple API. Temporary student credentials are "
             "pseudonymous; the server does not store student identities."
@@ -144,7 +144,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def root() -> dict[str, Any]:
         return {
             "service": "DärisAI API",
-            "version": "0.1.0",
+            "version": "0.2.0",
             "status": f"{resolved.api_v1_prefix}/status",
             "health": "/health",
             "timestamp": datetime.now(UTC).isoformat(),

@@ -3,7 +3,7 @@
   "info": {
     "title": "DärisAI API",
     "description": "DärisAI Phase 1 Signal & Ripple API. Temporary student credentials are pseudonymous; the server does not store student identities.",
-    "version": "0.1.0"
+    "version": "0.2.0"
   },
   "paths": {
     "/health": {
@@ -3927,7 +3927,7 @@
           "version": {
             "type": "string",
             "title": "Version",
-            "default": "0.1.0"
+            "default": "0.2.0"
           },
           "timestamp": {
             "type": "string",

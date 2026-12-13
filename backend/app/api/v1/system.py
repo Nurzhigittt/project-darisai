@@ -82,7 +82,7 @@ async def status(ctx: ContextDep) -> StatusResponse:
     return StatusResponse(
         status=overall,
         environment=ctx.settings.environment,
-        version="0.1.0",
+        version="0.2.0",
         timestamp=datetime.now(UTC),
         components=components,
         websocket_connections=connections,

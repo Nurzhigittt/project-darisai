@@ -26,7 +26,7 @@ class ErrorResponse(ApiModel):
 class HealthResponse(ApiModel):
     status: Literal["ok", "degraded", "unavailable"]
     service: str = "daris-ai-api"
-    version: str = "0.1.0"
+    version: str = "0.2.0"
     timestamp: datetime
 
 
