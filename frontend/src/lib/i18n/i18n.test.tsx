@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { LanguageSwitcher } from "@/components/ui/language-switcher";
 import { I18nProvider, useI18n } from "@/lib/i18n";
+import { dictionaries } from "@/lib/i18n/dictionaries";
 
 function Probe() {
   const { t } = useI18n();
@@ -35,5 +36,12 @@ describe("localisation", () => {
       ),
     );
     expect(document.documentElement.lang).toBe("kk");
+  });
+
+  it("labels citation quotes as lecture sources, since a quote can come from a PDF", () => {
+    expect(dictionaries.en["gapcards.quote"]).toBe("Quote from lecture sources");
+    expect(dictionaries.ru["gapcards.quote"]).toBe("Цитата из источников лекции");
+    expect(dictionaries.kk["gapcards.quote"]).toBe("Дәріс дереккөздерінен дәйексөз");
+    expect(dictionaries.en["replay.citations"]).toBe("Source quotes ({count})");
   });
 });

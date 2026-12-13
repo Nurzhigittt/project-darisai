@@ -29,7 +29,7 @@ const en = {
   "replay.openMoment": "Open moment at {time}: {concept}",
   "replay.window": "Transcript window: {start}–{end}",
   "replay.recap": "Lecture recap",
-  "replay.citations": "Transcript quotes ({count})",
+  "replay.citations": "Source quotes ({count})",
   "replay.pdfPage": "PDF · p. {page}",
   "replay.source.live": "Generated live",
   "replay.source.prebaked": "Prepared in advance",

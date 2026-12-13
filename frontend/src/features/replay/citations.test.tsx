@@ -32,6 +32,11 @@ describe("Citations", () => {
     expect(screen.queryByText(/\.pdf/i)).toBeNull();
   });
 
+  it('titles a mixed list "Source quotes", not transcript quotes', () => {
+    renderCitations([transcript, document], "en");
+    expect(screen.getByText("Source quotes (2)")).toBeTruthy();
+  });
+
   it("renders the RU and KK page labels", async () => {
     const ru = renderCitations([document], "ru");
     expect(await screen.findByText("PDF · стр. 12")).toBeTruthy();

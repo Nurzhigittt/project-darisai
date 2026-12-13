@@ -106,6 +106,7 @@ describe("GapCardsScreen", () => {
     expect(screen.queryByRole("button", { name: label("gapcards.rating.good") })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: label("gapcards.flip") }));
     expect(screen.getByText(fixture().back.quote)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Quote from lecture sources" })).toBeInTheDocument();
     expect(screen.getByText(/00:10–00:20/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: label("gapcards.context") })).toHaveAttribute("href", `/replay/${lectureId}#offset-12000`);
     fireEvent.click(screen.getByRole("button", { name: label("gapcards.rating.good") }));
