@@ -14,6 +14,9 @@ from app.materials.claim import Claim
 from app.materials.types import Extraction, MaterialWarning, TimeRange
 
 BATCH_SIZE = 64
+# Rows per INSERT command. Every command runs under the pool's 10 s command timeout and
+# HNSW insertion costs milliseconds a row, so one command for a whole large PDF times out.
+INSERT_BATCH_SIZE = 500
 
 _UPDATE_COUNTERS = """
 UPDATE materials SET fragment_count = $2, embedded_count = $3, degraded = $4,
@@ -116,6 +119,8 @@ class Indexer:
             await connection.execute(
                 "DELETE FROM transcript_segments WHERE material_id = $1", claim.material_id
             )
-            await connection.executemany(_INSERT, rows)
+            # Same transaction as the fence and the delete: the swap stays all-or-nothing.
+            for start in range(0, len(rows), INSERT_BATCH_SIZE):
+                await connection.executemany(_INSERT, rows[start : start + INSERT_BATCH_SIZE])
         claim.checkpoint["indexed"] = {"fragments": len(drafts)}
         return IndexResult(len(drafts), 0 if degraded else len(drafts), degraded, model)

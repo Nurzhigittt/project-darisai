@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import random
 from collections.abc import Awaitable, Callable, Sequence
 from typing import Any
 from uuid import UUID
@@ -186,3 +187,24 @@ async def test_replace_rejects_an_empty_extraction(
     claim = await claimed(db, make_lecture)
     with pytest.raises(ValueError):
         await Indexer(db, FakeEmbeddingProvider()).replace(claim, Extraction(()))
+
+
+async def test_replace_indexes_a_large_material_within_the_statement_timeout(
+    db: Database, make_lecture: MakeLecture
+) -> None:
+    # One INSERT of every fragment into the HNSW-indexed table outran the pool's 10 s
+    # command timeout from about 5,000 fragments; 6,000 leaves a margin. Random words give
+    # unclustered vectors, the costly case for the index; a draft is about 900 characters.
+    claim = await claimed(db, make_lecture)
+    words = random.Random(7)
+    vocabulary = [f"word{index}" for index in range(5000)]
+    drafts = tuple(
+        DraftFragment(" ".join(words.choices(vocabulary, k=110)), Page(index // 10 + 1))
+        for index in range(6000)
+    )
+    result = await Indexer(db, FakeEmbeddingProvider()).replace(claim, Extraction(drafts))
+    assert (result.fragment_count, result.embedded_count) == (6000, 6000)
+    count = await db.fetchval(
+        "SELECT count(*) FROM transcript_segments WHERE material_id = $1", claim.material_id
+    )
+    assert count == 6000
