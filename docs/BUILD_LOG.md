@@ -969,3 +969,138 @@ Task 13 of the part-1 plan (materials HTTP endpoints, embedded worker, CORS `DEL
 - **Retention in real time (24 h / 168 h):** not observed; covered by tests with backdated timestamps.
 - **Remote CI:** not run; nothing was pushed.
 - **Known gap, not a verification item:** the allowlisted `material_submitted` log event is never emitted.
+
+### Final review fixes — 13 December 2026
+
+A review of the whole branch found two important issues and a few smaller ones. Each fix below was written test first: the new test failed on the old code, then passed. Run on 13 December 2026 (Asia/Qyzylorda, UTC+05:00) with the same environment as above. The working tree again carried the owner's uncommitted version bump; A and the Docker images (C) include it, B ran on a clean checkout of HEAD.
+
+**Fixes:**
+
+- `bd3563f` fix(backend): insert indexed fragments in batches. `Indexer.replace` inserted every fragment in one `executemany`, a single command under the pool's 10 s command timeout, into the HNSW-indexed `transcript_segments` table. Fragments are now inserted 500 rows per command inside the same transaction, after the fence and the delete, so the swap stays all-or-nothing. The new test `test_replace_indexes_a_large_material_within_the_statement_timeout` indexes 6,000 drafts of about 900 characters with the fake embedder under the default pool. On the old code it failed in `connection.executemany` with `TimeoutError` (`1 failed, 8 deselected in 11.45s`). At 5,000 drafts the old code sat at the limit on this machine: in a measurement script against a fresh test database, one run took 10.79 s in total and passed, the next timed out. The test therefore uses 6,000 to keep a margin. Its duration after the fix: 12.61 s and 14.07 s run alone, 17.43 s in the full suite below. A test that proves this timeout has to do more than 10 s of database work, so it cannot be much faster.
+- `9111a77` fix(backend): honour the shutdown grace in Compose and stop claiming after stop. The Compose `worker` service sets `stop_grace_period: 75s`, longer than `MATERIALS_SHUTDOWN_GRACE_SECONDS` (60), so Docker no longer kills the worker 10 s into a stop. `MaterialWorker.run_once` takes the run's stop event and does not call `Claim.acquire` once it is set; it returns False and the material stays unclaimed (`attempts` 0, `locked_by` NULL).
+- `6360aa5` fix(backend): log material_submitted. `Materials.submit` logs the event with only `material_id` after a successful persist. Every accepted upload logs it, a resubmit of the same bytes (`created=False`) too, so the resubmit that re-arms a failed material is visible. A rejected upload logs nothing.
+- `adb39d4` fix(backend): scope the Replay recap retrieval to transcripts. Replay start uses only the temporal window, so it now requests `scope="transcript"` and no longer loads document text.
+- `caaf5d9` fix(frontend): label citations as lecture sources. The GapCards quote heading is "Quote from lecture sources" / "Цитата из источников лекции" / "Дәріс дереккөздерінен дәйексөз", and the English Replay citations summary is "Source quotes ({count})". The Russian and Kazakh Replay summaries already said lecture quotes and are unchanged.
+- `af1b2cf` docs: document the local worker and record the final review fixes. README local-development step for the worker; process shorthand above replaced with its reasoning; `MATERIALS_PIPELINE.md` §15 gains R15 (quote escaping) and R16 (strict parse of turn citations) as open items for S4.
+
+This closes two items recorded above: the missing `stop_grace_period` (E.6, "Not verified here") and the "Known gap" `material_submitted`. A stop with an attempt in flight is still not exercised.
+
+**A. Full gate** at `af1b2cf`. Backend, from `backend/`:
+
+```
+$ ruff check app tests evals
+All checks passed!
+exit=0
+$ mypy app
+Success: no issues found in 101 source files
+exit=0
+$ pytest -q --durations=5
+........................................................................ [ 18%]
+…
+...................                                                      [100%]
+=============================== warnings summary ===============================
+…
+============================= slowest 5 durations ==============================
+17.43s call     tests/integration/test_materials_indexer.py::test_replace_indexes_a_large_material_within_the_statement_timeout
+7.10s call     tests/integration/test_clustering.py::test_three_participants_form_and_persist_a_cluster
+2.94s call     tests/integration/test_materials_processor.py::test_progress_keeps_a_slow_step_alive[progress]
+2.94s call     tests/integration/test_materials_processor.py::test_progress_keeps_a_slow_step_alive[put_checkpoint]
+2.16s call     tests/integration/test_materials_api.py::test_embedded_mode_processes_without_manual_driving
+379 passed, 1 warning in 55.26s
+exit=0
+```
+
+Frontend, from `frontend/`:
+
+```
+$ pnpm lint
+$ eslint .
+exit=0
+$ pnpm typecheck
+$ tsc --noEmit
+exit=0
+$ pnpm test
+$ vitest run
+…
+ Test Files  32 passed (32)
+      Tests  276 passed (276)
+   Start at  22:03:12
+   Duration  7.82s (environment 42%, tests 32%, setup 14%, import 9%, transform 3%, worker 1%)
+…
+exit=0
+$ pnpm build
+$ next build
+▲ Next.js 16.4.6 (Turbopack)
+…
+✓ Compiled successfully in 295ms
+  Running TypeScript ...
+  Finished TypeScript in 1310ms ...
+…
+✓ Generating static pages using 7 workers (12/12) in 191ms
+  Finalizing page optimization ...
+…
+exit=0
+```
+
+Backend tests went from 374 to 379 (indexer, worker stop, Compose stop grace, `material_submitted`, Replay scope). Vitest went from 274 to 276 (Replay citations summary, dictionary labels; the GapCards reveal test gained an assertion).
+
+**B. Contract drift**, in a temporary detached worktree of HEAD:
+
+```
+$ git worktree add --detach <scratch>/drift-head HEAD
+Preparing worktree (detached HEAD af1b2cf)
+HEAD is now at af1b2cf docs: document the local worker and record the final review fixes
+exit=0
+$ git rev-parse HEAD
+af1b2cf183cdf93fa4a527ae38e5636a79272497
+$ ~/.venvs/darisai-312/bin/python -I scripts/export_schemas.py
+Exported OpenAPI, WebSocket schema and fixtures.
+exit=0
+$ <main worktree>/frontend/node_modules/.bin/openapi-typescript docs/contracts/openapi.json -o frontend/src/lib/api/types.gen.ts
+✨ openapi-typescript 7.13.0
+🚀 docs/contracts/openapi.json → frontend/src/lib/api/types.gen.ts [93.9ms]
+exit=0
+$ git status --porcelain
+exit=0
+$ git diff --exit-code
+exit=0
+$ git worktree remove <scratch>/drift-head
+exit=0
+```
+
+**C. Docker**, from the repository root. Only `api` and `worker` were built and recreated; `db`, `redis`, `migrate` and `web` were not touched. Both were left running.
+
+```
+$ docker compose build api worker
+…
+ Image daris-ai-worker Built 
+ Image daris-ai-api Built 
+exit=0
+$ docker compose up -d --no-deps api worker
+ Container daris-ai-worker-1 Recreate 
+ Container daris-ai-api-1 Recreate 
+ Container daris-ai-worker-1 Recreated 
+ Container daris-ai-api-1 Recreated 
+ Container daris-ai-worker-1 Starting 
+ Container daris-ai-api-1 Starting 
+ Container daris-ai-worker-1 Started 
+ Container daris-ai-api-1 Started 
+exit=0
+$ docker inspect -f '{{.Config.StopTimeout}}' daris-ai-worker-1
+75
+exit=0
+$ docker compose ps
+NAME                IMAGE                    COMMAND                  SERVICE   CREATED         STATUS                    PORTS
+daris-ai-api-1      daris-ai-api             "uvicorn app.main:ap…"   api       8 seconds ago   Up 6 seconds (healthy)    0.0.0.0:8000->8000/tcp, [::]:8000->8000/tcp
+daris-ai-db-1       pgvector/pgvector:pg16   "docker-entrypoint.s…"   db        2 weeks ago     Up 26 minutes (healthy)   0.0.0.0:5433->5432/tcp, [::]:5433->5432/tcp
+daris-ai-redis-1    redis:7-alpine           "docker-entrypoint.s…"   redis     4 days ago      Up 26 minutes (healthy)   0.0.0.0:6380->6379/tcp, [::]:6380->6379/tcp
+daris-ai-web-1      daris-ai-web             "docker-entrypoint.s…"   web       31 hours ago    Up 26 minutes             0.0.0.0:3000->3000/tcp, [::]:3000->3000/tcp
+daris-ai-worker-1   daris-ai-worker          "python -m app.worker"   worker    8 seconds ago   Up 7 seconds              8000/tcp
+exit=0
+$ docker compose logs --tail 20 worker
+worker-1  | {"ts":"2026-12-13T17:03:47.175127+00:00","level":"INFO","logger":"daris.materials","message":"material worker started","request_id":"-","event":"worker_started"}
+worker-1  | {"ts":"2026-12-13T17:03:47.189410+00:00","level":"INFO","logger":"daris.materials","message":"materials purged","request_id":"-","event":"materials_purged"}
+exit=0
+```
+
+`StopTimeout` 75 is the `stop_grace_period` in seconds. A `docker compose stop` with an attempt in flight was not run.
