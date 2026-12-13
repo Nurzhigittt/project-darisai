@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 from collections.abc import AsyncIterator, Awaitable, Callable
+from typing import Any
 
 import pytest
+from app.axiom.models import RetrievalContext
 from app.config import Settings
 from app.context import AppContext
 from app.db import Database
@@ -93,6 +95,30 @@ async def test_pdf_only_lecture_is_not_replayable(
         )
     assert raised.value.status_code == 409
     assert raised.value.code == "TRANSCRIPT_REQUIRED"
+
+
+async def test_replay_start_retrieves_transcript_fragments_only(
+    app_context: AppContext,
+    db: Database,
+    make_lecture: MakeLecture,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # The recap uses only the temporal window, so start never loads document text.
+    lecture = await _mixed_lecture(db, make_lecture)
+    retrieve = app_context.retrieval.retrieve
+    scopes: list[object] = []
+
+    async def spy(**kwargs: Any) -> RetrievalContext:
+        scopes.append(kwargs.get("scope", "all"))
+        return await retrieve(**kwargs)
+
+    monkeypatch.setattr(app_context.retrieval, "retrieve", spy)
+    token = app_context.codec.issue(scope="replay", lecture_id=lecture.id, ttl_seconds=600)
+    started = await app_context.replay.start(
+        lecture_id=lecture.id, replay_token=token.raw_token, offsets=[500]
+    )
+    assert started.moments
+    assert scopes == ["transcript"]
 
 
 async def test_temporal_retriever_survives_document_fragments(

@@ -118,6 +118,7 @@ class ReplayService:
                 focus_offset_ms=offset,
                 query="",
                 top_k=self._settings.axiom_retrieval_top_k,
+                scope="transcript",  # the recap uses only the temporal window
             )
             if not context.temporal_segments:
                 continue
