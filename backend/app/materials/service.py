@@ -122,7 +122,7 @@ class Materials:
                 await aclose()
         try:
             kind, mime_type = self._classify(stored, offset_ms)
-            return await self._persist(
+            submission = await self._persist(
                 stored,
                 lecture_id=lecture_id,
                 kind=kind,
@@ -134,6 +134,12 @@ class Materials:
         except BaseException:
             self._store.delete(stored.key)
             raise
+        # Every accepted upload, a resubmit of the same bytes too (created=False).
+        logger.info(
+            "material submitted",
+            extra={"event": "material_submitted", "material_id": str(submission.material.id)},
+        )
+        return submission
 
     def _classify(self, stored: StoredFile, offset_ms: int) -> tuple[Kind, str]:
         if stored.size_bytes == 0:

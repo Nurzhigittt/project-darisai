@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import asyncio
+import json
+import logging
 from collections.abc import Awaitable, Callable
 from pathlib import Path
 
@@ -10,6 +12,7 @@ from app.db import Database
 from app.errors import AppError
 from app.materials.service import Materials
 from app.materials.types import Extractor
+from app.observability import JsonFormatter
 
 from tests.conftest import LectureRef, make_settings
 from tests.support.materials import (
@@ -65,6 +68,41 @@ async def test_same_bytes_return_the_existing_material(
     assert second.material.id == first.material.id
     assert len(files(stack.store_dir)) == 1
     assert await db.fetchval("SELECT count(*) FROM materials") == 1
+
+
+async def test_every_accepted_submission_logs_material_submitted(
+    db: Database,
+    settings: Settings,
+    tmp_path: Path,
+    make_lecture: MakeLecture,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    # A resubmit of the same bytes (created=False) logs too: one event per accepted upload,
+    # so the log also shows the resubmit that re-arms a failed material. A rejection logs none.
+    caplog.set_level(logging.INFO, logger="daris.materials")
+    stack = new_stack(db, settings, tmp_path)
+    lecture = await make_lecture()
+    sentinel = "SENTINEL lecture notes.pdf"
+    args = {"lecture_id": lecture.id, "professor_id": lecture.professor_id, "filename": sentinel}
+    first = await stack.materials.submit(chunks=chunks(pdf), **args)  # type: ignore[arg-type]
+    second = await stack.materials.submit(chunks=chunks(pdf), **args)  # type: ignore[arg-type]
+    with pytest.raises(AppError):
+        await stack.materials.submit(chunks=chunks(b""), **args)  # type: ignore[arg-type]
+    assert (first.created, second.created) == (True, False)
+
+    formatter = JsonFormatter()
+    logged = [json.loads(formatter.format(record)) for record in caplog.records]
+    submitted = [entry for entry in logged if entry.get("event") == "material_submitted"]
+    expected = {
+        "level": "INFO",
+        "logger": "daris.materials",
+        "message": "material submitted",
+        "request_id": "-",
+        "event": "material_submitted",
+        "material_id": str(first.material.id),
+    }
+    assert [{k: v for k, v in entry.items() if k != "ts"} for entry in submitted] == [expected] * 2
+    assert sentinel not in "\n".join(formatter.format(record) for record in caplog.records)
 
 
 async def test_concurrent_identical_uploads_create_one_material(
