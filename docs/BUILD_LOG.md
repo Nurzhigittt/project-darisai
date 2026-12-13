@@ -1104,3 +1104,37 @@ exit=0
 ```
 
 `StopTimeout` 75 is the `stop_grace_period` in seconds. A `docker compose stop` with an attempt in flight was not run.
+
+## History rewrite of `feat/materials-pipeline` (13 December 2026)
+
+Two changes were made at the owner's request, before the branch was merged anywhere.
+
+1. The first 11 commits of this branch (9–10 December: the Stage 1 UI/UX cleanup, the Stage 1.5 frontend refactoring, and the Stage 2 design and plan) named a tool account as author and committer, and each ended with two non-standard trailer lines. They now name the repository owner as author and committer, and the trailers are gone. Four lines of the part-1 plan named another machine's paths and those trailers. They were replaced in the commit that added the plan. `feat/stage-1-ui-ux` and `refactor/frontend-hooks` were moved to their rewritten tips.
+2. Seven part-1 tasks (6, 7, 8, 14, 15, 21 and 22) had follow-up commits from their task reviews. Each follow-up was folded into its task's commit, so each task is one commit. Each folded commit has the tree of the last commit it replaces, and its message names what the follow-up changed. The intermediate Task 14 state, whose rate-limit test failed until the next commit, no longer exists as a commit. The seven commits of the final-review fix wave stay separate.
+
+Dates, subjects and the code are unchanged. Only the four plan lines differ:
+
+```text
+$ git diff --stat 943849c 45038b8
+ docs/plans/2026-12-10-materials-pipeline-part-1-pdf.md | 8 ++++----
+ 1 file changed, 4 insertions(+), 4 deletions(-)
+$ git rev-list --count e87c5f7..943849c
+48
+$ git rev-list --count e87c5f7..45038b8
+40
+```
+
+The entries above keep the hashes their commands printed. Their equivalents now:
+
+| Cited above | Now |
+|---|---|
+| `ebb92eb` | `8d7b1bb` |
+| `6f807c8` | `b6e5b06` |
+| `fd3253d` | `fe5cc58` (folded into the Task 21 commit) |
+| `bd3563f` | `162b87e` |
+| `9111a77` | `201ea6f` |
+| `6360aa5` | `3e8707d` |
+| `adb39d4` | `ec791ae` |
+| `caaf5d9` | `32872f7` |
+| `af1b2cf` | `fb622e9` |
+| `943849c` | `45038b8` |
