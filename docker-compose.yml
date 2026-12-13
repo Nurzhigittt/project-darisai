@@ -102,6 +102,9 @@ services:
       redis:
         condition: service_healthy
     restart: unless-stopped
+    # Longer than MATERIALS_SHUTDOWN_GRACE_SECONDS (60 s), so a stop lets the running
+    # attempt finish or hand its claim back before Docker sends SIGKILL.
+    stop_grace_period: 75s
 
   web:
     build:

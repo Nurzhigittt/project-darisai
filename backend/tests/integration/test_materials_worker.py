@@ -106,6 +106,19 @@ async def test_run_once_returns_false_when_nothing_is_queued(
     assert await stack.worker.run_once() is False
 
 
+async def test_run_once_claims_nothing_once_stop_is_set(
+    db: Database, settings: Settings, tmp_path: Path, make_lecture: MakeLecture
+) -> None:
+    # A shutdown must stop claiming: a stop that lands during the beat skips the claim.
+    stack = new_stack(db, settings, tmp_path)
+    stop = asyncio.Event()
+    stop.set()
+    material_id, _ = await submitted(stack, make_lecture)
+    assert await stack.worker.run_once(stop) is False
+    row = await row_of(db, material_id)
+    assert (row["status"], row["attempts"], row["locked_by"]) == ("uploaded", 0, None)
+
+
 async def test_run_once_processes_one_material_to_completion(
     db: Database,
     settings: Settings,

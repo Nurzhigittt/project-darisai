@@ -34,6 +34,16 @@ def test_worker_service_runs_the_worker_module_after_migrations() -> None:
     assert worker["env_file"] == [".env"]
 
 
+def test_worker_service_outlasts_the_shutdown_grace_before_a_kill() -> None:
+    # Docker sends SIGKILL after stop_grace_period (10 s unless set); the worker needs the
+    # whole materials shutdown grace to finish an attempt or hand its claim back.
+    worker = _compose()["services"]["worker"]
+    grace = Settings.model_fields["materials_shutdown_grace_seconds"].default
+
+    assert worker["stop_grace_period"] == "75s"
+    assert grace + 10 <= 75
+
+
 def test_worker_service_disables_the_http_healthcheck() -> None:
     assert _compose()["services"]["worker"]["healthcheck"] == {"disable": True}
 

@@ -132,7 +132,7 @@ class MaterialWorker:
         Returns whether a material was claimed. A failed iteration counts as idle, so the loop
         pauses before trying again.
         """
-        attempt = asyncio.create_task(self.run_once())
+        attempt = asyncio.create_task(self.run_once(stop))
         try:
             await _wait_for_either(attempt, stop)
             if not attempt.done():
@@ -153,13 +153,16 @@ class MaterialWorker:
             return False
         return attempt.result()
 
-    async def run_once(self) -> bool:
+    async def run_once(self, stop: asyncio.Event | None = None) -> bool:
         """Claim and process at most one material; False when the queue was empty.
 
-        A lost lease ends the attempt quietly (True). Cancelling `run_once` stops the attempt
-        and releases the claim with its checkpoint intact, so another worker resumes it.
+        Once `stop` is set it claims nothing and returns False. A lost lease ends the attempt
+        quietly (True). Cancelling `run_once` stops the attempt and releases the claim with its
+        checkpoint intact, so another worker resumes it.
         """
         await self._beat()
+        if stop is not None and stop.is_set():
+            return False
         claim = await Claim.acquire(
             self._db,
             worker_id=self._worker_id,
