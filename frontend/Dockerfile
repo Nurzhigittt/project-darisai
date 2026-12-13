@@ -7,6 +7,7 @@ RUN pnpm install --frozen-lockfile
 FROM node:24-alpine AS builder
 RUN corepack enable
 WORKDIR /app
+COPY --from=dependencies /root/.cache/node/corepack /root/.cache/node/corepack
 COPY --from=dependencies /app/node_modules ./node_modules
 COPY . .
 ARG NEXT_PUBLIC_API_URL=http://localhost:8000
