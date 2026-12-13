@@ -486,7 +486,7 @@ exit=0
 
 ### C. Mutation checks
 
-Procedure for each check: make one edit, run the named test file(s) with `pytest -q <files> -rf --tb=line`, restore the edit, confirm with `git diff --exit-code <file>`, then rerun green with `pytest -q <files>`. Every run also passed `-p no:cacheprovider`, which the `$` lines below omit. All paths are under `backend/`. The tests that actually failed are recorded. Where they differ from the plan's prediction, this entry says so (ruling R3).
+Procedure for each check: make one edit, run the named test file(s) with `pytest -q <files> -rf --tb=line`, restore the edit, confirm with `git diff --exit-code <file>`, then rerun green with `pytest -q <files>`. Every run also passed `-p no:cacheprovider`, which the `$` lines below omit. All paths are under `backend/`. The tests that actually failed are recorded. Where they differ from the plan's prediction, this entry says so instead of reshaping a check until the predicted test fails, because a mutation check is evidence only as it actually ran.
 
 **Check 1: `Claim._fenced` without the `locked_by` condition** (`app/materials/claim.py`).
 
@@ -566,7 +566,7 @@ FAILED tests/integration/test_materials_worker.py::test_lease_lost_mid_attempt_s
 exit=1
 ```
 
-With the fence condition gone, `test_every_fenced_write_raises_lease_lost_after_takeover` fails for all nine fenced writes, as the plan predicted: the stale holder's write is no longer refused. `test_lease_lost_mid_attempt_stops_the_slow_attempt[heartbeat]` also fails, with a `TimeoutError`. **`test_deleting_a_material_during_processing_leaves_nothing` passes under 1b.** A deleted row fails the `WHERE id = $1` match whatever the `locked_by` condition says, so that test cannot detect this mutation. This differs from the plan's prediction and matches the pre-flight note behind ruling R3.
+With the fence condition gone, `test_every_fenced_write_raises_lease_lost_after_takeover` fails for all nine fenced writes, as the plan predicted: the stale holder's write is no longer refused. `test_lease_lost_mid_attempt_stops_the_slow_attempt[heartbeat]` also fails, with a `TimeoutError`. **`test_deleting_a_material_during_processing_leaves_nothing` passes under 1b.** A deleted row fails the `WHERE id = $1` match whatever the `locked_by` condition says, so that test cannot detect this mutation. This differs from the plan's prediction. The gap was already suspected when the plan was checked before this run, which is why the procedure records the tests that actually fail.
 
 Restored:
 
@@ -921,7 +921,7 @@ exit=1
 
 ### Scale test (Task 17)
 
-- Task 17 run (from that task's report): `SCALE_WALL_TIME` 0.032 s for retrieval over 1,500 transcript and 600 document fragments at the default cap, against a guard of < 2.0 s. An earlier run gave 0.045 s.
+- Task 17 run (recorded when that task was implemented; that output is not in the repository): `SCALE_WALL_TIME` 0.032 s for retrieval over 1,500 transcript and 600 document fragments at the default cap, against a guard of < 2.0 s. An earlier run gave 0.045 s.
 - This session:
 
 ```
@@ -936,11 +936,11 @@ exit=0
 
 ### Process note: Task 13's RED run was retroactive
 
-The Task 13 implementer (materials HTTP endpoints, embedded worker, CORS `DELETE`) wrote the code before running the tests, so that task had no RED run of its own. The controller ran the RED afterwards. In a temporary worktree, the committed Task 13 tests (commit `6f807c8`) ran against the pre-task code `ebb92eb` with `python -m pytest -q tests/integration/test_materials_api.py tests/unit/test_cors.py -rf --tb=line`. The result line was `8 failed, 5 passed, 1 warning in 0.91s`.
+Task 13 of the part-1 plan (materials HTTP endpoints, embedded worker, CORS `DELETE`) was implemented before its tests were run, so that task had no failing (RED) run of its own. Rather than redo the task, its tests were run afterwards against the code from before it, which still shows that they detect the missing behaviour. In a temporary worktree, the committed Task 13 tests (commit `6f807c8`) ran against the pre-task code `ebb92eb` with `python -m pytest -q tests/integration/test_materials_api.py tests/unit/test_cors.py -rf --tb=line`. The result line was `8 failed, 5 passed, 1 warning in 0.91s`.
 
 - The 8 failures had the expected causes. The materials routes did not exist (`404 NOT_FOUND`, `KeyError: 'id'`), `AppContext` had no `materials_worker`, and the CORS `DELETE` preflight answered 400.
 - The 5 passes were the pre-existing CORS tests plus the `PATCH` and foreign-origin tests, which hold before and after the change.
-- The output was kept in the process workspace, which is not committed. The Task 13 review confirmed these as the brief's predicted failures.
+- The full output was kept in a local working folder that is not part of the repository. The code review of Task 13 confirmed that these were the failures the task's instructions predicted.
 
 ### Verified here
 
@@ -949,7 +949,7 @@ The Task 13 implementer (materials HTTP endpoints, embedded worker, CORS `DELETE
 - Contracts: regenerating at HEAD `fd3253d` changes nothing.
 - Mutation checks:
   - Checks 2, 3 and 4 fail the predicted tests.
-  - Check 1 fails the takeover test in its semantic form (1b), but not the delete-during-processing test (ruling R3).
+  - Check 1 fails the takeover test in its semantic form (1b), but not the delete-during-processing test: a deleted row fails the `WHERE id = $1` match with or without the fence condition, so that test cannot see this mutation.
 - Real e5 retrieval:
   - PDF paraphrase Recall@4 is 1.0 for dense (MRR 0.9) and hybrid (MRR 0.7083), against 0.0 for lexical.
   - The transcript benchmark reproduced exactly.
@@ -960,7 +960,7 @@ The Task 13 implementer (materials HTTP endpoints, embedded worker, CORS `DELETE
 
 ### Not verified here
 
-- **PDFs beyond the LibreOffice fixtures (R1).** No real RU/KK lecture PDFs or other producers were tested; only the four LibreOffice-generated fixtures were used.
+- **PDFs beyond the LibreOffice fixtures (risk R1 in `docs/MATERIALS_PIPELINE.md` §15).** No real RU/KK lecture PDFs or other producers were tested; only the four LibreOffice-generated fixtures were used.
 - **Playwright end-to-end:** not run.
 - **Prometheus scraping of the external worker process (F8):** not scraped in Stage 2, by design; not run.
 - **Compose stop with an attempt in flight:** not run (see E.6); the 10 s default stop timeout is shorter than the 60 s grace.

@@ -199,6 +199,8 @@ python -m app.seed
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
+With the default `MATERIALS_WORKER_MODE=external`, uploaded materials wait in the queue until a worker runs: start `python -m app.worker` from `backend/` in a second terminal, or set `MATERIALS_WORKER_MODE=embedded` in `.env` to run the worker inside the API process.
+
 ```bash
 cd frontend
 pnpm install --frozen-lockfile
