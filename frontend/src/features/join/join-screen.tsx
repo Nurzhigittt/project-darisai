@@ -5,14 +5,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { AppHeader } from "@/components/app-header";
 import { Badge } from "@/components/ui/badge";
 import { Banner } from "@/components/ui/banner";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/error-state";
-import { Logo } from "@/components/ui/logo";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusIndicator } from "@/components/ui/status-indicator";
-import { ThemeSwitcher } from "@/components/ui/theme-switcher";
 import { api, ApiError, type JoinPreview } from "@/lib/api/client";
 import { isBrowserOnline, useOnlineStatus } from "@/lib/hooks/use-online-status";
 import { useI18n } from "@/lib/i18n";
@@ -98,12 +97,7 @@ export function JoinScreen({ code }: { code: string }) {
 
   return (
     <div className="app-page">
-      <header className="app-header">
-        <div className="container-page flex items-center justify-between gap-3">
-          <Logo />
-          <ThemeSwitcher />
-        </div>
-      </header>
+      <AppHeader variant="minimal" />
       <main id="main" className="container-page grid min-h-[calc(100dvh-5.5rem)] place-items-center py-8 sm:py-12">
         <div className="w-full min-w-0 max-w-xl">
           <Link

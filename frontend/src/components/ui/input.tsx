@@ -45,7 +45,7 @@ export function Input({
           "flex min-h-12 items-center gap-2 rounded-xl border bg-surface px-4 transition-colors",
           error
             ? "border-ripple-warm"
-            : "border-border focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15",
+            : "border-control focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15",
         )}
       >
         {leading ? <span className="text-muted">{leading}</span> : null}

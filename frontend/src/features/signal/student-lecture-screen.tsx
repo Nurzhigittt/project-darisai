@@ -15,17 +15,16 @@ import {
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { AppHeader } from "@/components/app-header";
+import { MomentPills } from "@/components/shell/moment-pills";
 import { Banner } from "@/components/ui/banner";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClasses } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
-import { LanguageSwitcher } from "@/components/ui/language-switcher";
-import { Logo } from "@/components/ui/logo";
 import { Sheet } from "@/components/ui/sheet";
 import { SignalButton, type SignalVisualState } from "@/components/ui/signal-button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusIndicator } from "@/components/ui/status-indicator";
-import { ThemeSwitcher } from "@/components/ui/theme-switcher";
 import { useI18n } from "@/lib/i18n";
 import { isSignalTokenExpired } from "@/lib/storage/access";
 import {
@@ -291,12 +290,7 @@ export function StudentLectureScreen({ lectureId }: { lectureId: string }) {
   if (loadingSession) {
     return (
       <div className="app-page min-h-dvh">
-        <header className="app-header">
-          <div className="container-page flex items-center justify-between">
-            <Logo />
-            <ThemeSwitcher />
-          </div>
-        </header>
+        <AppHeader variant="minimal" />
         <main className="container-page py-12">
           <Skeleton className="h-8 w-40" />
           <Skeleton className="mt-6 h-16 w-3/4" />
@@ -309,12 +303,7 @@ export function StudentLectureScreen({ lectureId }: { lectureId: string }) {
   if (!session) {
     return (
       <div className="app-page min-h-dvh">
-        <header className="app-header">
-          <div className="container-page flex items-center justify-between">
-            <Logo />
-            <ThemeSwitcher />
-          </div>
-        </header>
+        <AppHeader variant="minimal" />
         <main id="main" className="container-page py-12">
           <ErrorState
             title={t("student.rejoin")}
@@ -335,15 +324,7 @@ export function StudentLectureScreen({ lectureId }: { lectureId: string }) {
 
   return (
     <div className="app-page min-h-dvh">
-      <header className="app-header">
-        <div className="container-page flex flex-wrap items-center justify-between gap-2">
-          <Logo />
-          <div className="flex items-center gap-1.5">
-            <LanguageSwitcher />
-            <ThemeSwitcher />
-          </div>
-        </div>
-      </header>
+      <AppHeader variant="minimal" />
       <main id="main" className={`container-page ${styles.main}`}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
@@ -415,21 +396,16 @@ export function StudentLectureScreen({ lectureId }: { lectureId: string }) {
                 {history.length === 0 ? (
                   <p className="mt-2 text-sm text-muted">{t("student.historyEmpty")}</p>
                 ) : (
-                  <ul className="mt-3 flex flex-wrap gap-2">
-                    {history.map((item) => (
-                      <li
-                        key={item.id}
-                        className="rounded-full bg-primary-soft px-3 py-1 text-sm font-semibold tabular-nums"
-                      >
-                        {formatOffset(item.offsetMs)}
-                      </li>
-                    ))}
-                  </ul>
+                  <MomentPills
+                    className="mt-3 justify-center tabular-nums"
+                    label={t("student.myMarks", { count: history.length })}
+                    times={history.map((item) => formatOffset(item.offsetMs))}
+                  />
                 )}
               </div>
               <nav className="mt-7 flex flex-wrap justify-center gap-3" aria-label={t("materials.title")}>
-                <Link href={`/replay/${lectureId}`} className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-primary px-5 font-semibold text-primary-foreground"><Sparkles aria-hidden className="size-4" />{t("learning.replay")}</Link>
-                <Link href={`/materials/${lectureId}`} className="inline-flex min-h-12 items-center rounded-xl border border-border px-5 font-semibold">{t("learning.cards")}</Link>
+                <Link href={`/replay/${lectureId}`} className={buttonClasses({ size: "lg" })}><Sparkles aria-hidden className="size-4" />{t("learning.replay")}</Link>
+                <Link href={`/materials/${lectureId}`} className={buttonClasses({ variant: "secondary", size: "lg" })}>{t("learning.cards")}</Link>
               </nav>
               <div className="mt-6 flex flex-wrap justify-center gap-2">
                 <Button variant="secondary" onClick={() => setHistoryOpen(true)}>
@@ -438,7 +414,7 @@ export function StudentLectureScreen({ lectureId }: { lectureId: string }) {
                 </Button>
                 <Link
                   href={session.joinCode ? `/join/${session.joinCode}` : "/#join"}
-                  className="inline-flex min-h-11 items-center rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground"
+                  className={buttonClasses({ variant: "ghost" })}
                 >
                   {t("student.rejoin")}
                 </Link>
@@ -470,6 +446,17 @@ export function StudentLectureScreen({ lectureId }: { lectureId: string }) {
                   <p className="text-sm text-muted">{t("student.cooldown")}</p>
                 ) : null}
               </div>
+              {history.length > 0 ? (
+                <div className="mt-4 flex max-w-md flex-col items-center gap-2 text-center">
+                  <p className="text-sm font-semibold">{t("student.myMarks", { count: history.length })}</p>
+                  <MomentPills
+                    className="justify-center tabular-nums"
+                    label={t("student.myMarks", { count: history.length })}
+                    times={history.map((item) => formatOffset(item.offsetMs))}
+                  />
+                  <p className="text-xs text-muted">{t("student.marksNote")}</p>
+                </div>
+              ) : null}
             </div>
           )}
         </div>

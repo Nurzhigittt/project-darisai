@@ -17,12 +17,16 @@ type Props = {
   intensity: number;
   statusLabel: string;
   size?: "md" | "lg";
+  /** The live screen prints the state as a large phrase beside the orb instead. */
+  showLabel?: boolean;
 };
 
+// Few signals is green; more signals is a light rose; «an explanation may help» is the
+// deep rose of the moments on the results chart. Berry stays for actions only.
 const colorByState: Record<RippleState, string> = {
   connected: "var(--ripple-low)",
-  rising: "var(--ripple-attention)",
-  cluster: "var(--ripple-warm)",
+  rising: "var(--state-rising)",
+  cluster: "var(--state-cluster)",
   recovering: "var(--ripple-low)",
 };
 
@@ -32,6 +36,7 @@ export function RippleOrb({
   intensity,
   statusLabel,
   size = "lg",
+  showLabel = true,
 }: Props) {
   const { t } = useI18n();
   const gradientId = useId().replace(/:/g, "");
@@ -114,7 +119,7 @@ export function RippleOrb({
           />
         </svg>
       </div>
-      <div className="text-center">
+      <div className={cn("text-center", !showLabel && "sr-only")}>
         <p className="max-w-md text-balance text-[clamp(1.35rem,4vw,2rem)] font-bold leading-tight tracking-[-0.035em]">
           {label}
         </p>

@@ -1,21 +1,18 @@
 "use client";
 
-import { Check, ChevronDown, Menu, Plus, X } from "lucide-react";
+import { Check, Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
 
+import { AppHeader } from "@/components/app-header";
 import { Logo } from "@/components/ui/logo";
-import { ThemeSwitcher } from "@/components/ui/theme-switcher";
 import { useI18n } from "@/lib/i18n";
-import { locales, type Locale } from "@/lib/i18n/dictionaries";
 import { isJoinCodeComplete, normalizeJoinCode } from "@/lib/utils";
 
 import { landingCopy } from "./landing-copy";
 import styles from "./landing.module.css";
 
-const languageNames: Record<Locale, string> = { en: "EN", ru: "RU", kk: "ҚАЗ" };
-const navigationLabels: Record<Locale, string> = { en: "Main navigation", ru: "Основная навигация", kk: "Негізгі навигация" };
 const githubUrl = process.env.NEXT_PUBLIC_GITHUB_URL ?? "https://github.com/Nurzhigittt/project-darisai";
 
 function SignalChart({ active = false }: { active?: boolean }) {
@@ -47,14 +44,12 @@ function ConversationSketch() {
 }
 
 export function LandingScreen() {
-  const { locale, setLocale, t } = useI18n();
+  const { locale, t } = useI18n();
   const copy = landingCopy[locale];
   const router = useRouter();
-  const [menuOpen, setMenuOpen] = useState(false);
   const [code, setCode] = useState("");
   const [hasCodeError, setHasCodeError] = useState(false);
   const [demoActive, setDemoActive] = useState(false);
-  const menuButton = useRef<HTMLButtonElement>(null);
   const codeInput = useRef<HTMLInputElement>(null);
 
   function handleJoin(event: FormEvent<HTMLFormElement>) {
@@ -70,67 +65,15 @@ export function LandingScreen() {
   }
 
   function focusJoin() {
-    setMenuOpen(false);
     requestAnimationFrame(() => {
       codeInput.current?.focus({ preventScroll: true });
     });
   }
 
-  const nav = [
-    { href: "#how", label: copy.nav.how },
-    { href: "#teachers", label: copy.nav.teachers },
-    { href: "#questions", label: copy.nav.questions },
-  ];
 
   return (
     <div className={styles.page}>
-      <header
-        className={styles.header}
-        onKeyDown={(event) => {
-          if (event.key === "Escape" && menuOpen) {
-            event.preventDefault();
-            setMenuOpen(false);
-            menuButton.current?.focus();
-          }
-        }}
-      >
-        <div className={`${styles.container} ${styles.headerInner}`}>
-          <Logo className={styles.logo} />
-          <nav className={styles.desktopNav} aria-label={navigationLabels[locale]}>
-            {nav.map((item) => <a key={item.href} href={item.href}>{item.label}</a>)}
-            <Link href="/materials">{t("materials.title")}</Link>
-          </nav>
-          <div className={styles.headerActions}>
-            <label className={styles.language}>
-              <span className="sr-only">{t("language.label")}</span>
-              <select value={locale} onChange={(event) => setLocale(event.target.value as Locale)}>
-                {locales.map((item) => <option key={item} value={item}>{languageNames[item]}</option>)}
-              </select>
-              <ChevronDown size={14} aria-hidden="true" />
-            </label>
-            <span className={styles.themeSwitch}><ThemeSwitcher /></span>
-            <Link href="/login" className={styles.headerLogin}>{copy.nav.login}</Link>
-            <button
-              ref={menuButton} type="button" className={styles.menuButton}
-              aria-label={menuOpen ? copy.nav.close : copy.nav.menu}
-              aria-expanded={menuOpen} aria-controls="landing-navigation"
-              onClick={() => setMenuOpen(!menuOpen)}
-            >
-              {menuOpen ? <X size={22} aria-hidden="true" /> : <Menu size={22} aria-hidden="true" />}
-            </button>
-          </div>
-        </div>
-        {menuOpen && (
-          <nav
-            id="landing-navigation" className={styles.mobileNav} aria-label={navigationLabels[locale]}
-          >
-            {nav.map((item) => <a key={item.href} href={item.href} onClick={() => setMenuOpen(false)}>{item.label}</a>)}
-            <Link href="/materials" onClick={() => setMenuOpen(false)}>{t("materials.title")}</Link>
-            <a href="#join" onClick={focusJoin}>{copy.nav.students}</a>
-            <Link href="/login">{copy.nav.login}</Link>
-          </nav>
-        )}
-      </header>
+      <AppHeader variant="public" current="home" />
 
       <main id="main">
         <div className={styles.atmosphere}>

@@ -2,7 +2,7 @@ import type { Dictionary, Locale } from "./dictionaries";
 
 export const handoffDictionaries: Record<Locale, Dictionary> = {
   en: {
-    "handoff.title": "Handoff",
+    "handoff.title": "Seminar task",
     "handoff.intro": "Published material for your next seminar. No account needed.",
     "handoff.published": "Published by the professor",
     "handoff.expires": "Link available until {time}",
@@ -22,7 +22,7 @@ export const handoffDictionaries: Record<Locale, Dictionary> = {
     "handoff.error.server.body": "The service is temporarily unavailable. Please try again shortly.",
   },
   ru: {
-    "handoff.title": "Handoff",
+    "handoff.title": "Задание к семинару",
     "handoff.intro": "Опубликованный материал для следующего семинара. Аккаунт не нужен.",
     "handoff.published": "Опубликовано преподавателем",
     "handoff.expires": "Ссылка доступна до {time}",
@@ -42,7 +42,7 @@ export const handoffDictionaries: Record<Locale, Dictionary> = {
     "handoff.error.server.body": "Сервис временно недоступен. Повторите попытку чуть позже.",
   },
   kk: {
-    "handoff.title": "Handoff",
+    "handoff.title": "Семинар тапсырмасы",
     "handoff.intro": "Келесі семинарға арналған жарияланған материал. Аккаунт қажет емес.",
     "handoff.published": "Оқытушы жариялаған",
     "handoff.expires": "Сілтеме {time} дейін қолжетімді",

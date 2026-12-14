@@ -3,14 +3,12 @@
 import { BookOpen, Check, RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import { AppHeader } from "@/components/app-header";
 import { Banner } from "@/components/ui/banner";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ErrorState } from "@/components/ui/error-state";
-import { LanguageSwitcher } from "@/components/ui/language-switcher";
-import { Logo } from "@/components/ui/logo";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ThemeSwitcher } from "@/components/ui/theme-switcher";
 import { InsightContentView } from "@/features/brief/insight-content";
 import { api, ApiError, type HandoffPublic } from "@/lib/api/client";
 import { isBrowserOnline, useOnlineStatus } from "@/lib/hooks/use-online-status";
@@ -91,15 +89,7 @@ export function HandoffScreen() {
 
   return (
     <div className="app-page">
-      <header className="app-header safe-top">
-        <div className="container-page flex flex-wrap items-center justify-between gap-3">
-          <Logo />
-          <div className="flex items-center gap-2">
-            <LanguageSwitcher />
-            <ThemeSwitcher />
-          </div>
-        </div>
-      </header>
+      <AppHeader variant="minimal" className="safe-top" />
 
       <main id="main" className="container-page max-w-5xl py-8 sm:py-12">
         <div className="app-hero">

@@ -34,7 +34,7 @@ export function LearningLibrary() {
     } catch { setMessage("library.clearFailed"); } finally { setBusy(false); }
   }
   return <div className="app-page">
-    <SiteHeader />
+    <SiteHeader current="materials" />
     <main id="main" className="container-page py-8 sm:py-12">
       <div className="app-hero">
         <div className="mb-6 flex size-14 items-center justify-center rounded-2xl border border-primary/15 bg-surface/70 text-primary">

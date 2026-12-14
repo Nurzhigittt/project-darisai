@@ -10,7 +10,7 @@ const variants: Record<Variant, string> = {
   primary:
     "app-primary-button bg-primary text-primary-foreground active:translate-y-px",
   secondary:
-    "border border-border bg-surface text-foreground hover:border-primary/50 hover:bg-primary-soft/60 active:translate-y-px",
+    "border border-control bg-surface text-foreground hover:border-primary/60 hover:bg-primary-soft/60 active:translate-y-px",
   ghost: "text-foreground hover:bg-primary-soft/60",
   danger:
     "bg-ripple-warm text-white hover:brightness-95 active:translate-y-px",
@@ -18,11 +18,26 @@ const variants: Record<Variant, string> = {
 };
 
 const sizes: Record<Size, string> = {
-  sm: "min-h-10 px-3.5 py-2 text-sm rounded-xl gap-2",
-  md: "min-h-11 px-5 py-2.5 text-[15px] rounded-xl gap-2",
-  lg: "min-h-12 px-6 py-3 text-base rounded-2xl gap-2.5",
+  // 44 px on desktop and 52 px for the main action on a phone, radii 12 and 14 px.
+  sm: "min-h-11 px-3.5 py-2 text-sm rounded-xl gap-2",
+  md: "min-h-11 px-[18px] py-2 text-base rounded-xl gap-2",
+  lg: "min-h-[52px] px-6 py-3 text-base rounded-[14px] gap-2.5",
   xl: "min-h-14 px-7 py-4 text-lg rounded-2xl gap-3",
 };
+
+/** The same look for a link that acts as a button (navigation, not a form action). */
+export function buttonClasses({
+  variant = "primary",
+  size = "md",
+  className,
+}: { variant?: Variant; size?: Size; className?: string } = {}): string {
+  return cn(
+    "inline-flex select-none items-center justify-center font-semibold transition-colors duration-150",
+    variants[variant],
+    sizes[size],
+    className,
+  );
+}
 
 export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: Variant;

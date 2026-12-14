@@ -71,22 +71,22 @@ export function SignalButton({
   const circumference = 2 * Math.PI * 47;
   const icon =
     state === "sending" || state === "connecting" ? (
-      <LoaderCircle aria-hidden className="size-9 animate-spin" />
+      <LoaderCircle aria-hidden className="size-12 animate-spin" />
     ) : state === "accepted" ? (
-      <Check aria-hidden className="size-10" />
+      <Check aria-hidden className="size-14" />
     ) : state === "offline" ? (
-      <WifiOff aria-hidden className="size-9" />
+      <WifiOff aria-hidden className="size-12" />
     ) : state === "paused" ? (
-      <Pause aria-hidden className="size-9" />
+      <Pause aria-hidden className="size-12" />
     ) : state === "ended" || state === "error" ? (
-      <X aria-hidden className="size-9" />
+      <X aria-hidden className="size-12" />
     ) : (
       <span
         aria-hidden
-        className="relative flex size-16 items-center justify-center rounded-full border-2 border-current/25"
+        className="relative flex size-24 items-center justify-center rounded-full border-2 border-current/25"
       >
-        <span className="size-9 rounded-full border-2 border-current/40" />
-        <span className="absolute size-4 rounded-full bg-current" />
+        <span className="size-14 rounded-full border-2 border-current/40" />
+        <span className="absolute size-6 rounded-full bg-current" />
       </span>
     );
 
@@ -152,19 +152,24 @@ export function SignalButton({
             />
           </svg>
         ) : null}
+        {/* The circle carries only the symbol; the words sit under it, where they never crowd the target. */}
         <span className="flex flex-col items-center gap-3 px-8 text-center">
           {icon}
-          <span className="text-balance text-[clamp(1.2rem,4.8vw,1.65rem)] font-bold leading-tight tracking-[-0.035em]">
-            {label}
-          </span>
+          <span className="sr-only">{label}</span>
           {state === "cooldown" && cooldownRemainingMs > 0 ? (
-            <span className="text-sm font-semibold tabular-nums opacity-80">
+            <span className="text-base font-semibold tabular-nums opacity-80">
               {Math.ceil(cooldownRemainingMs / 1000)}
               {t("common.secondShort")}
             </span>
           ) : null}
         </span>
       </button>
+      <p
+        aria-hidden
+        className="mt-6 max-w-[18rem] text-balance text-center text-[clamp(1.25rem,4.8vw,1.6rem)] font-bold leading-tight tracking-[-0.03em]"
+      >
+        {label}
+      </p>
     </div>
   );
 }

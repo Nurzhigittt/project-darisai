@@ -48,7 +48,7 @@ export function PrivacyScreen() {
 
   return (
     <div className="app-page">
-      <SiteHeader />
+      <SiteHeader current="privacy" />
       <main id="main" className="container-page py-8 sm:py-12">
         <div className="app-hero">
           <div className="flex size-14 items-center justify-center rounded-2xl border border-primary/10 bg-surface/80 text-primary shadow-soft">

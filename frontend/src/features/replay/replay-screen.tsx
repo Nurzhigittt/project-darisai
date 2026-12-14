@@ -4,13 +4,11 @@ import { ArrowLeft, BookOpen, CheckCircle2, History, WifiOff } from "lucide-reac
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 
+import { AppHeader } from "@/components/app-header";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
-import { LanguageSwitcher } from "@/components/ui/language-switcher";
-import { Logo } from "@/components/ui/logo";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ThemeSwitcher } from "@/components/ui/theme-switcher";
 import { api, ApiError, type ReplayMoment, type ReplayStartOut, type ReplayTurnOut } from "@/lib/api/client";
 import { isUncertainOutcome } from "@/lib/api/errors";
 import { useOnlineStatus } from "@/lib/hooks/use-online-status";
@@ -316,7 +314,7 @@ function ReplayContent({ lectureId }: { lectureId: string }) {
   const rejoin = session?.joinCode ? `/join/${session.joinCode}` : "/#join";
 
   return <div className="app-page">
-    <header className="app-header"><div className="container-page flex items-center justify-between gap-3"><Logo /><div className="flex items-center gap-1"><LanguageSwitcher /><ThemeSwitcher /></div></div></header>
+    <AppHeader variant="minimal" />
     <main id="main" className="container-page max-w-6xl py-8 sm:py-12">
       <Link href={`/s/${lectureId}`} className="inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-semibold text-muted hover:text-foreground"><ArrowLeft aria-hidden className="size-4" />{t("replay.back")}</Link>
       <div className="app-hero mt-5">

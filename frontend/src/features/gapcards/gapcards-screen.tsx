@@ -208,7 +208,7 @@ function GapCardsContent({ lectureId }: { lectureId: string }) {
   const nextReview = dueDate && Number.isFinite(dueDate.getTime()) ? new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(dueDate) : null;
 
   return <div className="app-page">
-    <SiteHeader />
+    <SiteHeader current="materials" />
     <main id="main" className="container-page max-w-4xl py-8 sm:py-12">
       <nav aria-label={t("materials.title")} className="flex flex-wrap items-center gap-x-6">
         <Link href="/materials" className="inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-semibold text-muted hover:text-foreground"><ArrowLeft aria-hidden className="size-4" />{t("materials.back")}</Link>

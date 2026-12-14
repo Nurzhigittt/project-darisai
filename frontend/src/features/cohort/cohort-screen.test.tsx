@@ -116,7 +116,7 @@ describe("CohortScreen", () => {
     ]));
     render(ui());
 
-    expect(await screen.findByText("Mechanics")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Mechanics" })).toBeInTheDocument();
     const row = within(screen.getByRole("row", { name: new RegExp(conceptId) }));
     expect(row.getByRole("cell", { name: "8" })).toBeInTheDocument();
     expect(row.getByRole("cell", { name: "2.125" })).toBeInTheDocument();
@@ -215,7 +215,7 @@ describe("CohortScreen", () => {
     const view = render(ui());
     await waitFor(() => expect(transport).toHaveBeenCalledTimes(2));
     view.rerender(ui(otherCourseId));
-    expect(await screen.findByText("Geometry")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Geometry" })).toBeInTheDocument();
     expect(transport.mock.calls[0]?.[1]?.signal?.aborted).toBe(true);
     await act(async () => pending.resolve(json(memory())));
     expect(screen.queryByText(conceptId)).not.toBeInTheDocument();
@@ -260,7 +260,8 @@ describe("CohortScreen", () => {
     const transport = mockApi(() => memory(), (url) => url.pathname === cohortPath ? pending.promise : undefined);
     render(ui());
     await waitFor(() => expect(transport).toHaveBeenCalledTimes(2));
-    fireEvent.click(screen.getByRole("button", { name: label("cohort.logout") }));
+    fireEvent.click(screen.getByRole("button", { name: label("shell.account.menu") }));
+    fireEvent.click(screen.getByRole("menuitem", { name: label("shell.account.signOut") }));
     await act(async () => pending.resolve(json(memory())));
     expect(transport.mock.calls[0]?.[1]?.signal?.aborted).toBe(true);
     expect(getProfessorSession()).toBeNull();

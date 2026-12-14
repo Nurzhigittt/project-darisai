@@ -1,25 +1,18 @@
 "use client";
 
-import {
-  ArrowLeft,
-  BarChart3,
-  Clock3,
-  Expand,
-  Pause,
-  Play,
-  Square,
-} from "lucide-react";
+import { Clock3, Expand, Pause, Play, Square } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { AppHeader } from "@/components/app-header";
+import { Breadcrumbs } from "@/components/shell/breadcrumbs";
+import { LectureTabs } from "@/components/shell/lecture-tabs";
 import { Badge } from "@/components/ui/badge";
 import { Banner } from "@/components/ui/banner";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClasses } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { ErrorState } from "@/components/ui/error-state";
-import { LanguageSwitcher } from "@/components/ui/language-switcher";
-import { Logo } from "@/components/ui/logo";
 import { QRCodePanel } from "@/components/ui/qr-code-panel";
 import {
   RippleOrb,
@@ -28,7 +21,6 @@ import {
 } from "@/components/ui/ripple-orb";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusIndicator } from "@/components/ui/status-indicator";
-import { ThemeSwitcher } from "@/components/ui/theme-switcher";
 import { useToast } from "@/components/ui/toast";
 import {
   api,
@@ -247,12 +239,7 @@ export function ProfessorLiveScreen({ lectureId }: { lectureId: string }) {
   if (loading) {
     return (
       <div className="app-page min-h-dvh">
-        <header className="app-header">
-          <div className="container-page flex items-center justify-between">
-            <Logo />
-            <ThemeSwitcher />
-          </div>
-        </header>
+        <AppHeader variant="professor" current="lectures" />
         <main className="container-page grid gap-6 py-10 lg:grid-cols-2">
           <Skeleton className="h-[460px] w-full" />
           <Skeleton className="h-[460px] w-full" />
@@ -264,12 +251,7 @@ export function ProfessorLiveScreen({ lectureId }: { lectureId: string }) {
   if (!lecture || error) {
     return (
       <div className="app-page min-h-dvh">
-        <header className="app-header">
-          <div className="container-page flex items-center justify-between">
-            <Logo />
-            <ThemeSwitcher />
-          </div>
-        </header>
+        <AppHeader variant="professor" current="lectures" />
         <main id="main" className="container-page py-12">
           <ErrorState
             title={t("errors.generic")}
@@ -293,33 +275,20 @@ export function ProfessorLiveScreen({ lectureId }: { lectureId: string }) {
 
   return (
     <div className="app-page min-h-dvh">
-      <header className="app-header">
-        <div className="container-page flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-4">
-            <Logo />
-            <span className="hidden h-6 w-px bg-border sm:block" />
-            <span className="hidden text-sm text-muted sm:block">
-              {session?.name ?? ""}
-            </span>
-          </div>
-          <div className="flex items-center gap-1">
-            <LanguageSwitcher />
-            <ThemeSwitcher />
-            <Link
-              href="/professor"
-              className="ml-1 inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold hover:bg-primary-soft/60"
-            >
-              <ArrowLeft aria-hidden className="size-4" />
-              <span className="hidden sm:inline">{t("common.back")}</span>
-            </Link>
-          </div>
-        </div>
-      </header>
+      <AppHeader variant="professor" current="lectures" />
 
       <main id="main" className={`container-page ${styles.main}`}>
+        <Breadcrumbs
+          items={[
+            { label: t("shell.nav.lectures"), href: "/professor" },
+            ...(lecture.course_title ? [{ label: lecture.course_title, href: `/courses/${lecture.course_id}` }] : []),
+            { label: lecture.title },
+          ]}
+        />
         <div className={styles.overview}>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
+          <div className="min-w-0">
+            <h1 className={styles.title}>{lecture.title}</h1>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
               <Badge tone={live ? "positive" : paused ? "attention" : "primary"}>
                 {scheduled
                   ? t("lecture.scheduled")
@@ -340,23 +309,17 @@ export function ProfessorLiveScreen({ lectureId }: { lectureId: string }) {
                 }
               />
             </div>
-            <h1 className={styles.title}>
-              {lecture.title}
-            </h1>
-            <p className="mt-3 text-sm text-muted">{lecture.course_title ?? ""}</p>
           </div>
           <div className={styles.timer}>
             <Clock3 aria-hidden className="size-5 text-primary" />
-            <div>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted">
-                {t("prof.live.elapsed")}
-              </p>
-              <p className="font-mono text-xl font-semibold tabular-nums">
-                {formatDuration(elapsed)}
-              </p>
-            </div>
+            <p>
+              <span className="sr-only">{t("prof.live.elapsed")}: </span>
+              <span className="text-xl font-semibold tabular-nums">{formatDuration(elapsed)}</span>
+            </p>
           </div>
         </div>
+
+        <LectureTabs lectureId={lectureId} current="live" status={lecture.status} className="mt-5 border-b border-border" />
 
         {!connected ? (
           <Banner tone="offline" className="mt-5">
@@ -365,10 +328,7 @@ export function ProfessorLiveScreen({ lectureId }: { lectureId: string }) {
         ) : null}
 
         <div className={styles.workspace}>
-          <section className={`app-panel ${styles.orbStage}`}>
-            <Badge tone="neutral" className={styles.statusBadge}>
-              {t("prof.live.status")}
-            </Badge>
+          <section className={`app-panel ${styles.orbStage}`} aria-label={t("prof.live.status")}>
             <RippleOrb
               state={ripple.state}
               availability={rippleAvailability}
@@ -381,50 +341,35 @@ export function ProfessorLiveScreen({ lectureId }: { lectureId: string }) {
               {t("prof.live.signalsNote")}
             </p>
             <details className={styles.metrics}>
-              <summary className="cursor-pointer font-semibold">
+              <summary className="min-h-11 cursor-pointer content-center font-semibold">
                 {t("prof.live.details")}
               </summary>
-              <dl className="mt-3 grid grid-cols-3 gap-3 text-center">
+              <dl className="mt-2 grid grid-cols-3 gap-3 text-center">
                 <div>
-                  <dt className="text-[10px] uppercase tracking-wider text-muted">
-                    {t("prof.live.uniqueWindow")}
-                  </dt>
-                  <dd data-testid="ripple-unique" className="mt-1 font-mono text-lg font-semibold">
+                  <dt className="text-xs text-muted">{t("prof.live.uniqueWindow")}</dt>
+                  <dd data-testid="ripple-unique" className="mt-1 text-lg font-semibold tabular-nums">
                     {ripple.unique}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-[10px] uppercase tracking-wider text-muted">
-                    {t("prof.live.active")}
-                  </dt>
-                  <dd data-testid="ripple-active" className="mt-1 font-mono text-lg font-semibold">
+                  <dt className="text-xs text-muted">{t("prof.live.active")}</dt>
+                  <dd data-testid="ripple-active" className="mt-1 text-lg font-semibold tabular-nums">
                     {ripple.active}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-[10px] uppercase tracking-wider text-muted">
-                    {t("prof.live.threshold")}
-                  </dt>
-                  <dd className="mt-1 font-mono text-lg font-semibold">{ripple.threshold}</dd>
+                  <dt className="text-xs text-muted">{t("prof.live.threshold")}</dt>
+                  <dd className="mt-1 text-lg font-semibold tabular-nums">{ripple.threshold}</dd>
                 </div>
               </dl>
-              <p className="mt-3 text-xs text-muted">{t("prof.live.detailsNote")}</p>
+              <p className="mt-3 text-xs leading-5 text-muted">{t("prof.live.detailsNote")}</p>
             </details>
           </section>
 
           <section className={styles.aside}>
             <div className={styles.invitation}>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-lg font-semibold">{t("prof.live.joinTitle")}</h2>
-                <Link
-                  href={`/p/${lectureId}/present`}
-                  className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl px-2.5 text-xs font-semibold ${styles.inviteLink}`}
-                >
-                  <Expand aria-hidden className="size-4" />
-                  {t("prof.live.present")}
-                </Link>
-              </div>
-              <p className="mt-1 text-xs leading-5 text-muted">{t("prof.live.joinBody")}</p>
+              <h2>{t("prof.live.joinTitle")}</h2>
+              <p className="mt-1 text-sm leading-6">{t("prof.live.joinBody")}</p>
               <div className="mt-4">
                 <QRCodePanel
                   value={lecture.join_url}
@@ -432,9 +377,12 @@ export function ProfessorLiveScreen({ lectureId }: { lectureId: string }) {
                   title={lecture.title}
                   size={170}
                   showInstructions={false}
-                  presentationHref={`/p/${lectureId}/present`}
                 />
               </div>
+              <Link href={`/p/${lectureId}/present`} className={styles.presentButton}>
+                <Expand aria-hidden className="size-4" />
+                {t("live.showOnScreen")}
+              </Link>
             </div>
 
             <div className={`app-panel ${styles.controls}`}>
@@ -473,9 +421,9 @@ export function ProfessorLiveScreen({ lectureId }: { lectureId: string }) {
                     {t("prof.live.resume")}
                   </Button>
                 ) : null}
-                {!scheduled ? (
+                {!scheduled && lecture.status !== "ended" ? (
                   <Button
-                    variant="danger"
+                    variant="secondary"
                     onClick={() => setEndOpen(true)}
                     size="lg"
                     className="flex-1"
@@ -485,26 +433,15 @@ export function ProfessorLiveScreen({ lectureId }: { lectureId: string }) {
                     {t("prof.live.end")}
                   </Button>
                 ) : null}
+                {lecture.status === "ended" ? (
+                  <Link href={`/summary/${lectureId}`} className={buttonClasses({ size: "lg", className: "flex-1" })}>
+                    {t("lectures.openResults")}
+                  </Link>
+                ) : null}
               </div>
               <p className="mt-4 text-xs leading-5 text-muted">
                 {connected ? t("prof.live.updated") : t("prof.live.connectionLost")}
               </p>
-            </div>
-
-            <div className={`app-panel app-panel-mint ${styles.summaryLink}`}>
-              <div className="flex items-center gap-2 text-sm font-semibold">
-                <BarChart3 aria-hidden className="size-4 text-primary" />
-                {t("prof.live.details")}
-              </div>
-              <p className="mt-1.5 text-xs leading-5 text-muted">
-                {t("prof.live.detailsHint")}
-              </p>
-              <Link
-                href={`/summary/${lectureId}`}
-                className="mt-3 inline-flex min-h-10 items-center text-sm font-semibold text-primary hover:underline"
-              >
-                {t("prof.home.summary")} →
-              </Link>
             </div>
           </section>
         </div>

@@ -51,6 +51,32 @@ describe("LectureSummaryScreen", () => {
     expect(navigation.replace).not.toHaveBeenCalled();
   });
 
+  it("leads with a sentence and lists moments as time ranges with the line chart", async () => {
+    signInProfessor();
+    const moment = { cluster_id: "44444444-4444-4444-8444-444444444444", start_ms: 30_000, end_ms: 70_000, peak_intensity: 0.66, unique_tokens: 4 };
+    stubFetch(() => json({
+      ...summary, duration_ms: 180_000, clusters: [moment], clarification_moments: [moment],
+      timeline: [{ minute: 0, minute_start_ms: 0, signals: 3, unique: 3 }, { minute: 2, minute_start_ms: 120_000, signals: 4, unique: 2 }],
+    }));
+    render(ui());
+    expect(await screen.findByText(/7 signals in 3 min\. Moments that may need an explanation: 1\./)).toBeInTheDocument();
+    expect(screen.getByText("00:30–01:10")).toBeInTheDocument();
+    expect(screen.getByText("Signalled: 4. Peak: 66%.")).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: /Signals by minute/ })).toBeInTheDocument();
+    // The table fills the minute without a stored bucket with zero.
+    const rows = screen.getAllByRole("row");
+    expect(rows.map((row) => row.textContent)).toEqual(["MinuteSignalsPeople", "033", "100", "242"]);
+    expect(screen.getByRole("link", { name: label("results.goRecs") })).toHaveAttribute("href", `/brief/${lectureId}`);
+  });
+
+  it("does not read a small room as understanding", async () => {
+    signInProfessor();
+    stubFetch(() => json({ ...summary, peak_active_participants: 2 }));
+    render(ui());
+    expect(await screen.findByText(label("results.fewBody"))).toBeInTheDocument();
+    expect(screen.queryByText(label("results.noMoments"))).not.toBeInTheDocument();
+  });
+
   it("clears the session and redirects to login on a server 401", async () => {
     signInProfessor();
     stubFetch(() => apiFailure(401));

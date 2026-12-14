@@ -5,9 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 
-import { LanguageSwitcher } from "@/components/ui/language-switcher";
-import { Logo } from "@/components/ui/logo";
-import { ThemeSwitcher } from "@/components/ui/theme-switcher";
+import { AppHeader } from "@/components/app-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { api, ApiError } from "@/lib/api/client";
@@ -52,15 +50,7 @@ export function LoginScreen() {
 
   return (
     <div className="app-page">
-      <header className="app-header">
-        <div className="container-page flex flex-wrap items-center justify-between gap-3">
-          <Logo />
-          <div className="flex items-center gap-1.5">
-            <LanguageSwitcher />
-            <ThemeSwitcher />
-          </div>
-        </div>
-      </header>
+      <AppHeader variant="minimal" />
       <main id="main" className="container-page grid gap-6 py-8 sm:py-12 lg:grid-cols-[1.15fr_0.85fr] lg:items-center lg:gap-10">
         <div className="app-hero min-w-0">
           <Link

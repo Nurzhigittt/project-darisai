@@ -9,7 +9,7 @@
 
 .title {
   max-width: 800px;
-  margin-top: 18px;
+  margin-top: 10px;
   font-size: clamp(2.1rem, 4.5vw, 3.6rem);
   font-weight: 700;
   line-height: 1.08;
@@ -22,10 +22,9 @@
   display: flex;
   align-items: center;
   gap: 14px;
-  min-width: 168px;
-  padding: 16px 20px;
+  padding: 10px 18px;
   border: 1px solid var(--border);
-  border-radius: 22px;
+  border-radius: 16px;
   background: color-mix(in srgb, var(--surface) 88%, transparent);
   box-shadow: 0 10px 24px -20px color-mix(in srgb, var(--foreground) 35%, transparent);
 }
@@ -35,7 +34,7 @@
   grid-template-columns: minmax(0, 1.25fr) minmax(320px, 0.75fr);
   gap: 24px;
   align-items: stretch;
-  margin-top: 30px;
+  margin-top: 24px;
 }
 
 .orbStage {
@@ -62,7 +61,6 @@
 }
 
 .orbStage > * { position: relative; }
-.orbStage > .statusBadge { position: absolute; top: 24px; left: 24px; }
 
 .metrics {
   width: 100%;
@@ -89,6 +87,22 @@
 }
 
 .invitation h2 { font-size: 1.35rem; line-height: 1.2; font-weight: 700; letter-spacing: -0.035em; }
+/* The one main action on the berry card: white, so it reads as the primary button here. */
+.invitation .presentButton {
+  display: flex;
+  min-height: 52px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 16px;
+  border-radius: 14px;
+  border: 0;
+  color: #742444;
+  background: #fff;
+  font-weight: 600;
+  box-shadow: 0 8px 20px -12px rgb(0 0 0 / 0.45);
+}
+.invitation .presentButton:hover { background: #ffe3ee; }
 .invitation p { color: rgb(255 255 255 / 0.78); }
 .invitation :global([data-testid="join-code"]) { color: #fff; }
 .invitation :is(button, a) { color: #fff; border-color: rgb(255 255 255 / 0.24); background: rgb(255 255 255 / 0.08); }
@@ -97,7 +111,6 @@
 .inviteLink { flex-shrink: 0; }
 .controls { padding: 22px; }
 .controls button { min-width: 135px; }
-.summaryLink { padding: 22px; }
 
 .presentation {
   color: var(--foreground);
@@ -136,10 +149,9 @@
   .main { padding-top: 24px; padding-bottom: 32px; }
   .overview { grid-template-columns: minmax(0, 1fr); gap: 18px; }
   .title { margin-top: 14px; font-size: clamp(2rem, 8vw, 2.9rem); }
-  .timer { width: fit-content; min-width: 0; gap: 10px; padding: 12px 16px; border-radius: 18px; }
+  .timer { width: fit-content; gap: 10px; padding: 8px 14px; border-radius: 14px; }
   .workspace { margin-top: 24px; gap: 18px; }
   .orbStage { min-height: 520px; padding: 65px 18px 24px; }
-  .orbStage > .statusBadge { top: 20px; left: 20px; }
   .aside { display: flex; }
   .invitation { padding: 24px 20px; }
   .presentationMain { display: flex; flex-direction: column; width: min(100% - 40px, 560px); padding-block: 28px 40px; gap: 28px; text-align: center; }

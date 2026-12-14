@@ -16,6 +16,8 @@ type I18nValue = {
   locale: Locale;
   setLocale: (locale: Locale) => void;
   t: (key: string, vars?: Record<string, string | number>) => string;
+  /** A counted phrase: picks `key.one`, `key.few`, `key.many` or `key.other` for `count`. */
+  tn: (key: string, count: number, vars?: Record<string, string | number>) => string;
 };
 
 const I18nContext = createContext<I18nValue | null>(null);
@@ -55,11 +57,18 @@ export function I18nProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<I18nValue>(() => {
     const dictionary: Dictionary = dictionaries[locale];
+    const translate = (key: string, vars?: Record<string, string | number>) =>
+      interpolate(dictionary[key] ?? dictionaries.en[key] ?? key, vars);
+    const rules = new Intl.PluralRules(locale);
     return {
       locale,
       setLocale,
-      t: (key, vars) =>
-        interpolate(dictionary[key] ?? dictionaries.en[key] ?? key, vars),
+      t: translate,
+      tn: (key, count, vars) => {
+        const form = `${key}.${rules.select(count)}`;
+        const chosen = dictionary[form] !== undefined ? form : `${key}.other`;
+        return translate(chosen, { count, ...vars });
+      },
     };
   }, [locale, setLocale]);
 

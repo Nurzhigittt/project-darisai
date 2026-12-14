@@ -1,18 +1,17 @@
 "use client";
 
-import { ArrowLeft, ChartNoAxesCombined, Info, LogOut, RefreshCw, WifiOff } from "lucide-react";
-import Link from "next/link";
+import { ChartNoAxesCombined, Info, RefreshCw, WifiOff } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
+import { AppHeader } from "@/components/app-header";
+import { Breadcrumbs } from "@/components/shell/breadcrumbs";
+import { CourseTabs } from "@/components/shell/course-tabs";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
-import { LanguageSwitcher } from "@/components/ui/language-switcher";
-import { Logo } from "@/components/ui/logo";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ThemeSwitcher } from "@/components/ui/theme-switcher";
 import { api, ApiError, type CohortMemory } from "@/lib/api/client";
 import { isUnauthorized } from "@/lib/api/errors";
 import { getProfessorSession, PROFESSOR_SESSION_KEY } from "@/lib/auth/professor";
@@ -204,26 +203,18 @@ export function CohortScreen({ courseId }: { courseId: string }) {
     ? new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(generated) : null;
 
   return <div className="app-page">
-    <header className="app-header">
-      <div className="container-page flex flex-wrap items-center justify-between gap-3">
-        <Logo />
-        <div className="flex items-center gap-1">
-          <LanguageSwitcher /><ThemeSwitcher />
-          <Button variant="ghost" className="px-3" aria-label={t("cohort.logout")} onClick={expireSession}><LogOut aria-hidden className="size-4" /></Button>
-        </div>
-      </div>
-    </header>
+    <AppHeader variant="professor" current="courses" onSignOut={expireSession} />
     <main id="main" className="container-page py-7 sm:py-10">
-      <Link href="/professor" className="inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-semibold text-muted hover:text-foreground">
-        <ArrowLeft aria-hidden className="size-4" />{t("cohort.back")}
-      </Link>
-      <div className="app-hero mt-5 flex flex-wrap items-start justify-between gap-6">
-        <div className="min-w-0 max-w-3xl">
-          {courseTitle ? <p className="mb-3 break-words text-sm font-semibold text-primary-strong">{courseTitle}</p> : null}
-          <h1 className="text-[clamp(2rem,4.6vw,3.5rem)] font-bold leading-[1.08]">{t("cohort.title")}</h1>
-          <p className="mt-4 max-w-2xl text-lg leading-8 text-muted">{t("cohort.subtitle")}</p>
+      <Breadcrumbs items={[{ label: t("courses.title"), href: "/courses" }, { label: courseTitle ?? "…", href: `/courses/${courseId}` }, { label: t("course.tabs.history") }]} />
+      <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="break-words text-[clamp(1.9rem,3.8vw,2.8rem)] font-bold leading-[1.1] tracking-[-0.04em]">{courseTitle ?? t("cohort.title")}</h1>
+          <p className="mt-2 max-w-2xl text-muted">{t("cohort.subtitle")}</p>
         </div>
         <Button variant="secondary" disabled={loading || offline} onClick={() => void load()}><RefreshCw aria-hidden className="size-4" />{t("cohort.refresh")}</Button>
+      </div>
+      <div className="mt-5 border-b border-border">
+        <CourseTabs courseId={courseId} current="history" />
       </div>
       {offline ? <p role="status" className="app-panel mt-5 flex items-center gap-3 p-5 text-sm leading-6"><WifiOff aria-hidden className="size-5 shrink-0" />{t("cohort.offline")}</p> : null}
       {loading ? <div role="status" aria-label={t("cohort.loading")} className="mt-8 space-y-4">

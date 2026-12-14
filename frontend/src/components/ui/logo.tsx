@@ -6,10 +6,13 @@ import { cn } from "@/lib/utils";
 export function Logo({
   href = "/",
   light = false,
+  compact = false,
   className,
 }: {
   href?: string | null;
   light?: boolean;
+  /** Hides the wordmark on phones, where the header also holds the sections. */
+  compact?: boolean;
   className?: string;
 }) {
   const mark = (
@@ -28,6 +31,7 @@ export function Logo({
       <span
         className={cn(
           "text-xl font-bold tracking-[-0.045em]",
+          compact && "hidden sm:inline",
           light ? "text-white" : "text-foreground",
         )}
       >
@@ -37,7 +41,7 @@ export function Logo({
   );
   if (!href) return <span className={className}>{mark}</span>;
   return (
-    <Link href={href} className={cn("rounded-lg", className)} aria-label="DärisAI home">
+    <Link href={href} className={cn("inline-flex min-h-11 shrink-0 items-center rounded-lg", className)} aria-label="DärisAI home">
       {mark}
     </Link>
   );

@@ -1,18 +1,16 @@
 "use client";
 
-import { ArrowLeft, LockKeyhole, RefreshCw, ShieldCheck, ShieldOff, WifiOff } from "lucide-react";
-import Link from "next/link";
+import { LockKeyhole, RefreshCw, ShieldCheck, ShieldOff, WifiOff } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { AppHeader } from "@/components/app-header";
+import { Breadcrumbs } from "@/components/shell/breadcrumbs";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
-import { LanguageSwitcher } from "@/components/ui/language-switcher";
-import { Logo } from "@/components/ui/logo";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ThemeSwitcher } from "@/components/ui/theme-switcher";
 import { api, ApiError, type ConceptAutonomy, type Lecture } from "@/lib/api/client";
 import { isUncertainOutcome } from "@/lib/api/errors";
 import { useOnlineStatus } from "@/lib/hooks/use-online-status";
@@ -151,15 +149,13 @@ function AutonomyContent({ lectureId }: { lectureId: string }) {
   const dateFormatter = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" });
 
   return <div className="app-page">
-    <header className="app-header">
-      <div className="container-page flex flex-wrap items-center justify-between gap-3">
-        <Logo /><div className="flex items-center gap-1"><LanguageSwitcher /><ThemeSwitcher /></div>
-      </div>
-    </header>
+    <AppHeader variant="professor" current="lectures" />
     <main id="main" className="container-page py-7 sm:py-10">
-      <Link href="/professor" className="inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-semibold text-muted hover:text-foreground">
-        <ArrowLeft aria-hidden className="size-4" />{t("autonomy.professor")}
-      </Link>
+      <Breadcrumbs items={[
+        { label: t("shell.nav.lectures"), href: "/professor" },
+        { label: lecture?.title ?? "…", href: `/p/${lectureId}` },
+        { label: t("teaching.autonomy") },
+      ]} />
       <div className="app-hero mt-5 flex flex-wrap items-start justify-between gap-6">
         <div className="min-w-0 max-w-3xl">
           {lecture ? <p className="mb-3 break-words text-sm font-semibold text-primary-strong">{courseTitle} · {lecture.title}</p> : null}

@@ -40,6 +40,12 @@ beforeEach(() => {
   window.localStorage.setItem("daris.locale", "en");
   navigation.replace.mockReset();
   navigation.push.mockReset();
+  Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
+    configurable: true, value: function (this: HTMLDialogElement) { this.setAttribute("open", ""); },
+  });
+  Object.defineProperty(HTMLDialogElement.prototype, "close", {
+    configurable: true, value: function (this: HTMLDialogElement) { this.removeAttribute("open"); this.dispatchEvent(new Event("close")); },
+  });
 });
 afterEach(() => { vi.unstubAllGlobals(); window.localStorage.clear(); });
 
@@ -74,9 +80,36 @@ describe("ProfessorHomeScreen", () => {
     api();
     render(ui());
     await screen.findByText("Bernoulli's principle");
-    fireEvent.click(screen.getByRole("button", { name: label("prof.home.logout") }));
+    fireEvent.click(screen.getByRole("button", { name: label("shell.account.menu") }));
+    fireEvent.click(screen.getByRole("menuitem", { name: label("shell.account.signOut") }));
     expect(getProfessorSession()).toBeNull();
     expect(navigation.replace).toHaveBeenCalledWith("/");
+  });
+
+  it("shows the result of an ended lecture and links its course", async () => {
+    signInProfessor();
+    api((url) => url.pathname === "/api/v1/lectures" ? json([{ ...lectures[0], accepted_signals: 7, unique_participants: 4 }]) : undefined);
+    render(ui());
+    expect(await screen.findByText(/2 min · 7 signals/)).toBeInTheDocument();
+    expect(screen.getByText("People who signalled: 4")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: label("lectures.openResults") })).toHaveAttribute("href", `/summary/${lectureId}`);
+    expect(screen.getByRole("link", { name: /Mechanics/ })).toHaveAttribute("href", `/courses/${courseId}`);
+  });
+
+  it("does not read silence as understanding", async () => {
+    signInProfessor();
+    api((url) => url.pathname === "/api/v1/lectures" ? json([{ ...lectures[0], accepted_signals: 0, unique_participants: 0 }]) : undefined);
+    render(ui());
+    expect(await screen.findByText(label("lectures.quiet"))).toBeInTheDocument();
+  });
+
+  it("offers the first steps and course creation when there are no courses", async () => {
+    signInProfessor();
+    api((url) => url.pathname === "/api/v1/courses" ? json([]) : url.pathname === "/api/v1/lectures" ? json([]) : undefined);
+    render(ui());
+    expect(await screen.findByRole("heading", { name: label("lectures.emptyTitle") })).toBeInTheDocument();
+    expect(screen.getByLabelText(label("lectures.courseName"))).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: label("prof.home.new") })).not.toBeInTheDocument();
   });
 
   it("creates a lecture and opens the live screen", async () => {
@@ -84,6 +117,7 @@ describe("ProfessorHomeScreen", () => {
     api((url, init) => url.pathname === "/api/v1/lectures" && init.method === "POST" ? json({ ...lectures[0], lecture_id: "33333333-3333-4333-8333-333333333333" }, 201) : undefined);
     render(ui());
     await screen.findByText("Bernoulli's principle");
+    fireEvent.click(screen.getByRole("button", { name: label("prof.home.new") }));
     fireEvent.change(screen.getByLabelText(label("prof.home.lectureTitle")), { target: { value: "Pascal's law" } });
     fireEvent.click(screen.getByRole("button", { name: new RegExp(label("prof.home.create")) }));
     await waitFor(() => expect(navigation.push).toHaveBeenCalledWith("/p/33333333-3333-4333-8333-333333333333"));
@@ -94,6 +128,7 @@ describe("ProfessorHomeScreen", () => {
     api((url, init) => url.pathname === "/api/v1/lectures" && init.method === "POST" ? apiFailure(401) : undefined);
     render(ui());
     await screen.findByText("Bernoulli's principle");
+    fireEvent.click(screen.getByRole("button", { name: label("prof.home.new") }));
     fireEvent.change(screen.getByLabelText(label("prof.home.lectureTitle")), { target: { value: "Pascal's law" } });
     fireEvent.click(screen.getByRole("button", { name: new RegExp(label("prof.home.create")) }));
     await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith("/login"));

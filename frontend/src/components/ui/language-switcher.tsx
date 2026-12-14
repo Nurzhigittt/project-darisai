@@ -16,7 +16,7 @@ export function LanguageSwitcher({ className }: { className?: string }) {
       <select
         value={locale}
         onChange={(event) => setLocale(event.target.value as Locale)}
-        className="min-h-11 w-16 cursor-pointer appearance-none rounded-xl border border-transparent bg-transparent py-2 pl-2 pr-6 text-sm font-medium text-foreground"
+        className="min-h-11 w-[72px] cursor-pointer appearance-none rounded-xl border border-border bg-surface py-2 pl-3 pr-7 text-sm font-semibold text-foreground hover:bg-primary-soft/60"
       >
         {locales.map((item) => (
           <option key={item} value={item} className="bg-surface text-foreground">
@@ -24,7 +24,7 @@ export function LanguageSwitcher({ className }: { className?: string }) {
           </option>
         ))}
       </select>
-      <ChevronDown aria-hidden className="pointer-events-none absolute right-2 size-3.5 text-muted" />
+      <ChevronDown aria-hidden className="pointer-events-none absolute right-2.5 size-3.5 text-muted" />
     </label>
   );
 }

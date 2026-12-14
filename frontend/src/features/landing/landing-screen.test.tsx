@@ -77,17 +77,17 @@ describe("landing interactions", () => {
 
   it.each(["trigger", "navigation link"])("closes mobile navigation with Escape from the %s and returns focus", (focusTarget) => {
     renderLanding();
-    const menu = screen.getByRole("button", { name: landingCopy.en.nav.menu });
+    const menu = screen.getByRole("button", { name: dictionaries.en["nav.menu"] });
     fireEvent.click(menu);
-    const panel = document.getElementById("landing-navigation");
+    const panel = document.getElementById("mobile-navigation");
     expect(panel).toBeInTheDocument();
     const target = focusTarget === "trigger"
       ? menu
-      : within(panel!).getByRole("link", { name: landingCopy.en.nav.how });
+      : within(panel!).getByRole("link", { name: dictionaries.en["materials.title"] });
     target.focus();
     expect(target).toHaveFocus();
     fireEvent.keyDown(target, { key: "Escape" });
-    expect(document.getElementById("landing-navigation")).not.toBeInTheDocument();
+    expect(document.getElementById("mobile-navigation")).not.toBeInTheDocument();
     expect(menu).toHaveFocus();
   });
 

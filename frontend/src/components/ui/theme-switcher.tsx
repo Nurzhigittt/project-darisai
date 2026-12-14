@@ -13,7 +13,11 @@ export function ThemeSwitcher({ light = false }: { light?: boolean }) {
     <IconButton
       label={t("theme.toggle")}
       onClick={toggleTheme}
-      className={light ? "text-white/80 hover:bg-white/10 hover:text-white" : undefined}
+      className={
+        light
+          ? "text-white/80 hover:bg-white/10 hover:text-white"
+          : "rounded-xl border border-border bg-surface hover:bg-primary-soft/60"
+      }
     >
       {theme === "light" ? (
         <Moon aria-hidden className="size-5" />

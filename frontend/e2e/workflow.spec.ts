@@ -16,6 +16,7 @@ test("professor and student complete the Signal to Ripple workflow", async ({
   await professor.getByRole("button", { name: "Continue" }).click();
   await expect(professor).toHaveURL(/\/professor$/, { timeout: 15_000 });
 
+  await professor.getByRole("button", { name: "New lecture" }).click();
   await professor.getByLabel("Lecture title").fill(title);
   await professor.getByRole("button", { name: "Create lecture" }).click();
   await expect(professor).toHaveURL(/\/p\/[0-9a-f-]+$/, { timeout: 15_000 });

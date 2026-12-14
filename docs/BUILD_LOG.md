@@ -1138,3 +1138,33 @@ The entries above keep the hashes their commands printed. Their equivalents now:
 | `caaf5d9` | `32872f7` |
 | `af1b2cf` | `fb622e9` |
 | `943849c` | `45038b8` |
+
+## Frontend redesign «Лента лекции» (branch `feat/frontend-redesign`, 14 December 2026)
+
+Plan: `docs/plans/2026-12-14-frontend-redesign.md`. Presentation only: no API, session, token or storage logic changed.
+
+- One white header for every screen (`components/app-header.tsx`): public, professor (with an account menu) and minimal variants.
+- New pages `/courses` and `/courses/[courseId]`; «История курса» (`/cohort/[courseId]`) shares their tabs.
+- Lectures, live, results, recommendations and AI-permission screens use breadcrumbs and lecture tabs.
+- The results bar chart became a line chart. Moments to explain are shown as rose bands, with a keyboard tooltip and a table view.
+- The student screen shows the student's marks as time pills. The words of the round button moved below it.
+- Copy no longer says «анонимно» and no longer uses the internal names Signal, Ripple, BriefNext, Replay, Handoff or GapCards (EN/RU/KK).
+- The e2e specs were updated for the dialog «Новая лекция» and the shared mobile menu. They were not run (they need the full stack).
+
+```text
+$ cd frontend && pnpm lint
+$ eslint .
+exit=0
+$ pnpm typecheck
+$ tsc --noEmit
+exit=0
+$ pnpm test
+ Test Files  34 passed (34)
+      Tests  293 passed (293)
+exit=0
+$ pnpm build
+✓ Compiled successfully in 3.2s
+exit=0
+```
+
+Visual check: `next dev` on port 3001 in the built-in browser. The landing, login and privacy pages and the mobile menu were checked in EN, RU and KK, light and dark, down to 320 px. The privacy manifest could not load there because of CORS. The API's CORS list allows only port 3000, so the professor pages were checked with synthetic data, served from a `fetch` stub in the browser tab.

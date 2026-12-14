@@ -27,7 +27,7 @@
     background: var(--background);
     color: var(--foreground);
     @apply font-sans font-normal;
-    font-feature-settings: "ss01" 1;
+    font-feature-settings: "ss01" 1, "tnum" 1;
     font-variation-settings: "SHRP" 0, "slnt" 0;
     font-size: 16px;
     line-height: 1.6;
@@ -97,15 +97,68 @@
       var(--surface);
   }
 
+  /* One plain header on every screen; the page wash below it carries the colour. */
   .app-header {
+    position: relative;
+    z-index: 40;
     border-bottom: 1px solid var(--border);
-    background: linear-gradient(105deg, rgb(var(--wash-mint) / 0.12), rgb(var(--wash-rose) / 0.1)), var(--surface);
+    background: var(--surface);
   }
 
   .app-header > .container-page {
-    min-height: 88px;
+    min-height: 72px;
     height: auto;
-    padding-block: 16px;
+    padding-block: 12px;
+  }
+
+  /* The mint plaque that holds the sections of the header. */
+  .app-segmented {
+    display: inline-flex;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 14px;
+    background: var(--background);
+  }
+
+  .app-segmented > a {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    gap: 8px;
+    padding: 0 14px;
+    border-radius: 10px;
+    color: var(--muted-strong);
+    font-weight: 500;
+    text-decoration: none;
+    transition: background-color 150ms, color 150ms;
+  }
+
+  .app-segmented > a:hover {
+    color: var(--foreground);
+  }
+
+  .app-segmented > a[aria-current="page"] {
+    background: var(--surface);
+    color: var(--foreground);
+    font-weight: 600;
+    box-shadow: 0 1px 3px rgb(var(--shadow-color) / 0.14);
+  }
+
+  .app-segmented > a[aria-current="page"] svg {
+    color: var(--primary);
+  }
+
+  /* A time range on the lecture timeline that may need an explanation. */
+  .app-moment-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: var(--moment-soft);
+    color: var(--moment-ink);
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
   }
 
   .app-hero {
@@ -180,8 +233,8 @@
 
   @media (max-width: 639px) {
     .app-header > .container-page {
-      min-height: 72px;
-      padding-block: 12px;
+      min-height: 64px;
+      padding-block: 10px;
     }
 
     .app-hero {
