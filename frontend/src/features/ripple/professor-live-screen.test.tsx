@@ -65,7 +65,8 @@ describe("ProfessorLiveScreen session handling", () => {
     render(ui());
     expect(await screen.findByRole("heading", { name: "Bernoulli's principle" })).toBeInTheDocument();
     // The tab names the lecture and its state, not a generic "Live lecture".
-    expect(document.title).toBe("Bernoulli's principle (live) · DärisAI");
+    // The title is set by an effect after the heading renders, so wait for it.
+    await waitFor(() => expect(document.title).toBe("Bernoulli's principle (live) · DärisAI"));
     expect(authorizationOf(transport.mock.calls[0])).toBe(`Bearer ${professorToken}`);
     await waitFor(() => expect(sockets.created).toHaveLength(1));
     expect(sockets.created[0]?.token).toBe(professorToken);

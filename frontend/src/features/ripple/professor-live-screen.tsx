@@ -3,7 +3,7 @@
 import { Clock3, Expand, Pause, Play, Square } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { AppHeader } from "@/components/app-header";
 import { DocumentTitle } from "@/components/document-title";
@@ -263,7 +263,10 @@ export function ProfessorLiveScreen({ lectureId }: { lectureId: string }) {
 
   // Shortcuts by physical key, so P, S and E work in the Kazakh and Russian layouts too.
   // End only opens its confirmation; nothing irreversible happens from a single key.
-  useEffect(() => {
+  // A layout effect swaps the listener in the same commit that updates the screen: a passive
+  // effect runs later, so a key pressed in between reached the previous render's handler,
+  // which could still see no lecture and ignore it.
+  useLayoutEffect(() => {
     function onKey(event: KeyboardEvent) {
       if (event.defaultPrevented || event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
       const target = event.target;
