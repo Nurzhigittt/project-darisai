@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 
 import { AppHeader } from "@/components/app-header";
+import { StudentLectureTabs } from "@/components/shell/student-lecture-tabs";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
@@ -318,10 +319,11 @@ function ReplayContent({ lectureId }: { lectureId: string }) {
     <main id="main" className="container-page max-w-6xl py-8 sm:py-12">
       <Link href={`/s/${lectureId}`} className="inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-semibold text-muted hover:text-foreground"><ArrowLeft aria-hidden className="size-4" />{t("replay.back")}</Link>
       <div className="app-hero mt-5">
-        <p className="mb-4 break-words text-sm font-medium text-muted">{session?.lecture.title}</p>
-        <h1 className="text-[clamp(2.2rem,6vw,3.75rem)] font-bold leading-tight tracking-tight">{t("replay.title")}</h1>
+        {/* The lecture is the page's subject; the active tab below names what this page does for it. */}
+        <h1 className="type-page-title">{session?.lecture.title ?? t("replay.title")}</h1>
         <p className="mt-4 max-w-2xl text-base leading-7 text-muted sm:text-lg">{t("replay.subtitle")}</p>
       </div>
+      <StudentLectureTabs lectureId={lectureId} current="review" className="mt-4" />
       <p className="app-panel app-panel-mint mt-5 p-5 text-sm leading-6 text-muted">{t("replay.localNote")}</p>
       {offline ? <p role="status" className="app-panel app-panel-rose mt-4 flex gap-3 p-5 text-sm leading-6"><WifiOff aria-hidden className="size-5 shrink-0" />{t("replay.offline")}</p> : null}
       {storageError ? <p role="alert" className="app-panel app-panel-rose mt-4 p-5 text-sm leading-6">{t("replay.storageError")}</p> : null}
@@ -372,9 +374,9 @@ function ReplayContent({ lectureId }: { lectureId: string }) {
                 </div>}
                 <Button type="submit" disabled={disabled || (latest?.kind === "mcq" ? !choice : !answer.trim())} loading={busy === "turn"}>{t("replay.send")}</Button>
               </form> : null}
-              {active.completed ? <div className="app-panel app-panel-mint mt-6 p-5">
-                <h3 className="flex items-center gap-2 text-xl font-bold tracking-tight"><CheckCircle2 aria-hidden className="size-5 shrink-0" />{t("replay.complete")}</h3>
-                <p className="mt-3 text-sm leading-7">{t(latest?.kind === "refusal" ? "replay.refusal" : "replay.completeBody")}</p>
+              {active.completed ? <div className="mt-6 border-t border-border pt-5">
+                <h3 className="flex items-center gap-2 text-xl font-bold tracking-tight"><CheckCircle2 aria-hidden className="size-5 shrink-0 text-good" />{t("replay.complete")}</h3>
+                <p className="mt-2 text-sm leading-7">{t(latest?.kind === "refusal" ? "replay.refusal" : "replay.completeBody")}</p>
               </div> : null}
               {active.blocked || active.completed ? <div className="mt-5"><p className="text-sm leading-6 text-muted">{t("replay.restartHint")}</p><Button className="mt-4" variant="secondary" disabled={disabled} onClick={() => void findMoments([active.moment.offset_ms], active.moment.offset_ms)}>{t("replay.restart")}</Button></div> : null}
               {active.messages.length > 0 ? <fieldset className="mt-7 border-t border-border pt-5" disabled={Boolean(busy)}>

@@ -1,32 +1,43 @@
 .page {
-  --landing-berry: #912f56;
-  --landing-mint: #eaf2ef;
-  --landing-ink: #122c34;
+  /* BRAND.md palette, the same in both themes: the berry join card and closing band never flip. */
+  --landing-berry: var(--palette-vintage-berry);
+  --landing-berry-deep: #702441; /* berry, darker: far end of the card gradients */
+  --landing-berry-glow: #ac466f; /* berry, lighter: the cards' corner light */
+  --landing-blush: #f5e8ed; /* light text on berry */
+  --landing-mint: var(--palette-mint-cream);
+  --landing-mint-deep: #d4eade;
+  --landing-ink: var(--palette-jet-black);
+  --landing-ink-soft: #64767d; /* placeholder on the white join field, 4.74:1 */
   --landing-wash-mint: 165 219 191;
-  --landing-wash-rose: 229 161 187;
+  --landing-wash-accent: 229 161 187;
   --landing-wash-opacity: 0.52;
   --landing-dot-opacity: 0.07;
   overflow: clip;
   color: var(--foreground);
   background: var(--surface);
-  font-family: "Geologica", ui-sans-serif, system-ui, sans-serif;
-  font-feature-settings: "ss01" 1;
-  font-variation-settings: "SHRP" 0, "slnt" 0;
+  /* BRAND.md roles: the page reads in Plex (body, controls and buttons come from the global base);
+     headings get Geologica from the global base, and the display layer below adds a few more. */
 }
 
 :global([data-theme="dark"]) .page {
   --landing-wash-mint: 37 116 85;
-  --landing-wash-rose: 139 53 95;
+  --landing-wash-accent: 46 88 134;
   --landing-wash-opacity: 0.48;
   --landing-dot-opacity: 0.065;
 }
 
-.page :is(h1, h2, h3, h4, h5, h6, button, nav, input, select, textarea) {
-  font-family: inherit;
+.page :is(h2, h3, h4, h5, h6) {
+  font-weight: 600;
+  letter-spacing: -0.025em;
 }
 
-.page :is(h1, h2, h3, h4, h5, h6) {
-  font-weight: 700;
+/* The display layer beyond headings: the join card's title and the example code. Navigation and
+   the wordmark get Geologica from the global base and the Logo component. */
+.joinTitle,
+.codeVisual span {
+  font-family: "Geologica", ui-sans-serif, system-ui, sans-serif;
+  font-feature-settings: "ss01" 1;
+  font-variation-settings: "SHRP" 0, "slnt" 0;
 }
 
 .page :focus-visible {
@@ -38,31 +49,6 @@
 .container {
   width: min(1240px, calc(100% - 80px));
   margin-inline: auto;
-}
-
-.logo {
-  flex-shrink: 0;
-  text-decoration: none;
-}
-
-.logo img {
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  box-shadow: none;
-}
-
-.logo > span > span {
-  font-family: inherit;
-  font-size: 24px;
-  font-weight: 700;
-  letter-spacing: -0.045em;
-}
-
-.footer nav a:hover {
-  color: var(--primary);
-  text-decoration: underline;
-  text-underline-offset: 5px;
 }
 
 .hero {
@@ -81,7 +67,7 @@
   isolation: isolate;
   background:
     linear-gradient(180deg, transparent 65%, var(--surface) 100%),
-    radial-gradient(ellipse at 96% 14%, rgb(var(--landing-wash-rose) / var(--landing-wash-opacity)), transparent 61%),
+    radial-gradient(ellipse at 96% 14%, rgb(var(--landing-wash-accent) / var(--landing-wash-opacity)), transparent 61%),
     radial-gradient(ellipse at 2% 26%, rgb(var(--landing-wash-mint) / var(--landing-wash-opacity)), transparent 64%),
     radial-gradient(ellipse at 60% 85%, rgb(var(--landing-wash-mint) / 0.2), transparent 55%),
     var(--surface);
@@ -92,9 +78,6 @@
   --primary-strong: #ffa8c9;
 }
 
-.atmosphere .eyebrow {
-  color: var(--primary-strong);
-}
 
 .atmosphere::before {
   position: absolute;
@@ -112,21 +95,14 @@
   min-width: 0;
 }
 
-.eyebrow {
-  color: var(--primary);
-  font-size: 14px;
-  font-weight: 550;
-  line-height: 1.5;
-  letter-spacing: 0.015em;
-}
 
 .hero h1 {
   margin-top: 22px;
   margin-bottom: 30px;
-  font-size: clamp(3.9rem, 5.6vw, 5rem);
+  font-size: clamp(3.9rem, 5.6vw, 4.75rem);
   font-weight: 750;
   line-height: 1.03;
-  letter-spacing: -0.055em;
+  letter-spacing: -0.04em;
   text-wrap: balance;
   overflow-wrap: break-word;
 }
@@ -154,7 +130,7 @@
   max-width: 560px;
   color: var(--muted);
   font-size: 18px;
-  font-weight: 350;
+  font-weight: 400;
   line-height: 1.7;
 }
 
@@ -220,15 +196,15 @@
   border-radius: 28px;
   color: #ffffff;
   background:
-    radial-gradient(ellipse at 100% 0%, #ac466f 0%, transparent 70%),
-    linear-gradient(145deg, #912f56 30%, #702441 100%);
+    radial-gradient(ellipse at 100% 0%, var(--landing-berry-glow) 0%, transparent 70%),
+    linear-gradient(145deg, var(--landing-berry) 30%, var(--landing-berry-deep) 100%);
   box-shadow: 0 24px 65px -30px rgb(105 31 65 / 0.48), inset 0 1px 0 rgb(255 255 255 / 0.1);
   scroll-margin-top: 24px;
 }
 
 .joinCard :focus-visible,
 .closing :focus-visible {
-  outline-color: #eaf2ef;
+  outline-color: var(--landing-mint);
   outline-offset: 4px;
 }
 
@@ -247,7 +223,7 @@
   width: 56px;
   height: 56px;
   flex-shrink: 0;
-  color: #eaf2ef;
+  color: var(--landing-mint);
   transform: rotate(-4deg);
 }
 
@@ -281,19 +257,19 @@
   padding: 15px 17px;
   border: 2px solid transparent;
   border-radius: 14px;
-  color: #122c34;
+  color: var(--landing-ink);
   background: #ffffff;
   font-size: 23px;
-  font-weight: 550;
+  font-weight: 600;
   line-height: 1.3;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  caret-color: #912f56;
+  caret-color: var(--landing-berry);
   color-scheme: light;
 }
 
 .joinForm input::placeholder {
-  color: #64767d;
+  color: var(--landing-ink-soft);
   font-size: 17px;
   font-weight: 400;
   letter-spacing: 0;
@@ -302,21 +278,21 @@
 }
 
 .joinForm input[aria-invalid="true"] {
-  border-color: #122c34;
-  box-shadow: inset 0 0 0 1px #122c34;
+  border-color: var(--landing-ink);
+  box-shadow: inset 0 0 0 1px var(--landing-ink);
 }
 
 .joinHint {
-  color: #f5e8ed;
+  color: var(--landing-blush);
   font-size: 14px;
-  font-weight: 350;
+  font-weight: 400;
   line-height: 1.55;
 }
 
 .joinError {
   color: #ffffff;
   font-size: 14px;
-  font-weight: 550;
+  font-weight: 600;
   line-height: 1.5;
 }
 
@@ -329,10 +305,10 @@
   padding: 13px 20px;
   border: 1px solid transparent;
   border-radius: 14px;
-  color: #122c34;
-  background: linear-gradient(115deg, #eaf2ef, #d4eade);
+  color: var(--landing-ink);
+  background: linear-gradient(115deg, var(--landing-mint), var(--landing-mint-deep));
   font-size: 16px;
-  font-weight: 650;
+  font-weight: 600;
   line-height: 1.45;
   text-align: center;
   transition: background 150ms ease, transform 150ms ease;
@@ -348,9 +324,9 @@
 
 .joinHelp {
   margin-top: 17px;
-  color: #f5e8ed;
+  color: var(--landing-blush);
   font-size: 14px;
-  font-weight: 350;
+  font-weight: 400;
   line-height: 1.6;
   text-align: center;
 }
@@ -364,15 +340,20 @@
   margin-top: 24px;
   padding-top: 20px;
   border-top: 1px solid rgb(255 255 255 / 0.24);
-  color: #f5e8ed;
+  color: var(--landing-blush);
   font-size: 14px;
   line-height: 1.6;
   text-align: center;
 }
 
 .teacherEntry a {
+  /* A 44 px tap target on phones; the negative margin keeps the line's rhythm. */
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  margin-block: -11px;
   color: #ffffff;
-  font-weight: 550;
+  font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 4px;
 }
@@ -380,35 +361,35 @@
 .demoSection {
   display: grid;
   grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
-  align-items: center;
+  /* The statement starts where the lecturer's window starts, not halfway down a tall demo. */
+  align-items: start;
   gap: 48px;
   padding: 48px;
   border: 1px solid var(--border);
   border-radius: 28px;
   background:
     radial-gradient(ellipse at 0% 100%, rgb(var(--landing-wash-mint) / 0.3), transparent 67%),
-    radial-gradient(ellipse at 100% 0%, rgb(var(--landing-wash-rose) / 0.16), transparent 60%),
+    radial-gradient(ellipse at 100% 0%, rgb(var(--landing-wash-accent) / 0.16), transparent 60%),
     var(--background);
   box-shadow: 0 16px 45px -36px rgb(var(--shadow-color) / 0.2);
 }
 
 .demoIntro {
   min-width: 0;
+  /* The height of the "Try it here" row above the window (14px × 1.45 + 12px). */
+  padding-top: 32px;
 }
 
 .demoIntro h2 {
-  margin-top: 18px;
   font-size: clamp(2rem, 3.3vw, 2.65rem);
-  font-weight: 700;
   line-height: 1.16;
-  letter-spacing: -0.04em;
 }
 
 .demoIntro > p:last-child {
   margin-top: 20px;
   color: var(--muted);
   font-size: 16px;
-  font-weight: 350;
+  font-weight: 400;
   line-height: 1.75;
 }
 
@@ -431,7 +412,7 @@
 
 .demoHeading > span:last-child {
   color: var(--foreground);
-  font-weight: 550;
+  font-weight: 500;
 }
 
 .lectureWindow {
@@ -472,9 +453,8 @@
 .lectureBody h2 {
   margin-top: 5px;
   font-size: 22px;
-  font-weight: 650;
   line-height: 1.25;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.01em;
 }
 
 .chartCaption {
@@ -490,7 +470,7 @@
 
 .chartCaption > span:first-child {
   color: var(--foreground);
-  font-weight: 550;
+  font-weight: 500;
 }
 
 .chartCaption > span:last-child {
@@ -519,14 +499,6 @@
   opacity: 0.3;
 }
 
-.chartAxis {
-  display: flex;
-  justify-content: space-between;
-  color: var(--muted);
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-}
-
 .roomStatus {
   display: flex;
   min-height: 24px;
@@ -546,7 +518,13 @@
   height: 7px;
   flex-shrink: 0;
   border-radius: 50%;
-  background: var(--positive);
+  background: var(--state-rising);
+}
+
+.demoOrb {
+  display: grid;
+  margin-top: 6px;
+  place-items: center;
 }
 
 .roomStatusActive {
@@ -554,7 +532,7 @@
 }
 
 .roomStatusActive .statusMark {
-  background: var(--primary);
+  background: var(--state-cluster);
 }
 
 .studentWindow {
@@ -587,7 +565,7 @@
 }
 
 .studentDevice {
-  font-weight: 550;
+  font-weight: 500;
 }
 
 .studentWindow > p {
@@ -598,6 +576,7 @@
 }
 
 .signalButton {
+  position: relative;
   display: flex;
   width: 100%;
   min-height: 46px;
@@ -606,46 +585,60 @@
   gap: 8px;
   margin-top: 12px;
   padding: 10px;
-  border: 1px solid var(--primary);
+  /* The same green, edge and "?" as the real signal button, so the example teaches the real control. */
+  border: 2px solid var(--good);
   border-radius: 11px;
-  color: var(--primary-foreground);
-  background: var(--primary);
+  color: var(--good-ink);
+  background: radial-gradient(circle at 32% 18%, var(--good-fill-hi) 0%, var(--good-fill) 64%);
   font-size: 15px;
   font-weight: 500;
   line-height: 1.45;
-  transition: background 150ms ease;
+  /* Fill and label colour swap atomically: tweening an inverted pair washes the label out mid-way. */
+  transition: transform 120ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .signalButton:hover {
-  background: var(--primary-strong);
+  filter: brightness(1.05);
+}
+
+.signalButton:active {
+  transform: scale(0.98);
 }
 
 .signalButton[aria-pressed="true"] {
-  color: var(--primary);
-  background: var(--primary-soft);
+  border-color: rgb(var(--good-rgb) / 0.7);
+  color: var(--good-ink);
+  background: var(--good-soft);
+}
+
+/* One ring leaves the button when the example signal is sent: the product's ripple, once. */
+.signalButton[aria-pressed="true"]::after {
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  pointer-events: none;
+  content: "";
+  animation: demoRipple 640ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes demoRipple {
+  from {
+    box-shadow: 0 0 0 0 rgb(var(--good-rgb) / 0.45);
+  }
+  to {
+    box-shadow: 0 0 0 16px rgb(var(--good-rgb) / 0);
+  }
 }
 
 .signalButton svg {
   flex-shrink: 0;
 }
 
-.signalSymbol {
-  display: inline-flex;
-  width: 19px;
-  height: 19px;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid currentColor;
-  border-radius: 50%;
-  font-size: 15px;
-}
-
 .demo figcaption {
   margin-top: 20px;
   color: var(--muted);
   font-size: 14px;
-  font-weight: 350;
+  font-weight: 400;
   line-height: 1.65;
 }
 
@@ -659,7 +652,6 @@
   margin-top: 17px;
   font-size: clamp(2.2rem, 3.6vw, 3rem);
   line-height: 1.15;
-  letter-spacing: -0.045em;
 }
 
 .steps {
@@ -745,16 +737,15 @@
 .steps h3 {
   margin-top: 18px;
   font-size: 24px;
-  font-weight: 650;
   line-height: 1.25;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.01em;
 }
 
 .steps article > p {
   margin-top: 13px;
   color: var(--muted);
   font-size: 15px;
-  font-weight: 350;
+  font-weight: 400;
   line-height: 1.75;
 }
 
@@ -789,14 +780,13 @@
   margin-top: 19px;
   font-size: clamp(1.9rem, 3vw, 2.5rem);
   line-height: 1.18;
-  letter-spacing: -0.04em;
 }
 
 .roleBody {
   margin-top: 18px;
   color: var(--muted);
   font-size: 16px;
-  font-weight: 350;
+  font-weight: 400;
   line-height: 1.75;
 }
 
@@ -826,7 +816,7 @@
   padding-block: 6px;
   color: var(--primary);
   font-size: 15px;
-  font-weight: 550;
+  font-weight: 600;
   line-height: 1.6;
   text-decoration: underline;
   text-underline-offset: 5px;
@@ -849,7 +839,6 @@
   max-width: 390px;
   font-size: clamp(2.1rem, 3.4vw, 2.8rem);
   line-height: 1.15;
-  letter-spacing: -0.04em;
 }
 
 .faq details {
@@ -868,7 +857,7 @@
   gap: 24px;
   padding-block: 20px;
   font-size: 16px;
-  font-weight: 550;
+  font-weight: 600;
   line-height: 1.6;
   list-style: none;
   cursor: pointer;
@@ -892,15 +881,15 @@
   padding: 0 43px 24px 0;
   color: var(--muted);
   font-size: 15px;
-  font-weight: 350;
+  font-weight: 400;
   line-height: 1.75;
 }
 
 .closing {
   color: #ffffff;
   background:
-    radial-gradient(ellipse at 100% 0%, #a8446b, transparent 65%),
-    linear-gradient(115deg, #702441, #912f56);
+    radial-gradient(ellipse at 100% 0%, var(--landing-berry-glow), transparent 65%),
+    linear-gradient(115deg, var(--landing-berry-deep), var(--landing-berry));
 }
 
 .closingInner {
@@ -915,15 +904,14 @@
   max-width: 720px;
   font-size: clamp(2.2rem, 3.6vw, 3rem);
   line-height: 1.15;
-  letter-spacing: -0.04em;
 }
 
 .closing p {
   max-width: 610px;
   margin-top: 17px;
-  color: #f5e8ed;
+  color: var(--landing-blush);
   font-size: 16px;
-  font-weight: 350;
+  font-weight: 400;
   line-height: 1.75;
 }
 
@@ -945,15 +933,15 @@
   border: 1px solid transparent;
   border-radius: 15px;
   font-size: 15px;
-  font-weight: 550;
+  font-weight: 600;
   line-height: 1.55;
   text-align: center;
   text-decoration: none;
 }
 
 .lightButton {
-  color: #122c34;
-  background: #eaf2ef;
+  color: var(--landing-ink);
+  background: var(--landing-mint);
 }
 
 .lightButton:hover {
@@ -974,50 +962,6 @@
   font-size: 14px;
   text-decoration: underline;
   text-underline-offset: 5px;
-}
-
-.footer {
-  background: var(--surface);
-}
-
-.footerTop {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 35px;
-  padding-block: 37px;
-}
-
-.footerTop > div > p {
-  max-width: 380px;
-  margin-top: 13px;
-  color: var(--muted);
-  font-size: 14px;
-  line-height: 1.65;
-}
-
-.footer nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px 24px;
-  padding-top: 7px;
-  font-size: 14px;
-  line-height: 1.7;
-}
-
-.footer nav a {
-  padding-block: 5px;
-}
-
-.footerBottom {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  padding-block: 18px 23px;
-  border-top: 1px solid var(--border);
-  color: var(--muted);
-  font-size: 13px;
-  line-height: 1.65;
 }
 
 /* Keep the former layout usable while the isolated landing is being reviewed. */
@@ -1207,6 +1151,7 @@
 
   .demoIntro {
     max-width: 620px;
+    padding-top: 0;
   }
 
   .demoIntro h2 {
@@ -1285,11 +1230,6 @@
     gap: 24px;
   }
 
-  .footer nav {
-    flex-direction: column;
-    gap: 8px;
-  }
-
   .statement {
     grid-template-columns: minmax(0, 1fr);
     gap: 20px;
@@ -1300,30 +1240,6 @@
   .container {
     width: calc(100% - 40px);
   }
-
-  
-
-  .logo img {
-    width: 34px;
-    height: 34px;
-    border-radius: 10px;
-  }
-
-  .logo > span {
-    gap: 7px;
-  }
-
-  .logo > span > span {
-    font-size: 21px;
-  }
-
-  
-
-  
-
-  
-
-  
 
   
 
@@ -1386,16 +1302,13 @@
     font-size: 14px;
   }
 
-  .eyebrow {
-    font-size: 14px;
-  }
 
   .hero h1 {
     margin-top: 18px;
     margin-bottom: 24px;
     font-size: clamp(2.65rem, 10.3vw, 3.4rem);
     line-height: 1.06;
-    letter-spacing: -0.05em;
+    letter-spacing: -0.04em;
   }
 
   .hero h1 > span {
@@ -1476,10 +1389,6 @@
     gap: 10px;
     margin-top: 20px;
     font-size: 14px;
-  }
-
-  .chartAxis {
-    font-size: 13px;
   }
 
   .roomStatus {
@@ -1631,26 +1540,6 @@
     font-size: 14px;
   }
 
-  .footerTop {
-    flex-direction: column;
-    gap: 23px;
-    padding-block: 32px;
-  }
-
-  .footer nav {
-    flex-direction: row;
-    gap: 10px 19px;
-    padding-top: 0;
-    font-size: 14px;
-  }
-
-  .footerBottom {
-    flex-wrap: wrap;
-    gap: 5px 16px;
-    padding-block: 17px 22px;
-    font-size: 13px;
-  }
-
   .joinInner {
     display: grid;
   }
@@ -1681,15 +1570,6 @@
 
 @media (max-width: 359px) {
   
-
-  .logo img {
-    width: 31px;
-    height: 31px;
-  }
-
-  .logo > span > span {
-    font-size: 18px;
-  }
 
   .joinCard {
     padding-inline: 20px;

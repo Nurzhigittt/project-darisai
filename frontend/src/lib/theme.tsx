@@ -31,20 +31,33 @@ function applyTheme(next: Theme): void {
   }, 250);
 }
 
-export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>("light");
+/** A plain preference cookie, so the server paints the right theme before any script runs. */
+function rememberTheme(theme: Theme): void {
+  document.cookie = `daris.theme=${theme}; path=/; max-age=31536000; samesite=lax`;
+}
+
+export function ThemeProvider({
+  children,
+  initialTheme = "light",
+}: {
+  children: ReactNode;
+  initialTheme?: Theme;
+}) {
+  const [theme, setThemeState] = useState<Theme>(initialTheme);
 
   useEffect(() => {
     const stored = window.localStorage.getItem("daris.theme");
     const next: Theme = stored === "dark" ? "dark" : "light";
     setThemeState(next);
     applyTheme(next);
+    rememberTheme(next);
   }, []);
 
   const setTheme = useCallback((next: Theme) => {
     setThemeState(next);
     window.localStorage.setItem("daris.theme", next);
     applyTheme(next);
+    rememberTheme(next);
   }, []);
 
   const value = useMemo<ThemeValue>(

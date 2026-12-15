@@ -40,7 +40,11 @@ export function Dialog({
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
+    if (open && !dialog.open) {
+      dialog.showModal();
+      // A confirmation starts on its safe choice (marked data-autofocus), not on the corner ×.
+      dialog.querySelector<HTMLElement>("[data-autofocus]")?.focus();
+    }
     if (!open && dialog.open) {
       // close() queues its native event. The parent has already closed this
       // cycle, so that event must not close a subsequently reopened dialog.
@@ -77,7 +81,8 @@ export function Dialog({
         className,
       )}
     >
-      <div className="app-dialog-heading mb-5 flex items-start justify-between gap-4 border-b border-border p-6">
+      {/* Without a body, heading and footer meet directly: no empty band between two rules. */}
+      <div className={cn("app-dialog-heading flex items-start justify-between gap-4 p-6", children ? "mb-5 border-b border-border" : "pb-2")}>
         <div className="min-w-0">
           <h2 id={titleId} className="break-words text-xl font-semibold">
             {title}

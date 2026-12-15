@@ -35,10 +35,23 @@ describe("SignalButton", () => {
   });
 
   it("shows a disabled cooldown with remaining seconds", () => {
-    renderButton({ state: "cooldown", cooldownRemainingMs: 8_000, cooldownTotalMs: 15_000 });
-    expect(screen.getByTestId("signal-button")).toBeDisabled();
-    expect(screen.getByTestId("signal-button")).toHaveTextContent("One moment");
-    expect(screen.getByTestId("signal-button")).toHaveTextContent("8s");
+    const onClick = vi.fn();
+    renderButton({ state: "cooldown", cooldownRemainingMs: 8_000, cooldownTotalMs: 15_000, onClick });
+    const button = screen.getByTestId("signal-button");
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(button).toHaveAccessibleName("Ready again in 8 s");
+    fireEvent.click(button);
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it("keeps keyboard focus while it is sending and cooling down", () => {
+    const { rerender } = renderButton({ state: "ready" });
+    const button = screen.getByTestId("signal-button");
+    button.focus();
+    for (const state of ["sending", "accepted", "cooldown"] as const) {
+      rerender(<I18nProvider><SignalButton state={state} cooldownRemainingMs={5_000} onClick={() => {}} /></I18nProvider>);
+      expect(document.activeElement).toBe(button);
+    }
   });
 
   it("shows paused and offline states with text, not colour alone", () => {
@@ -50,6 +63,7 @@ describe("SignalButton", () => {
       </I18nProvider>,
     );
     expect(screen.getByTestId("signal-button")).toHaveTextContent("No connection");
-    expect(screen.getByTestId("signal-button")).toBeDisabled();
+    // A tap offline is queued and sent when the connection returns.
+    expect(screen.getByTestId("signal-button")).toBeEnabled();
   });
 });

@@ -81,7 +81,7 @@ describe("public Handoff", () => {
 
     expect(await screen.findByRole("heading", { name: published.headline })).toBeVisible();
     expect(screen.getByText(/Describe each system/)).toHaveTextContent("Explain what remains constant.");
-    expect(screen.getByText("Published by the professor")).toBeVisible();
+    expect(screen.getByText("Published by the lecturer")).toBeVisible();
     expect(fetch).toHaveBeenCalledExactlyOnceWith(
       `${API_URL}/api/v1/handoff/redeem`,
       expect.objectContaining({

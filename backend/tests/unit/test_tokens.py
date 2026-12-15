@@ -9,11 +9,13 @@ from uuid import uuid4
 
 import pytest
 from app.security import (
+    JOIN_CODE_ALPHABET,
     TokenCodec,
     TokenError,
     generate_invite_code,
     generate_join_code,
     hash_invite_code,
+    normalize_join_code,
 )
 
 from tests.conftest import make_settings
@@ -113,3 +115,11 @@ def test_professor_jwt_round_trip_and_wrong_secret() -> None:
     other = TokenCodec(make_settings(jwt_secret="another-secret-" + "z" * 40))
     with pytest.raises(AppError):
         other.verify_professor_access(token)
+
+
+def test_join_code_reads_lookalike_letters_as_digits() -> None:
+    # A code copied from a projector: O for zero, I and L for one, lower case and a dash.
+    assert normalize_join_code(" ov5-fb4 ") == "0V5FB4"
+    assert normalize_join_code("IL2K9Z") == "112K9Z"
+    assert not set("ILOU") & set(JOIN_CODE_ALPHABET)
+    assert normalize_join_code("0V5FB4") == "0V5FB4"

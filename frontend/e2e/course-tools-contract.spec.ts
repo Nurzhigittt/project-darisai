@@ -16,7 +16,7 @@ const zeroConceptId = "44444444-4444-4444-8444-444444444444";
 const suppressedConceptId = "55555555-5555-4555-8555-555555555555";
 const token = "test-only-course-tools-token";
 const stamp = "2026-11-25T12:00:00Z";
-const autonomyPath = `/api/v1/lectures/${lectureId}/concept-autonomy`;
+const autonomyPath = `/api/v1/courses/${courseId}/concept-autonomy`;
 const label = (key: string) => dictionaries.en[key] ?? key;
 
 const course: Course = { id: courseId, title: "Mechanics", created_at: stamp };
@@ -32,9 +32,9 @@ const cohort: CohortMemory = {
   generated_at: stamp,
   interpretation_note: "Signal and Ripple cluster metrics are observed events, not comprehension measures. Absence of signals or clusters is not evidence of understanding.",
   concepts: [
-    { concept_canonical_id: conceptId, status: "ready", observed_lectures: 8, mean_signal_events_per_lecture: 2.125, signal_observed_lecture_share: 0.625, cluster_observed_lecture_share: 0.25, mean_cluster_peak_intensity: 0.375 },
-    { concept_canonical_id: zeroConceptId, status: "ready", observed_lectures: 6, mean_signal_events_per_lecture: 0, signal_observed_lecture_share: 0, cluster_observed_lecture_share: 0, mean_cluster_peak_intensity: null },
-    { concept_canonical_id: suppressedConceptId, status: "insufficient_history", observed_lectures: null, mean_signal_events_per_lecture: null, signal_observed_lecture_share: null, cluster_observed_lecture_share: null, mean_cluster_peak_intensity: null },
+    { concept_canonical_id: conceptId, concept_title: "Net force", status: "ready", observed_lectures: 8, mean_signal_events_per_lecture: 2.125, signal_observed_lecture_share: 0.625, cluster_observed_lecture_share: 0.25, mean_cluster_peak_intensity: 0.375 },
+    { concept_canonical_id: zeroConceptId, concept_title: "Friction", status: "ready", observed_lectures: 6, mean_signal_events_per_lecture: 0, signal_observed_lecture_share: 0, cluster_observed_lecture_share: 0, mean_cluster_peak_intensity: null },
+    { concept_canonical_id: suppressedConceptId, concept_title: "Momentum", status: "insufficient_history", observed_lectures: null, mean_signal_events_per_lecture: null, signal_observed_lecture_share: null, cluster_observed_lecture_share: null, mean_cluster_peak_intensity: null },
   ],
 };
 
@@ -51,7 +51,8 @@ async function setup(page: Page, holdMutations = false) {
   let policy: ConceptAutonomy = {
     lecture_id: lectureId, course_id: courseId, concept_canonical_id: conceptId,
     concept_title: "Net force", mode: "locked", approvals: 0, rejections: 0,
-    eligible: false, updated_at: null,
+    // Eligible: these tests cover the confirmation flow; the eligibility gate has its own unit tests.
+    eligible: true, updated_at: null,
   };
   const changes: Array<{ path: string; method: string; body: AutonomyUpdate }> = [];
   const pendingResponses: Array<() => void> = [];
@@ -97,6 +98,15 @@ async function setup(page: Page, holdMutations = false) {
   };
 }
 
+// On a phone the theme switch lives in the account menu; open it, switch, and close it again.
+async function switchTheme(page: Page) {
+  const toggle = page.getByRole("button", { name: label("theme.toggle") });
+  const inMenu = !(await toggle.isVisible());
+  if (inMenu) await page.getByRole("button", { name: label("shell.account.menu") }).click();
+  await toggle.click();
+  if (inMenu) await page.keyboard.press("Escape");
+}
+
 async function assertAccessibleWithoutPageOverflow(page: Page) {
   await waitForCssTransitions(page);
   const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
@@ -109,13 +119,13 @@ test("contract fixture: cohort zero, missing and suppressed values remain access
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`/cohort/${courseId}`);
   await expect(page.getByRole("table")).toBeVisible();
-  const ready = page.getByRole("row", { name: new RegExp(conceptId) });
+  const ready = page.getByRole("row", { name: /Net force/ });
   await expect(ready.getByRole("cell", { name: "62.5%", exact: true })).toBeVisible();
-  const zero = page.getByRole("row", { name: new RegExp(zeroConceptId) });
+  const zero = page.getByRole("row", { name: /Friction/ });
   await expect(zero.getByRole("cell", { name: "0", exact: true })).toHaveCount(1);
   await expect(zero.getByRole("cell", { name: "0%", exact: true })).toHaveCount(2);
   await expect(zero.getByRole("cell", { name: label("cohort.noValue"), exact: true })).toHaveCount(1);
-  const suppressed = page.getByRole("row", { name: new RegExp(suppressedConceptId) });
+  const suppressed = page.getByRole("row", { name: /Momentum/ });
   await expect(suppressed.getByRole("cell")).toHaveCount(1);
   await expect(suppressed.getByRole("cell")).toHaveAttribute("colspan", "5");
   await expect(suppressed.getByRole("cell")).toHaveText(label("cohort.suppressed"));
@@ -125,14 +135,15 @@ test("contract fixture: cohort zero, missing and suppressed values remain access
   await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.locator("main")).toBeFocused();
+  // On a phone each concept's measures stack under it as labelled values: nothing hides behind a sideways scroll,
+  // so the table region is not an extra keyboard stop.
   const region = page.getByRole("region", { name: label("cohort.tableRegion") });
-  await region.focus();
-  await expect(region).toBeFocused();
-  expect(await region.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
-  await page.keyboard.press("ArrowRight");
-  await expect.poll(() => region.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+  expect(await region.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+  await expect(region).not.toHaveAttribute("tabindex");
+  await expect(page.getByText(label("cohort.scroll"))).toHaveCount(0);
+  await expect(ready.getByText(label("cohort.signalShare"), { exact: true })).toBeVisible();
   await assertAccessibleWithoutPageOverflow(page);
-  await page.getByRole("button", { name: "Switch theme" }).click();
+  await switchTheme(page);
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await assertAccessibleWithoutPageOverflow(page);
 });
@@ -140,6 +151,7 @@ test("contract fixture: cohort zero, missing and suppressed values remain access
 test("contract fixture: keyboard cancellation sends no PUT, and allow or revoke waits for the course permission response", async ({ page }) => {
   const fixture = await setup(page, true);
   await page.goto(`/settings/autonomy/${lectureId}`);
+  await page.waitForURL(`**/courses/${courseId}/autonomy`);
   const article = page.locator("article");
   const allow = page.getByRole("button", { name: label("autonomy.allow"), exact: true });
   await allow.focus();
@@ -189,10 +201,10 @@ test("contract fixture: keyboard cancellation sends no PUT, and allow or revoke 
 test("contract fixture: autonomy and confirmation dialog pass mobile light and dark accessibility checks", async ({ page }) => {
   const fixture = await setup(page);
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(`/settings/autonomy/${lectureId}`);
+  await page.goto(`/courses/${courseId}/autonomy`);
   await expect(page.getByRole("heading", { name: "Net force", exact: true })).toBeVisible();
   for (const theme of ["light", "dark"] as const) {
-    if (theme === "dark") await page.getByRole("button", { name: "Switch theme" }).click();
+    if (theme === "dark") await switchTheme(page);
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
     await assertAccessibleWithoutPageOverflow(page);
     const allow = page.getByRole("button", { name: label("autonomy.allow"), exact: true });

@@ -1,8 +1,9 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CourseScreen } from "@/features/courses/course-screen";
 import { CoursesScreen } from "@/features/courses/courses-screen";
+import { ToastProvider } from "@/components/ui/toast";
 import type { Course, Lecture } from "@/lib/api/client";
 import { getProfessorSession } from "@/lib/auth/professor";
 import { I18nProvider } from "@/lib/i18n";
@@ -30,7 +31,7 @@ const lectures = [
   lecture("44444444-4444-4444-8444-444444444444", "Pascal's law", { status: "scheduled", accepted_signals: 0, unique_participants: null }),
 ];
 
-const wrap = (node: React.ReactNode) => render(<I18nProvider><ThemeProvider>{node}</ThemeProvider></I18nProvider>);
+const wrap = (node: React.ReactNode) => render(<I18nProvider><ThemeProvider><ToastProvider>{node}</ToastProvider></ThemeProvider></I18nProvider>);
 
 function api(status?: number) {
   return stubFetch((url) => {
@@ -45,6 +46,13 @@ beforeEach(() => {
   localStorage.clear();
   localStorage.setItem("daris.locale", "en");
   navigation.replace.mockReset();
+  navigation.push.mockReset();
+  Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
+    configurable: true, value: function (this: HTMLDialogElement) { this.setAttribute("open", ""); },
+  });
+  Object.defineProperty(HTMLDialogElement.prototype, "close", {
+    configurable: true, value: function (this: HTMLDialogElement) { this.removeAttribute("open"); this.dispatchEvent(new Event("close")); },
+  });
 });
 afterEach(() => { vi.unstubAllGlobals(); localStorage.clear(); });
 
@@ -77,6 +85,26 @@ describe("CoursesScreen", () => {
   });
 });
 
+describe("CoursesScreen first use", () => {
+  it("creates the first course and opens it", async () => {
+    signInProfessor();
+    const created = { id: "66666666-6666-4666-8666-666666666666", title: "Optics", created_at: "2026-12-01T12:00:00Z" };
+    stubFetch((url, init) => {
+      if (url.pathname === "/api/v1/courses" && init.method === "POST") return json(created, 201);
+      if (url.pathname === "/api/v1/courses") return json([]);
+      if (url.pathname === "/api/v1/lectures") return json([]);
+      return apiFailure(404);
+    });
+    wrap(<CoursesScreen />);
+    expect(await screen.findByRole("heading", { name: label("courses.empty") })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: label("lectures.newCourse") }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByRole("textbox", { name: label("lectures.courseName") }), { target: { value: "Optics" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: label("lectures.createCourse") }));
+    await waitFor(() => expect(navigation.push).toHaveBeenCalledWith(`/courses/${created.id}`));
+  });
+});
+
 describe("CourseScreen", () => {
   it("shows the course's lectures with results and the history tab", async () => {
     signInProfessor();
@@ -87,6 +115,27 @@ describe("CourseScreen", () => {
     expect(screen.getByRole("link", { name: label("course.tabs.lectures") })).toHaveAttribute("aria-current", "page");
     expect(screen.getByText(/45 min · 12 signals/)).toBeInTheDocument();
     expect(screen.getByText(label("lectures.notStarted"))).toBeInTheDocument();
+  });
+
+  it("starts the first lecture of an empty course from the course page, with the course chosen", async () => {
+    signInProfessor();
+    const created = "55555555-5555-4555-8555-555555555555";
+    const transport = stubFetch((url, init) => {
+      if (url.pathname === "/api/v1/courses") return json(courses);
+      if (url.pathname === "/api/v1/lectures" && init.method === "POST") return json({ ...lectures[0], lecture_id: created, course_id: empty }, 201);
+      if (url.pathname === "/api/v1/lectures") return json(lectures);
+      return apiFailure(404);
+    });
+    wrap(<CourseScreen courseId={empty} />);
+    expect(await screen.findByRole("heading", { name: label("courses.noLectures") })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: label("prof.home.new") }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByRole("combobox", { name: label("prof.home.course") })).toHaveValue(empty);
+    fireEvent.change(within(dialog).getByRole("textbox", { name: label("prof.home.lectureTitle") }), { target: { value: "Refraction" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: label("prof.home.create") }));
+    await waitFor(() => expect(navigation.push).toHaveBeenCalledWith(`/p/${created}`));
+    const post = transport.mock.calls.find(([, init]) => init?.method === "POST");
+    expect(JSON.parse(String(post?.[1]?.body))).toMatchObject({ course_id: empty, title: "Refraction" });
   });
 
   it("says when the course does not exist", async () => {

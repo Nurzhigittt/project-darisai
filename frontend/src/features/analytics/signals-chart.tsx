@@ -5,8 +5,8 @@ import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type P
 import type { Summary } from "@/lib/api/client";
 import { useI18n } from "@/lib/i18n";
 
-type Point = { minute: number; signals: number; unique: number };
-type Band = { start: number; end: number };
+type Point = { minute: number; signals: number; unique: number; partialSeconds?: number };
+type Band = { id: string; start: number; end: number };
 
 const HEIGHT = 200;
 const PAD = { top: 14, right: 14, bottom: 30, left: 34 };
@@ -17,10 +17,31 @@ export function minuteSeries(timeline: Summary["timeline"], durationMs: number):
   const byMinute = new Map(timeline.map((item) => [item.minute, item]));
   const lastBucket = timeline.reduce((last, item) => Math.max(last, item.minute), 0);
   const total = Math.max(1, Math.ceil(durationMs / 60_000), lastBucket + 1);
+  // The final minute of a lecture is usually cut short; its lower count is not a drop in signals.
+  const remainderMs = durationMs % 60_000;
+  const partialMinute = remainderMs > 0 && total === Math.ceil(durationMs / 60_000) ? total - 1 : -1;
   return Array.from({ length: total }, (_, minute) => {
     const item = byMinute.get(minute);
-    return { minute, signals: item?.signals ?? 0, unique: item?.unique ?? 0 };
+    const point: Point = { minute, signals: item?.signals ?? 0, unique: item?.unique ?? 0 };
+    if (minute === partialMinute) point.partialSeconds = Math.max(1, Math.round(remainderMs / 1000));
+    return point;
   });
+}
+
+/**
+ * Where the time axis ends, in minutes: the real end of the lecture when its last
+ * minute was cut short, otherwise the end of the last whole minute bucket. Points,
+ * ticks and moment bands all share this one absolute scale.
+ */
+export function chartDomainEnd(points: Point[], durationMs: number): number {
+  const last = points[points.length - 1];
+  if (last?.partialSeconds !== undefined) return Math.max(durationMs, 1_000) / 60_000;
+  return Math.max(1, points.length);
+}
+
+/** The x position of a minute bucket: the middle of the part of it the lecture lasted. */
+export function bucketCentre(minute: number, domainEnd: number): number {
+  return (minute + Math.min(minute + 1, domainEnd)) / 2;
 }
 
 function niceMax(value: number): number {
@@ -54,7 +75,7 @@ function useWidth<T extends HTMLElement>() {
  * as rose bands behind it. Hover or arrow keys show the exact minute; the same numbers
  * are available as a table below.
  */
-export function SignalsChart({ summary }: { summary: Summary }) {
+export function SignalsChart({ summary, highlight = null }: { summary: Summary; highlight?: string | null }) {
   const { t } = useI18n();
   const { ref, width } = useWidth<HTMLDivElement>();
   const gradientId = useId();
@@ -62,6 +83,7 @@ export function SignalsChart({ summary }: { summary: Summary }) {
   const bands: Band[] = useMemo(
     () =>
       summary.clarification_moments.map((moment) => ({
+        id: moment.cluster_id,
         start: moment.start_ms / 60_000,
         end: (moment.end_ms ?? summary.duration_ms) / 60_000,
       })),
@@ -70,22 +92,31 @@ export function SignalsChart({ summary }: { summary: Summary }) {
   const [active, setActive] = useState<number | null>(null);
 
   const total = points.length;
+  const domainEnd = chartDomainEnd(points, summary.duration_ms);
   const plotW = width - PAD.left - PAD.right;
   const plotH = HEIGHT - PAD.top - PAD.bottom;
   const yMax = niceMax(Math.max(...points.map((point) => point.signals)));
-  const xAt = (minute: number) => PAD.left + (minute / total) * plotW;
-  const xOf = (index: number) => xAt(index + 0.5);
+  const xAt = (minute: number) => PAD.left + (Math.min(Math.max(minute, 0), domainEnd) / domainEnd) * plotW;
+  const xOf = (index: number) => xAt(bucketCentre(index, domainEnd));
   const yOf = (value: number) => PAD.top + plotH - (value / yMax) * plotH;
 
-  const line = points.map((point, index) => `${index === 0 ? "M" : "L"}${xOf(index).toFixed(1)},${yOf(point.signals).toFixed(1)}`).join(" ");
-  const area = `${line} L${xOf(total - 1).toFixed(1)},${yOf(0)} L${xOf(0).toFixed(1)},${yOf(0)} Z`;
-  const step = TICK_STEPS.find((candidate) => (plotW / total) * candidate >= 48) ?? 60;
-  const xTicks = Array.from({ length: Math.floor((total - 1) / step) + 1 }, (_, index) => index * step);
+  const path = (from: number, to: number) => points.slice(from, to + 1)
+    .map((point, offset) => `${offset === 0 ? "M" : "L"}${xOf(from + offset).toFixed(1)},${yOf(point.signals).toFixed(1)}`).join(" ");
+  const partial = points[total - 1]?.partialSeconds !== undefined && total > 1;
+  // A partial final minute is drawn dashed so its lower count does not read as a real decline.
+  const line = path(0, partial ? total - 2 : total - 1);
+  const partialLine = partial ? path(total - 2, total - 1) : "";
+  const area = `${path(0, total - 1)} L${xOf(total - 1).toFixed(1)},${yOf(0)} L${xOf(0).toFixed(1)},${yOf(0)} Z`;
+  // Short lectures have too few points for a line to read; mark every minute.
+  const showDots = total <= 12;
+  // Ticks mark where each minute starts, on the same scale as the moment bands.
+  const step = TICK_STEPS.find((candidate) => (plotW / domainEnd) * candidate >= 48) ?? 60;
+  const xTicks = Array.from({ length: Math.floor(Math.max(0, domainEnd - 0.001) / step) + 1 }, (_, index) => index * step);
   const yTicks = [0, yMax / 2, yMax];
 
   function pick(event: PointerEvent<SVGRectElement>) {
     const box = event.currentTarget.getBoundingClientRect();
-    const minute = Math.floor(((event.clientX - box.left) / box.width) * total);
+    const minute = Math.floor(((event.clientX - box.left) / box.width) * domainEnd);
     setActive(Math.min(total - 1, Math.max(0, minute)));
   }
 
@@ -141,23 +172,27 @@ export function SignalsChart({ summary }: { summary: Summary }) {
               </text>
             </g>
           ))}
-          {bands.map((band, index) => (
-            <g key={index}>
-              <rect
-                x={xAt(band.start)}
-                y={PAD.top}
-                width={Math.max(3, xAt(band.end) - xAt(band.start))}
-                height={plotH}
-                fill="var(--moment)"
-                fillOpacity="0.12"
-              />
-              <rect x={xAt(band.start)} y={PAD.top} width={Math.max(3, xAt(band.end) - xAt(band.start))} height={3} rx={1.5} fill="var(--moment)" />
-            </g>
-          ))}
+          {bands.map((band) => {
+            // A moment chosen in the list above stands out; the others step back without disappearing.
+            const chosen = highlight === band.id;
+            const dimmed = highlight !== null && !chosen;
+            const bandWidth = Math.max(3, xAt(band.end) - xAt(band.start));
+            return (
+              <g key={band.id} data-moment-band={band.id} data-highlighted={chosen || undefined} className="transition-opacity duration-200" opacity={dimmed ? 0.4 : 1}>
+                <rect x={xAt(band.start)} y={PAD.top} width={bandWidth} height={plotH} fill="var(--moment)" fillOpacity={chosen ? 0.26 : 0.12} />
+                {chosen ? <rect x={xAt(band.start)} y={PAD.top} width={bandWidth} height={plotH} fill="none" stroke="var(--moment)" strokeWidth={1.5} /> : null}
+                <rect x={xAt(band.start)} y={PAD.top} width={bandWidth} height={3} rx={1.5} fill="var(--moment)" />
+              </g>
+            );
+          })}
           <path d={area} fill={`url(#${gradientId})`} />
           <path d={line} fill="none" stroke="var(--signal)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+          {partialLine ? <path d={partialLine} fill="none" stroke="var(--signal)" strokeWidth={2} strokeDasharray="4 4" strokeLinecap="round" /> : null}
+          {showDots ? points.map((point, index) => (
+            <circle key={point.minute} cx={xOf(index)} cy={yOf(point.signals)} r={total === 1 ? 5 : 3} fill="var(--signal)" stroke="var(--surface)" strokeWidth={1.5} />
+          )) : null}
           {xTicks.map((minute) => (
-            <text key={minute} x={xOf(minute)} y={HEIGHT - 10} textAnchor="middle" className="fill-muted text-[11px]">
+            <text key={minute} x={xAt(minute)} y={HEIGHT - 10} textAnchor="middle" className="fill-muted text-[11px]">
               {minute}
             </text>
           ))}
@@ -185,9 +220,11 @@ export function SignalsChart({ summary }: { summary: Summary }) {
             style={{ left: tooltipLeft, top: Math.max(0, yOf(current.signals) - 12) }}
           >
             {t("results.tooltip", { minute: current.minute, signals: current.signals, unique: current.unique })}
+            {current.partialSeconds !== undefined ? <span className="block text-xs text-muted">{t("results.partialMinute", { seconds: current.partialSeconds })}</span> : null}
           </div>
         ) : null}
         <p className="mt-1 text-center text-xs text-muted">{t("results.chartAxis")}</p>
+        {partial ? <p className="mt-1 text-center text-xs text-muted">{t("results.partialNote", { seconds: points[total - 1]?.partialSeconds ?? 0 })}</p> : null}
       </div>
       <details className="mt-4 text-sm">
         <summary className="min-h-11 cursor-pointer content-center font-semibold text-primary">{t("results.table")}</summary>
@@ -203,7 +240,7 @@ export function SignalsChart({ summary }: { summary: Summary }) {
             <tbody>
               {points.map((point) => (
                 <tr key={point.minute} className="border-t border-border">
-                  <td className="px-3 py-1.5">{point.minute}</td>
+                  <td className="px-3 py-1.5">{point.minute}{point.partialSeconds !== undefined ? <span className="ml-1 text-muted">({t("results.partialMinute", { seconds: point.partialSeconds })})</span> : null}</td>
                   <td className="px-3 py-1.5">{point.signals}</td>
                   <td className="px-3 py-1.5">{point.unique}</td>
                 </tr>

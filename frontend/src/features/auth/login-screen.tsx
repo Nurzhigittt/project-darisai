@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, GraduationCap, KeyRound, ShieldCheck } from "lucide-react";
+import { ArrowLeft, KeyRound, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
@@ -29,7 +29,10 @@ export function LoginScreen() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!inviteCode.trim()) return;
+    if (!inviteCode.trim()) {
+      setError(t("prof.login.required"));
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
@@ -60,10 +63,7 @@ export function LoginScreen() {
             <ArrowLeft aria-hidden className="size-4" />
             {t("common.back")}
           </Link>
-          <div className="mt-6 flex size-14 items-center justify-center rounded-2xl border border-primary/10 bg-surface/80 text-primary shadow-soft">
-            <GraduationCap aria-hidden className="size-7" />
-          </div>
-          <h1 className="mt-6 text-[clamp(2.2rem,4.8vw,4rem)] font-bold leading-[1.06]">
+          <h1 className="type-page-title mt-6">
             {t("prof.login.title")}
           </h1>
           <p className="mt-4 max-w-lg text-lg leading-8 text-muted">
@@ -89,7 +89,9 @@ export function LoginScreen() {
                 setInviteCode(event.target.value);
                 setError(null);
               }}
-              autoComplete="one-time-code"
+              // Not "one-time-code": that invites SMS autofill for a code that never arrives by SMS.
+              autoComplete="off"
+              autoCapitalize="characters"
               spellCheck={false}
               autoFocus
               error={error}
@@ -99,9 +101,11 @@ export function LoginScreen() {
               {loading ? t("prof.login.checking") : t("prof.login.cta")}
             </Button>
           </form>
-          <p className="mt-5 border-t border-border pt-4 text-xs leading-5 text-muted">
-            {t("prof.login.devNote")}
-          </p>
+          {process.env.NODE_ENV === "development" ? (
+            <p className="mt-5 border-t border-border pt-4 text-xs leading-5 text-muted">
+              {t("prof.login.devNote")}
+            </p>
+          ) : null}
         </div>
       </main>
     </div>

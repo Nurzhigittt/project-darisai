@@ -60,4 +60,15 @@ describe("local learning history removal", () => {
     expect(clear).toHaveBeenCalledExactlyOnceWith(lectureId);
     expect(screen.queryByText(label("library.cleared"))).not.toBeInTheDocument();
   });
+
+  it("leads each lecture with its title, then course and join date, with no icon tile", async () => {
+    render(view());
+    const heading = await screen.findByRole("heading", { level: 2, name: "Local mechanics lecture" });
+    const card = heading.closest("li")!;
+    expect(card.firstElementChild).toBe(heading);
+    const date = card.querySelector("time");
+    expect(date).toHaveAttribute("dateTime", "2026-11-26T10:00:00Z");
+    expect(date?.parentElement).toHaveTextContent("Physics · 26 Nov 2026");
+    expect(card.querySelector("svg.lucide-book-open")).toBeNull();
+  });
 });

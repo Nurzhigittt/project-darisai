@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
+import { JoinCode } from "@/components/ui/join-code";
 import { copyText } from "@/lib/clipboard";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -63,19 +64,21 @@ export function QRCodePanel({
           bgColor="#FFFFFF"
           fgColor="#122C34"
           marginSize={2}
-          aria-label={`QR code joining ${title}`}
+          aria-label={t("prof.live.qrLabel", { title })}
           role="img"
           className="h-auto max-w-full"
         />
       </div>
-      <p className="mt-5 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
-        {t("prof.live.code")}
-      </p>
-      <p
-        data-testid="join-code"
-        className="mt-1 font-mono text-[clamp(1.9rem,7vw,2.65rem)] font-semibold tracking-[0.15em] text-foreground"
-      >
-        {code}
+      {/* A plain label on the code's own baseline, not a tracked eyebrow above it. */}
+      {/* The label takes the paragraph's colour so a host panel (the berry invitation) can recolour it. */}
+      <p className="mt-5 flex flex-wrap items-baseline justify-center gap-x-3 gap-y-1 text-muted">
+        <span className="text-sm">{t("prof.live.code")}</span>
+        <span
+          data-testid="join-code"
+          className="font-display text-[clamp(1.9rem,7vw,2.65rem)] font-semibold tabular-nums text-foreground [--join-tracking:0.15em] [letter-spacing:var(--join-tracking)]"
+        >
+          <JoinCode code={code} />
+        </span>
       </p>
       {showInstructions ? (
         <p className="mt-2 max-w-sm text-sm leading-6 text-muted">
@@ -102,7 +105,7 @@ export function QRCodePanel({
         {presentationHref ? (
           <a
             href={presentationHref}
-            className="inline-flex min-h-10 items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold text-foreground hover:bg-primary-soft/60"
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold text-foreground hover:bg-primary-soft/60"
           >
             <ExternalLink aria-hidden className="size-4" />
             {t("prof.live.present")}

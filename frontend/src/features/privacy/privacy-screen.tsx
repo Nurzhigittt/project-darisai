@@ -1,42 +1,32 @@
 "use client";
 
-import { Database, KeyRound, LockKeyhole, ShieldCheck, Timer, Users } from "lucide-react";
+
 
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
-import { api, API_URL, type PrivacyManifest } from "@/lib/api/client";
+import { api, type PrivacyManifest } from "@/lib/api/client";
 import { useApiResource } from "@/lib/hooks/use-api-resource";
 import { useI18n } from "@/lib/i18n";
 
-function ListBlock({
-  title,
-  items,
-  icon,
-}: {
-  title: string;
-  items: string[];
-  icon: React.ReactNode;
-}) {
+const PLAIN_SECTIONS = [
+  { id: "not", title: "privacy.plain.notTitle", items: ["privacy.plain.not1", "privacy.plain.not2", "privacy.plain.not3"] },
+  { id: "keep", title: "privacy.plain.keepTitle", items: ["privacy.plain.keep1", "privacy.plain.keep2", "privacy.plain.keep3"] },
+  { id: "time", title: "privacy.plain.timeTitle", items: ["privacy.plain.time1", "privacy.plain.time2", "privacy.plain.time3"] },
+  { id: "see", title: "privacy.plain.seeTitle", items: ["privacy.plain.see1", "privacy.plain.see2"] },
+  { id: "limits", title: "privacy.plain.limitTitle", items: ["privacy.plain.limit1", "privacy.plain.limit2"] },
+] as const;
+
+function ManifestList({ title, items }: { title: string; items: string[] }) {
   return (
-    <Card className="h-full">
-      <div className="flex items-center gap-3">
-        <div className="grid size-12 shrink-0 place-items-center rounded-2xl bg-primary-soft text-primary">
-          {icon}
-        </div>
-        <h2 className="text-xl font-bold leading-7">{title}</h2>
-      </div>
-      <ul className="mt-6 space-y-3 border-t border-border/70 pt-5 text-sm leading-7 text-muted">
-        {items.map((item) => (
-          <li key={item} className="flex gap-2.5">
-            <span aria-hidden className="mt-2 size-1.5 shrink-0 rounded-full bg-primary/60" />
-            <span>{item}</span>
-          </li>
-        ))}
+    <section className="min-w-0">
+      <h3 className="text-base font-bold">{title}</h3>
+      <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-6 text-muted marker:text-primary/60">
+        {items.map((item) => <li key={item}>{item}</li>)}
       </ul>
-    </Card>
+    </section>
   );
 }
 
@@ -44,118 +34,81 @@ const loadManifest = (): Promise<PrivacyManifest> => api.getPrivacyManifest();
 
 export function PrivacyScreen() {
   const { t } = useI18n();
-  const { data: manifest, loading, error } = useApiResource(loadManifest);
+  const { data: manifest, loading, error, reload } = useApiResource(loadManifest);
 
   return (
     <div className="app-page">
       <SiteHeader current="privacy" />
       <main id="main" className="container-page py-8 sm:py-12">
         <div className="app-hero">
-          <div className="flex size-14 items-center justify-center rounded-2xl border border-primary/10 bg-surface/80 text-primary shadow-soft">
-            <ShieldCheck aria-hidden className="size-6" />
-          </div>
-          <h1 className="mt-6 max-w-3xl text-[clamp(2.2rem,4.8vw,4rem)] font-bold leading-[1.06]">
+          <h1 className="type-page-title max-w-3xl">
             {t("privacy.title")}
           </h1>
           <p className="mt-5 max-w-3xl text-lg leading-8 text-muted">{t("privacy.intro")}</p>
         </div>
 
-        {loading ? (
-          <div className="mt-10 grid gap-4 md:grid-cols-2">
-            <Skeleton className="h-64" />
-            <Skeleton className="h-64" />
-            <Skeleton className="h-64" />
-            <Skeleton className="h-64" />
-          </div>
-        ) : error || !manifest ? (
-          <div className="mt-10">
-            <ErrorState
-              title={t("privacy.unavailable")}
-              body={t("errors.network")}
-              action={
-                <a
-                  href={`${API_URL}/api/v1/privacy/manifest`}
-                  className="inline-flex min-h-11 items-center app-primary-button rounded-xl px-5 font-semibold text-primary-foreground"
-                >
-                  {t("common.retry")}
-                </a>
-              }
-            />
-          </div>
-        ) : (
-          <>
-            <div className="app-panel app-panel-mint mt-7 p-6 text-sm leading-7">
-              <span className="font-semibold">{manifest.summary}</span>
-              <span className="ml-2 text-muted">{t("privacy.source")}</span>
-            </div>
-
-            <div className="mt-6 grid gap-5 md:grid-cols-2">
-              <ListBlock
-                title={t("privacy.notCollected")}
-                items={manifest.not_collected}
-                icon={<LockKeyhole aria-hidden className="size-5" />}
-              />
-              <ListBlock
-                title={t("privacy.limitations")}
-                items={manifest.privacy_limitations}
-                icon={<Users aria-hidden className="size-5" />}
-              />
-              <ListBlock
-                title={t("privacy.retention")}
-                items={manifest.retention}
-                icon={<Timer aria-hidden className="size-5" />}
-              />
-              <ListBlock
-                title={t("privacy.verification")}
-                items={manifest.verification}
-                icon={<ShieldCheck aria-hidden className="size-5" />}
-              />
-            </div>
-
-            <section className="mt-12">
-              <div className="flex items-center gap-3">
-                <KeyRound aria-hidden className="size-5 text-primary" />
-                <h2 className="text-2xl font-bold">{t("privacy.credentials")}</h2>
-              </div>
-              <div className="mt-4 grid gap-4 lg:grid-cols-3">
-                {manifest.temporary_credentials.map((credential) => (
-                  <Card key={credential.name} className="app-panel-rose min-w-0">
-                    <h3 className="break-words text-lg font-bold">{credential.name}</h3>
-                    <p className="mt-1 text-xs font-semibold uppercase tracking-wide text-primary">
-                      {credential.lifetime}
-                    </p>
-                    <p className="mt-3 text-sm leading-6 text-muted">{credential.storage}</p>
-                    <p className="mt-3 text-xs leading-5 text-muted">{credential.notes}</p>
-                  </Card>
-                ))}
-              </div>
+        <div className="mt-10 border-t border-border">
+          {PLAIN_SECTIONS.map(({ id, title, items }) => (
+            <section key={id} aria-labelledby={`privacy-${id}`} className="grid gap-3 border-b border-border py-7 md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] md:gap-10">
+              <h2 id={`privacy-${id}`} className="text-xl font-bold leading-7">{t(title)}</h2>
+              <ul className="max-w-[65ch] space-y-3 text-base leading-7">
+                {items.map((item) => <li key={item}>{t(item)}</li>)}
+              </ul>
             </section>
+          ))}
+        </div>
 
-            <section className="mt-12">
-              <div className="flex items-center gap-3">
-                <Database aria-hidden className="size-5 text-primary" />
-                <h2 className="text-2xl font-bold">{t("privacy.collected")}</h2>
+        <details className="app-panel mt-10 min-w-0 px-5 py-5 sm:px-7">
+          <summary className="min-h-11 cursor-pointer content-center text-lg font-semibold">{t("privacy.technical")}</summary>
+          <p className="mt-2 text-sm text-muted">{t("privacy.technicalNote")}</p>
+          {loading ? (
+            <div className="mt-6 grid gap-4 md:grid-cols-2">
+              <Skeleton className="h-40" />
+              <Skeleton className="h-40" />
+            </div>
+          ) : error || !manifest ? (
+            <div className="mt-6">
+              <ErrorState
+                title={t("privacy.unavailable")}
+                body={t("errors.network")}
+                action={<Button onClick={() => void reload()}>{t("common.retry")}</Button>}
+              />
+            </div>
+          ) : (
+            <div lang="en">
+              <p className="mt-6 text-sm font-semibold leading-7">{manifest.summary}</p>
+              <div className="mt-6 grid gap-x-10 gap-y-8 md:grid-cols-2">
+                <ManifestList title={t("privacy.notCollected")} items={manifest.not_collected} />
+                <ManifestList title={t("privacy.limitations")} items={manifest.privacy_limitations} />
+                <ManifestList title={t("privacy.retention")} items={manifest.retention} />
+                <ManifestList title={t("privacy.verification")} items={manifest.verification} />
               </div>
-              <p className="mt-2 text-sm text-muted">{t("privacy.source")}</p>
-              <div className="mt-5 space-y-3">
+
+              <h3 className="mt-10 text-lg font-bold">{t("privacy.credentials")}</h3>
+              <dl className="mt-3 divide-y divide-border border-y border-border">
+                {manifest.temporary_credentials.map((credential) => (
+                  <div key={credential.name} className="grid gap-1 py-4 md:grid-cols-[minmax(0,14rem)_minmax(0,1fr)] md:gap-6">
+                    <dt className="font-semibold">{credential.name}<span className="mt-1 block text-xs font-normal text-muted">{credential.lifetime}</span></dt>
+                    <dd className="text-sm leading-6 text-muted">{credential.storage} {credential.notes}</dd>
+                  </div>
+                ))}
+              </dl>
+
+              <h3 className="mt-10 text-lg font-bold">{t("privacy.collected")}</h3>
+              <div className="mt-3 divide-y divide-border border-y border-border">
                 {manifest.tables.map((table) => (
-                  <details
-                    key={table.name}
-                    className="app-panel min-w-0 px-5 py-5 sm:px-7"
-                  >
-                    <summary className="cursor-pointer break-words font-semibold leading-7">
+                  <details key={table.name} className="min-w-0 py-3">
+                    <summary className="min-h-11 cursor-pointer content-center break-words leading-7">
                       <span className="font-mono text-sm text-primary">{table.name}</span>
-                      <span className="ml-3 text-sm font-normal text-muted">
-                        {table.purpose}
-                      </span>
+                      <span className="ml-3 text-sm text-muted">{table.purpose}</span>
                     </summary>
-                    <div className="mt-3 overflow-x-auto">
+                    <div className="mt-2 overflow-x-auto">
                       <table className="w-full text-left text-xs">
                         <thead className="text-muted">
                           <tr>
-                            <th className="py-1 pr-4 font-semibold">Column</th>
-                            <th className="py-1 pr-4 font-semibold">Type</th>
-                            <th className="py-1 font-semibold">Nullable</th>
+                            <th scope="col" className="py-1 pr-4 font-semibold">{t("privacy.column")}</th>
+                            <th scope="col" className="py-1 pr-4 font-semibold">{t("privacy.type")}</th>
+                            <th scope="col" className="py-1 font-semibold">{t("privacy.nullable")}</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -163,7 +116,7 @@ export function PrivacyScreen() {
                             <tr key={column.name} className="border-t border-border/70">
                               <td className="py-1.5 pr-4 font-mono">{column.name}</td>
                               <td className="py-1.5 pr-4">{column.type}</td>
-                              <td className="py-1.5">{column.nullable ? "yes" : "no"}</td>
+                              <td className="py-1.5">{t(column.nullable ? "privacy.yes" : "privacy.no")}</td>
                             </tr>
                           ))}
                         </tbody>
@@ -172,14 +125,13 @@ export function PrivacyScreen() {
                   </details>
                 ))}
               </div>
-            </section>
 
-            <p className="mt-8 break-words border-t border-border/70 pt-5 text-xs leading-6 text-muted">
-              Manifest version {manifest.version} · allowlisted personal field(s):{" "}
-              {(manifest.allowlisted_personal_fields ?? []).join(", ")}.
-            </p>
-          </>
-        )}
+              <p className="mt-6 break-words text-xs leading-6 text-muted">
+                {t("privacy.version", { version: manifest.version, fields: (manifest.allowlisted_personal_fields ?? []).join(", ") || "—" })}
+              </p>
+            </div>
+          )}
+        </details>
       </main>
       <SiteFooter />
     </div>

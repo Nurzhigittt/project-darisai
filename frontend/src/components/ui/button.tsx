@@ -13,7 +13,7 @@ const variants: Record<Variant, string> = {
     "border border-control bg-surface text-foreground hover:border-primary/60 hover:bg-primary-soft/60 active:translate-y-px",
   ghost: "text-foreground hover:bg-primary-soft/60",
   danger:
-    "bg-ripple-warm text-white hover:brightness-95 active:translate-y-px",
+    "bg-danger text-danger-foreground hover:brightness-95 active:translate-y-px",
   quiet: "bg-primary-soft text-foreground hover:bg-primary-soft/80",
 };
 

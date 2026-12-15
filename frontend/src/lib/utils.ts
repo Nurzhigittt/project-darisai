@@ -25,9 +25,19 @@ export function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
 
+/**
+ * Codes never contain I, L, O or U (backend JOIN_CODE_ALPHABET), so a letter typed
+ * from the projector that looks like a digit can only mean that digit.
+ */
+const JOIN_CODE_LOOKALIKES: Record<string, string> = { O: "0", I: "1", L: "1" };
+
 export function normalizeJoinCode(input: string): string {
-  // Preserve typed letters; the API decides whether the code exists.
-  return input.toUpperCase().replace(/[^0-9A-Z]/g, "").slice(0, 6);
+  // Other letters are kept as typed; the API decides whether the code exists.
+  return input
+    .toUpperCase()
+    .replace(/[OIL]/g, (letter) => JOIN_CODE_LOOKALIKES[letter] ?? letter)
+    .replace(/[^0-9A-Z]/g, "")
+    .slice(0, 6);
 }
 
 export function isJoinCodeComplete(input: string): boolean {

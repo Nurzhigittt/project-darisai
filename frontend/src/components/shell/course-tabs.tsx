@@ -5,12 +5,13 @@ import Link from "next/link";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
-/** «Лекции курса» and «История курса»: two views of one course, same underline tabs as a lecture. */
-export function CourseTabs({ courseId, current }: { courseId: string; current: "lectures" | "history" }) {
+/** The views of one course (lectures, memory, AI permissions): same underline tabs as a lecture. */
+export function CourseTabs({ courseId, current }: { courseId: string; current: "lectures" | "history" | "autonomy" }) {
   const { t } = useI18n();
   const tabs = [
     { id: "lectures", href: `/courses/${courseId}`, label: t("course.tabs.lectures") },
     { id: "history", href: `/cohort/${courseId}`, label: t("course.tabs.history") },
+    { id: "autonomy", href: `/courses/${courseId}/autonomy`, label: t("course.tabs.autonomy") },
   ] as const;
   return (
     <nav aria-label={t("course.tabs.label")} className="flex flex-wrap gap-2">

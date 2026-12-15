@@ -10,7 +10,8 @@ export type LectureTab = "live" | "results" | "recs";
 
 /**
  * Эфир, Итоги, Рекомендации. Results have data once the lecture has started;
- * recommendations only after it ends. A tab without data is shown disabled.
+ * recommendations only after it ends; the live view closes when it ends. A tab
+ * without data is shown disabled.
  */
 export function LectureTabs({
   lectureId,
@@ -25,21 +26,34 @@ export function LectureTabs({
 }) {
   const { t } = useI18n();
   const tabs: { id: LectureTab; href: string; label: string; available: boolean }[] = [
-    { id: "live", href: `/p/${lectureId}`, label: t("shell.tabs.live"), available: true },
+    // An ended lecture's live view only redirects to its results, so the tab says it is closed.
+    { id: "live", href: `/p/${lectureId}`, label: t("shell.tabs.live"), available: status !== "ended" },
     { id: "results", href: `/summary/${lectureId}`, label: t("shell.tabs.results"), available: status !== "scheduled" },
     { id: "recs", href: `/brief/${lectureId}`, label: t("shell.tabs.recs"), available: status === "ended" },
   ];
-  const anyLocked = tabs.some((tab) => !tab.available && tab.id !== current);
   return (
     <nav aria-label={t("shell.tabs.label")} className={cn("flex flex-wrap items-end gap-x-2 gap-y-1", className)}>
       {tabs.map((tab) => {
         const active = tab.id === current;
         const locked = !tab.available && !active;
-        const base = "inline-flex min-h-11 items-center px-3 font-semibold";
+        const base = "inline-flex min-h-11 items-center px-2 font-semibold sm:px-3";
         if (locked) {
+          // The reason sits inside the disabled tab, so nothing trails the row and wraps onto its underline.
+          // Each tab says its own condition: results open at the start, recommendations at the end.
+          const key = tab.id === "live" ? "liveEnded" : tab.id === "results" ? "afterStart" : "afterEnd";
+          const reason = t(`shell.tabs.${key}`);
           return (
-            <span key={tab.id} aria-disabled="true" className={cn(base, "cursor-not-allowed text-control")}>
-              {tab.label}
+            <span
+              key={tab.id}
+              aria-disabled="true"
+              title={reason}
+              className={cn(base, "cursor-not-allowed flex-col items-start justify-center py-1 text-control")}
+            >
+              <span className="leading-5">{tab.label}</span>
+              <span aria-hidden className="text-xs font-medium leading-4 text-muted">
+                {t(`shell.tabs.${key}Short`)}
+              </span>
+              <span className="sr-only">, {reason}</span>
             </span>
           );
         }
@@ -59,7 +73,6 @@ export function LectureTabs({
           </Link>
         );
       })}
-      {anyLocked ? <span className="self-center px-1 text-sm text-muted">{t("shell.tabs.afterEnd")}</span> : null}
     </nav>
   );
 }

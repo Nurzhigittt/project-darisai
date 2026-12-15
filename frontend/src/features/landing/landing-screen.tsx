@@ -1,19 +1,18 @@
 "use client";
 
-import { Check, Plus } from "lucide-react";
+import { Check, CircleQuestionMark, Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
 
 import { AppHeader } from "@/components/app-header";
-import { Logo } from "@/components/ui/logo";
+import { SiteFooter } from "@/components/site-footer";
+import { RippleOrb } from "@/components/ui/ripple-orb";
 import { useI18n } from "@/lib/i18n";
 import { isJoinCodeComplete, normalizeJoinCode } from "@/lib/utils";
 
 import { landingCopy } from "./landing-copy";
 import styles from "./landing.module.css";
-
-const githubUrl = process.env.NEXT_PUBLIC_GITHUB_URL ?? "https://github.com/Nurzhigittt/project-darisai";
 
 function SignalChart({ active = false }: { active?: boolean }) {
   return (
@@ -84,7 +83,8 @@ export function LandingScreen() {
                 <path d="M10 10L45 7L49 40L14 45Z" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
                 <path d="M18 19L37 17M20 26L39 24M21 34L31 33M6 20L8 48L39 51" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
               </svg>
-              <h2 id="join-title" className={styles.joinTitle}>{copy.join.title}</h2>
+              {/* Not a heading: the card comes before the h1 in reading order, and the region already carries this name. */}
+              <p id="join-title" className={styles.joinTitle}>{copy.join.title}</p>
             </div>
             <form onSubmit={handleJoin} noValidate className={styles.joinForm}>
               <label className={styles.joinLabel} htmlFor="lecture-code">{copy.join.label}</label>
@@ -106,7 +106,6 @@ export function LandingScreen() {
             </div>
           </div>
           <div className={styles.heroCopy}>
-            <p className={styles.eyebrow}>{copy.hero.eyebrow}</p>
             <h1 id="hero-title">{copy.hero.title} <span>{copy.hero.accent}<svg className={styles.underline} viewBox="0 0 430 17" fill="none" preserveAspectRatio="none" aria-hidden="true"><path d="M3 11C115 0 274 4 426 8M10 15C155 5 315 9 402 12" stroke="currentColor" strokeWidth="3" strokeLinecap="round" /></svg></span></h1>
             <p className={styles.heroBody}>{copy.hero.body}</p>
             <ul className={styles.heroChips}>{copy.hero.chips.map((chip) => <li key={chip}><Check size={16} aria-hidden="true" />{chip}</li>)}</ul>
@@ -116,7 +115,6 @@ export function LandingScreen() {
 
         <section className={`${styles.container} ${styles.demoSection}`}>
           <div className={styles.demoIntro}>
-            <p className={styles.eyebrow}>{copy.statement.eyebrow}</p>
             <h2>{copy.statement.title}</h2>
             <p>{copy.statement.body}</p>
           </div>
@@ -131,11 +129,22 @@ export function LandingScreen() {
                 <p className={styles.course}>{copy.demo.course}</p>
                 <h2>{copy.demo.topic}</h2>
                 <div className={styles.chartCaption}><span>{t("landing.illustration.room")}</span><span>{copy.demo.timer}</span></div>
-                <SignalChart active />
-                <div className={styles.chartAxis}><span>00:00</span><span>09:00</span><span>18:24</span></div>
-                <p className={`${styles.roomStatus} ${styles.roomStatusActive}`}>
+                {/* The lecturer's real orb, the same component as the live screen: the example tap moves it.
+                    Hidden from assistive tech: the status line below says the same in words, without the
+                    live screen's "updated live" note, which would be false for an example. */}
+                <div className={styles.demoOrb} aria-hidden="true">
+                  <RippleOrb
+                    state={demoActive ? "cluster" : "rising"}
+                    availability="ok"
+                    intensity={demoActive ? 0.9 : 0.3}
+                    statusLabel={demoActive ? "cluster" : "rising"}
+                    size="md"
+                    showLabel={false}
+                  />
+                </div>
+                <p className={`${styles.roomStatus} ${demoActive ? styles.roomStatusActive : ""}`} aria-live="polite">
                   <span aria-hidden="true" className={styles.statusMark} />
-                  {copy.demo.after}
+                  {demoActive ? copy.demo.after : t("ripple.rising")}
                 </p>
               </div>
             </div>
@@ -149,7 +158,7 @@ export function LandingScreen() {
                 title={demoActive ? copy.demo.reset : undefined}
                 className={styles.signalButton}
               >
-                {demoActive ? <Check size={20} aria-hidden="true" /> : <span aria-hidden="true" className={styles.signalSymbol}>?</span>}
+                {demoActive ? <Check size={20} aria-hidden="true" /> : <CircleQuestionMark size={20} aria-hidden="true" />}
                 {demoActive ? copy.demo.signalSent : copy.demo.signal}
               </button>
             </div>
@@ -159,7 +168,6 @@ export function LandingScreen() {
         </div>
 
         <section id="how" className={`${styles.container} ${styles.process}`}>
-          <p className={styles.eyebrow}>{copy.process.eyebrow}</p>
           <h2>{copy.process.title}</h2>
           <div className={styles.steps}>
             {copy.process.steps.map((step, index) => (
@@ -178,14 +186,12 @@ export function LandingScreen() {
         <section className={styles.roles}>
           <div className={`${styles.container} ${styles.rolesGrid}`}>
             <article id="students" className={styles.studentRole}>
-              <p className={styles.eyebrow}>{copy.roles.studentLabel}</p>
               <h2>{copy.roles.studentTitle}</h2>
               <p className={styles.roleBody}>{copy.roles.studentBody}</p>
               <ul>{copy.roles.studentPoints.map((point) => <li key={point}><Check size={17} aria-hidden="true" />{point}</li>)}</ul>
               <a href="#join" onClick={focusJoin} className={styles.textLink}>{copy.hero.studentCta}</a>
             </article>
             <article id="teachers" className={styles.teacherRole}>
-              <p className={styles.eyebrow}>{copy.roles.teacherLabel}</p>
               <h2>{copy.roles.teacherTitle}</h2>
               <p className={styles.roleBody}>{copy.roles.teacherBody}</p>
               <ul>{copy.roles.teacherPoints.map((point) => <li key={point}><Check size={17} aria-hidden="true" />{point}</li>)}</ul>
@@ -215,17 +221,7 @@ export function LandingScreen() {
         </section>
       </main>
 
-      <footer className={styles.footer}>
-        <div className={`${styles.container} ${styles.footerTop}`}>
-          <div><Logo className={styles.logo} /><p>{copy.footer.tagline}</p></div>
-          <nav aria-label={t("footer.product")}>
-            <Link href="/materials">{t("materials.title")}</Link>
-            <Link href="/privacy">{copy.footer.privacy}</Link>
-            <a href={githubUrl} target="_blank" rel="noreferrer">GitHub</a>
-          </nav>
-        </div>
-        <div className={`${styles.container} ${styles.footerBottom}`}><span>© {new Date().getFullYear()} DärisAI</span><span>{copy.footer.copyright}</span></div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

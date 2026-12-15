@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, CircleDot, Database, Radio, RefreshCw } from "lucide-react";
+import { CircleDot, Database, FileCog, MemoryStick, Radio, RefreshCw, Waypoints, type LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { SiteFooter } from "@/components/site-footer";
@@ -12,6 +12,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { api, type Status } from "@/lib/api/client";
 import { useApiResource } from "@/lib/hooks/use-api-resource";
 import { useI18n } from "@/lib/i18n";
+import { formatTime } from "@/lib/format-date";
+
+import { limitLabel, limitValue } from "./format-limit";
 
 const tone = {
   ok: "positive",
@@ -27,8 +30,22 @@ const componentTone = {
 
 const loadStatus = (): Promise<Status> => api.getStatus();
 
+/** One icon per service the API reports, so the cards can be told apart at a glance. */
+const COMPONENT_ICONS: Record<string, LucideIcon> = {
+  PostgreSQL: Database,
+  Redis: MemoryStick,
+  "WebSocket gateway": Radio,
+  "Axiom embedding": Waypoints,
+  "Materials worker": FileCog,
+};
+
+function ComponentIcon({ name }: { name: string }) {
+  const Icon = COMPONENT_ICONS[name] ?? CircleDot;
+  return <Icon aria-hidden className="size-5 text-primary" />;
+}
+
 export function StatusScreen() {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const [checkedAt, setCheckedAt] = useState<Date | null>(null);
   const { data: status, loading, error, reload } = useApiResource(loadStatus, {
     onSuccess: () => setCheckedAt(new Date()),
@@ -52,10 +69,7 @@ export function StatusScreen() {
       <main id="main" className="container-page py-8 sm:py-12">
         <div className="app-hero flex flex-wrap items-end justify-between gap-6">
           <div className="min-w-0">
-            <div className="flex size-14 items-center justify-center rounded-2xl border border-primary/10 bg-surface/80 text-primary shadow-soft">
-              <Activity aria-hidden className="size-6" />
-            </div>
-            <h1 className="mt-6 text-[clamp(2.2rem,4.8vw,3.8rem)] font-bold leading-[1.06]">
+            <h1 className="type-page-title">
               {t("status.title")}
             </h1>
             <p className="mt-4 max-w-2xl text-lg leading-8 text-muted">{t("status.intro")}</p>
@@ -83,17 +97,12 @@ export function StatusScreen() {
         ) : (
           <>
             <div className="app-panel app-panel-mint mt-7 flex flex-wrap items-center justify-between gap-5 p-6 sm:p-8">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted">
-                  {t("status.overall")}
-                </p>
-                <p className="mt-2 text-2xl font-bold">{overallLabel}</p>
-              </div>
+              <h2 className="text-2xl font-bold">{overallLabel}</h2>
               <div className="flex flex-wrap items-center gap-3">
-                <Badge tone={tone[status.status]}>{status.status}</Badge>
+                <Badge tone={tone[status.status]}>{t(`status.badge.${status.status}`)}</Badge>
                 <span className="text-xs text-muted">
                   {checkedAt
-                    ? t("status.updated", { time: checkedAt.toLocaleTimeString() })
+                    ? t("status.updated", { time: formatTime(checkedAt, locale) })
                     : ""}
                 </span>
               </div>
@@ -107,24 +116,18 @@ export function StatusScreen() {
                 >
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-2">
-                      {component.name === "PostgreSQL" ? (
-                        <Database aria-hidden className="size-5 text-primary" />
-                      ) : component.name === "Redis" ? (
-                        <CircleDot aria-hidden className="size-5 text-primary" />
-                      ) : (
-                        <Radio aria-hidden className="size-5 text-primary" />
-                      )}
+                      <ComponentIcon name={component.name} />
                       <h2 className="text-lg font-bold">{component.name}</h2>
                     </div>
                     <Badge tone={componentTone[component.status]}>
-                      {component.status}
+                      {t(`status.badge.${component.status}`)}
                     </Badge>
                   </div>
                   <p className="mt-5 break-words border-t border-border/70 pt-4 text-sm leading-6 text-muted">
                     {component.detail ?? t("status.probe")}
                   </p>
                   {typeof component.latency_ms === "number" ? (
-                    <p className="mt-3 font-mono text-2xl font-bold tabular-nums">
+                    <p className="mt-3 font-display text-2xl font-bold tabular-nums">
                       {component.latency_ms.toFixed(1)}
                       <span className="ml-1 text-xs font-normal text-muted">ms</span>
                     </p>
@@ -135,40 +138,27 @@ export function StatusScreen() {
               ))}
             </div>
 
-            <div className="mt-5 grid gap-5 sm:grid-cols-3">
-              <div className="app-panel app-panel-rose min-w-0 p-6">
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted">
-                  {t("status.connections")}
-                </p>
-                <p className="mt-3 break-words text-4xl font-bold tabular-nums">
-                  {status.websocket_connections}
-                </p>
-              </div>
-              <div className="app-panel app-panel-rose min-w-0 p-6">
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted">
-                  {t("status.signals")}
-                </p>
-                <p className="mt-3 break-words text-4xl font-bold tabular-nums">
-                  {status.accepted_signals_total}
-                </p>
-              </div>
-              <div className="app-panel app-panel-rose min-w-0 p-6">
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted">
-                  {t("status.rejected")}
-                </p>
-                <p className="mt-3 break-words text-4xl font-bold tabular-nums">
-                  {status.rejected_signals_total}
-                </p>
-              </div>
-            </div>
+            {/* Counters read as labelled values on one line each, not as a row of stat tiles. */}
+            <dl className="app-panel mt-5 grid gap-x-7 gap-y-1 p-6 sm:grid-cols-3">
+              {([
+                ["status.connections", status.websocket_connections],
+                ["status.signals", status.accepted_signals_total],
+                ["status.rejected", status.rejected_signals_total]
+              ] as const).map(([key, value]) => (
+                <div key={key} className="flex min-w-0 items-baseline justify-between gap-3 py-2">
+                  <dt className="min-w-0 break-words text-sm leading-5 text-muted">{t(key)}</dt>
+                  <dd className="font-display text-2xl font-bold tabular-nums">{value}</dd>
+                </div>
+              ))}
+            </dl>
 
             <section className="app-panel mt-7 p-6 sm:p-8">
               <h2 className="text-2xl font-bold">{t("status.limits")}</h2>
               <dl className="mt-6 grid gap-x-7 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
                 {Object.entries(status.limits ?? {}).map(([key, value]) => (
                   <div key={key} className="flex items-baseline justify-between gap-3 border-b border-border/70 pb-2">
-                    <dt className="min-w-0 break-words font-mono text-xs leading-5 text-muted">{key}</dt>
-                    <dd className="shrink-0 font-mono text-sm font-semibold">{String(value)}</dd>
+                    <dt className="min-w-0 break-words text-sm leading-5 text-muted">{limitLabel(key, t)}</dt>
+                    <dd className="min-w-0 max-w-[55%] text-right text-sm font-semibold leading-5 tabular-nums">{limitValue(key, value, t, locale)}</dd>
                   </div>
                 ))}
               </dl>

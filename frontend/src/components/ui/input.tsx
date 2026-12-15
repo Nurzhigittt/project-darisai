@@ -44,8 +44,8 @@ export function Input({
         className={cn(
           "flex min-h-12 items-center gap-2 rounded-xl border bg-surface px-4 transition-colors",
           error
-            ? "border-ripple-warm"
-            : "border-control focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15",
+            ? "border-danger"
+            : "border-control focus-within:border-primary focus-within:ring-1 focus-within:ring-primary",
         )}
       >
         {leading ? <span className="text-muted">{leading}</span> : null}
@@ -53,7 +53,7 @@ export function Input({
           id={inputId}
           className={cn(
             "min-w-0 flex-1 bg-transparent py-3 text-base text-foreground outline-none",
-            "placeholder:text-muted/75",
+            "placeholder:text-muted",
             className,
           )}
           aria-invalid={error ? true : undefined}
@@ -68,7 +68,7 @@ export function Input({
         </p>
       ) : null}
       {error ? (
-        <p id={`${inputId}-error`} className="text-sm font-medium text-[#9c431c] dark:text-[#f0b69d]">
+        <p id={`${inputId}-error`} className="text-sm font-medium text-danger">
           {error}
         </p>
       ) : null}

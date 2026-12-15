@@ -91,6 +91,14 @@ function PublicHeader({ current }: { current: PublicSection | null }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
+  // A signed-in lecturer reading a public page is offered their lectures, not the login.
+  const [signedIn, setSignedIn] = useState(false);
+  useEffect(() => {
+    setSignedIn(getProfessorSession() !== null);
+  }, []);
+  const account = signedIn
+    ? { id: "account", href: "/professor", label: t("shell.nav.myLectures"), icon: <List aria-hidden className="size-4" /> }
+    : { id: "login", href: "/login", label: t("shell.nav.teacherLogin"), icon: <LogIn aria-hidden className="size-4" /> };
   const items: Item[] = [
     { id: "home", href: "/", label: t("shell.nav.home"), icon: <Home aria-hidden className="size-4" /> },
     { id: "materials", href: "/materials", label: t("shell.nav.materials"), icon: <FolderOpen aria-hidden className="size-4" /> },
@@ -109,19 +117,18 @@ function PublicHeader({ current }: { current: PublicSection | null }) {
     >
       <div className="container-page flex items-center justify-between gap-4">
         <div className="flex min-w-0 items-center gap-6">
-          <Logo />
+          <Logo compact="narrow" />
           <SegmentedNav items={items} current={current} label={t("nav.main")} className="hidden lg:inline-flex" />
         </div>
         <div className="flex items-center gap-1.5">
-          <div className="hidden sm:block">
-            <LanguageSwitcher />
-          </div>
+          {/* Language stays in the bar on phones: a first visit is often in the wrong one. */}
+          <LanguageSwitcher />
           <ThemeSwitcher />
           <Link
-            href="/login"
+            href={account.href}
             className="ml-1 hidden min-h-11 items-center rounded-xl border border-control bg-surface px-4 text-sm font-semibold hover:bg-primary-soft/60 lg:inline-flex"
           >
-            {t("shell.nav.teacherLogin")}
+            {account.label}
           </Link>
           <IconButton
             ref={menuButton}
@@ -138,7 +145,7 @@ function PublicHeader({ current }: { current: PublicSection | null }) {
       {open ? (
         <nav id="mobile-navigation" aria-label={t("nav.main")} className="border-t border-border bg-surface px-5 py-4 lg:hidden">
           <ul className="grid gap-1 font-semibold">
-            {[...items, { id: "login", href: "/login", label: t("shell.nav.teacherLogin"), icon: <LogIn aria-hidden className="size-4" /> }].map((item) => (
+            {[...items, account].map((item) => (
               <li key={item.id}>
                 <Link
                   href={item.href}
@@ -152,9 +159,6 @@ function PublicHeader({ current }: { current: PublicSection | null }) {
               </li>
             ))}
           </ul>
-          <div className="mt-3 flex items-center gap-2 border-t border-border pt-3 sm:hidden">
-            <LanguageSwitcher />
-          </div>
         </nav>
       ) : null}
     </header>

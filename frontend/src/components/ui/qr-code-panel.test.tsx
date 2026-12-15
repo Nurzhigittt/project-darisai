@@ -42,6 +42,13 @@ describe("join link and join code copying", () => {
     expect(writeText).toHaveBeenCalledTimes(2);
   });
 
+  it("labels the QR code in the reader's language and the code beside it", async () => {
+    localStorage.setItem("daris.locale", "ru");
+    renderPanel();
+    expect(await screen.findByRole("img", { name: dictionaries.ru["prof.live.qrLabel"]!.replace("{title}", "Mechanics") })).toBeInTheDocument();
+    expect(screen.getByTestId("join-code").previousElementSibling).toHaveTextContent(dictionaries.ru["prof.live.code"]!);
+  });
+
   it("shows the text for manual copying when the clipboard is unavailable", async () => {
     mockClipboard(vi.fn().mockRejectedValue(new Error("denied")));
     renderPanel();

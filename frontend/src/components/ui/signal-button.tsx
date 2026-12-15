@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, LoaderCircle, Pause, WifiOff, X } from "lucide-react";
+import { Check, CircleQuestionMark, LoaderCircle, Pause, WifiOff, X } from "lucide-react";
 
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -26,15 +26,17 @@ type Props = {
 
 const stateClasses: Record<SignalVisualState, string> = {
   connecting: "border-border bg-surface text-muted",
+  // Palette greens only; the 2 px edge keeps at least 3:1 against the card in both themes.
   ready:
-    "border-ripple-low/60 bg-ripple-low bg-[radial-gradient(circle_at_32%_18%,#ddf8d6_0%,#a7e59a_48%,#7bcc6b_100%)] text-[#173d25] shadow-[0_18px_50px_-22px_var(--ripple-low),inset_0_2px_3px_#ffffff80] hover:brightness-105",
+    "border-2 border-good bg-good-fill bg-[radial-gradient(circle_at_32%_18%,var(--good-fill-hi)_0%,var(--good-fill)_64%)] text-good-ink shadow-[0_18px_50px_-22px_rgb(var(--good-rgb)/0.7)] hover:brightness-105",
   sending: "border-primary/30 bg-primary text-primary-foreground",
-  accepted: "border-positive/40 bg-positive text-[#102a1e]",
+  accepted: "border-2 border-good/70 bg-good-soft text-good-ink",
   cooldown: "border-border bg-surface-raised text-foreground",
-  offline: "border-border bg-surface text-muted",
+  // Offline still takes the tap: the signal waits in a local queue for the connection.
+  offline: "border-2 border-dashed border-good bg-good-soft text-good-ink",
   paused: "border-ripple-attention/40 bg-ripple-attention/20 text-foreground",
   ended: "border-border bg-surface text-muted",
-  error: "border-ripple-warm/40 bg-ripple-warm/10 text-foreground",
+  error: "border-danger/50 bg-danger-soft text-foreground",
 };
 
 export function SignalButton({
@@ -51,9 +53,9 @@ export function SignalButton({
       : state === "accepted"
         ? t("student.accepted")
         : state === "cooldown"
-          ? t("student.cooldownShort")
+          ? t("student.readyAgain", { seconds: Math.max(1, Math.ceil(cooldownRemainingMs / 1000)) })
           : state === "offline"
-            ? t("student.offline")
+            ? t("student.signalOffline")
             : state === "paused"
               ? t("student.paused")
               : state === "ended"
@@ -63,7 +65,7 @@ export function SignalButton({
                   : state === "connecting"
                     ? t("common.connecting")
                     : t("student.signal");
-  const interactive = state === "ready" && !disabled;
+  const interactive = (state === "ready" || state === "offline") && !disabled;
   const progress =
     state === "cooldown"
       ? Math.max(0, Math.min(1, cooldownRemainingMs / Math.max(1, cooldownTotalMs)))
@@ -81,13 +83,8 @@ export function SignalButton({
     ) : state === "ended" || state === "error" ? (
       <X aria-hidden className="size-12" />
     ) : (
-      <span
-        aria-hidden
-        className="relative flex size-24 items-center justify-center rounded-full border-2 border-current/25"
-      >
-        <span className="size-14 rounded-full border-2 border-current/40" />
-        <span className="absolute size-6 rounded-full bg-current" />
-      </span>
+      // A question mark, not a target: the button says "I don't understand", the same mark the landing example uses.
+      <CircleQuestionMark aria-hidden className="size-24" strokeWidth={1.75} />
     );
 
   return (
@@ -111,7 +108,9 @@ export function SignalButton({
           }
           onClick();
         }}
-        disabled={!interactive}
+        // Not the disabled attribute: that would drop keyboard focus to the page while the
+        // button is sending or cooling down. aria-disabled keeps focus here and the click guard
+        // above ignores the press.
         aria-disabled={!interactive}
         aria-label={label}
         data-testid="signal-button"
@@ -156,12 +155,6 @@ export function SignalButton({
         <span className="flex flex-col items-center gap-3 px-8 text-center">
           {icon}
           <span className="sr-only">{label}</span>
-          {state === "cooldown" && cooldownRemainingMs > 0 ? (
-            <span className="text-base font-semibold tabular-nums opacity-80">
-              {Math.ceil(cooldownRemainingMs / 1000)}
-              {t("common.secondShort")}
-            </span>
-          ) : null}
         </span>
       </button>
       <p

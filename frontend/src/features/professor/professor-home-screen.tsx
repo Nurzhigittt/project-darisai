@@ -1,14 +1,14 @@
 "use client";
 
-import { ArrowRight, Plus, Radio, ShieldCheck } from "lucide-react";
+import { ArrowRight, Pause, Plus, Radio, Search } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 
 import { AppHeader } from "@/components/app-header";
+import { PageHeader } from "@/components/shell/page-header";
+import { SessionGuide } from "@/components/shell/session-guide";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonClasses } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
 import { ErrorState } from "@/components/ui/error-state";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -25,13 +25,18 @@ import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 import { LectureResult, lectureDate, statusKey, statusTone } from "./lecture-row";
+import { NewLectureDialog } from "./new-lecture-dialog";
 
-const selectClass =
-  "min-h-12 w-full rounded-xl border border-control bg-surface px-4 text-base font-normal outline-none focus:border-primary focus:ring-2 focus:ring-primary/15";
+/** The home page lists the latest lectures; the rest wait behind one button, so the page stays short. */
+const RECENT_LIMIT = 8;
+/** Search and the course filter appear once the list is long enough to need them. */
+const FILTER_FROM = 6;
+
+const filterSelectClass =
+  "min-h-12 w-full rounded-xl border border-control bg-surface px-4 text-base font-normal outline-none focus:border-primary focus:ring-1 focus:ring-primary";
 
 export function ProfessorHomeScreen() {
-  const { t, tn, locale } = useI18n();
-  const router = useRouter();
+  const { t, tn } = useI18n();
   const { requireSession, handleUnauthorized } = useProfessorSession();
   const { push } = useToast();
   const [session, setSession] = useState<ProfessorSession | null>(null);
@@ -41,11 +46,12 @@ export function ProfessorHomeScreen() {
   const [error, setError] = useState(false);
   const [courseTitle, setCourseTitle] = useState("");
   const [creatingCourse, setCreatingCourse] = useState(false);
-  const [title, setTitle] = useState("");
   const [courseId, setCourseId] = useState("");
-  const [language, setLanguage] = useState<"en" | "ru" | "kk">(locale);
-  const [creating, setCreating] = useState(false);
+  const [showAllLectures, setShowAllLectures] = useState(false);
+  const [courseTitleError, setCourseTitleError] = useState<string | null>(null);
   const [newLectureOpen, setNewLectureOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [courseFilter, setCourseFilter] = useState("");
 
   const load = useCallback(
     async (activeSession: ProfessorSession) => {
@@ -76,14 +82,10 @@ export function ProfessorHomeScreen() {
     void load(active);
   }, [load, requireSession]);
 
-  useEffect(() => {
-    setLanguage(locale);
-  }, [locale]);
-
   function handleApiError(caught: unknown) {
     if (handleUnauthorized(caught)) return;
     if (caught instanceof ApiError) {
-      push({ title: t("errors.generic"), description: caught.message, tone: "error" });
+      push({ title: t("errors.generic"), tone: "error" });
     } else {
       push({ title: t("errors.network"), tone: "error" });
     }
@@ -91,7 +93,11 @@ export function ProfessorHomeScreen() {
 
   async function createCourse(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!session || courseTitle.trim().length < 2) return;
+    if (!session) return;
+    if (courseTitle.trim().length < 2) {
+      setCourseTitleError(t("form.minTwo"));
+      return;
+    }
     setCreatingCourse(true);
     try {
       const course = await api.createCourse(session.accessToken, courseTitle.trim());
@@ -108,27 +114,17 @@ export function ProfessorHomeScreen() {
     }
   }
 
-  async function createLecture(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!session || !courseId || title.trim().length < 2) return;
-    setCreating(true);
-    try {
-      const lecture = await api.createLecture(session.accessToken, {
-        course_id: courseId,
-        title: title.trim(),
-        language,
-      });
-      router.push(`/p/${lecture.lecture_id}`);
-    } catch (caught) {
-      handleApiError(caught);
-      setCreating(false);
-    }
-  }
-
   const liveLecture = useMemo(
     () => lectures.find((lecture) => lecture.status === "live" || lecture.status === "paused") ?? null,
     [lectures],
   );
+  const filtering = query.trim().length > 0 || courseFilter !== "";
+  const filteredLectures = useMemo(() => {
+    const needle = query.trim().toLocaleLowerCase();
+    return lectures.filter((lecture) =>
+      (!courseFilter || lecture.course_id === courseFilter) &&
+      (!needle || `${lecture.title} ${lecture.course_title ?? ""}`.toLocaleLowerCase().includes(needle)));
+  }, [lectures, query, courseFilter]);
   const lecturesByCourse = useMemo(() => {
     const counts = new Map<string, number>();
     for (const lecture of lectures) counts.set(lecture.course_id, (counts.get(lecture.course_id) ?? 0) + 1);
@@ -138,13 +134,18 @@ export function ProfessorHomeScreen() {
   const courseForm = (stacked: boolean) => (
     <form
       onSubmit={createCourse}
+      noValidate
       className={cn("grid gap-3", !stacked && "sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end")}
     >
       <Input
         label={t("lectures.courseName")}
         value={courseTitle}
-        onChange={(event) => setCourseTitle(event.target.value)}
-        placeholder="Applied Physics"
+        onChange={(event) => {
+          setCourseTitle(event.target.value);
+          setCourseTitleError(null);
+        }}
+        error={courseTitleError}
+        placeholder={t("lectures.courseExample")}
         required
         minLength={2}
       />
@@ -158,19 +159,28 @@ export function ProfessorHomeScreen() {
   return (
     <div className="app-page">
       <AppHeader variant="professor" current="lectures" />
-      <main id="main" className="container-page py-8 sm:py-10">
-        <div className="app-hero flex flex-wrap items-end justify-between gap-5">
-          <div className="min-w-0">
-            <h1 className="text-[clamp(2rem,4.2vw,3.1rem)] leading-[1.08]">{t("lectures.title")}</h1>
-            <p className="mt-3 max-w-2xl text-lg leading-8 text-muted">{t("lectures.lede")}</p>
-          </div>
-          {!loading && courses.length > 0 ? (
-            <Button variant="secondary" onClick={() => setNewLectureOpen(true)}>
+      <main id="main" className="container-page py-7 sm:py-10">
+        {/* The page's main action, as on a course page; a running lecture's "Back to live" leads instead. */}
+        <PageHeader
+          title={t("lectures.title")}
+          description={t("lectures.lede")}
+          actions={!loading && courses.length > 0 ? (
+            <Button variant={liveLecture ? "secondary" : "primary"} onClick={() => setNewLectureOpen(true)}>
               <Plus aria-hidden className="size-4" />
               {t("prof.home.new")}
             </Button>
           ) : null}
-        </div>
+        />
+
+        {/* The lecturer's help, always one row away; it opens on its own until a lecture has run to the end.
+            A brand-new account meets the setup steps first, so the guide waits closed below the header. */}
+        {!loading && !error ? (
+          <SessionGuide
+            professorId={session?.professorId}
+            defaultOpen={courses.length > 0 && !lectures.some((lecture) => lecture.status === "ended")}
+            className="mt-6"
+          />
+        ) : null}
 
         {error ? (
           <div className="mt-7">
@@ -209,10 +219,17 @@ export function ProfessorHomeScreen() {
             {liveLecture ? (
               <section className="app-panel app-panel-mint mt-7 flex flex-wrap items-center justify-between gap-5 p-6" aria-labelledby="live-now">
                 <div className="min-w-0">
-                  <p id="live-now" className="flex items-center gap-2 text-sm font-semibold text-good-ink">
-                    <span aria-hidden className="size-2.5 rounded-full bg-good motion-safe:animate-pulse" />
-                    {liveLecture.status === "paused" ? t("lecture.paused") : t("lectures.liveNow")}
-                  </p>
+                  {liveLecture.status === "paused" ? (
+                    <p id="live-now" data-live-state="paused" className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                      <Pause aria-hidden className="size-3.5 fill-current" />
+                      {t("lecture.paused")}
+                    </p>
+                  ) : (
+                    <p id="live-now" data-live-state="live" className="flex items-center gap-2 text-sm font-semibold text-good-ink">
+                      <span aria-hidden className="size-2.5 rounded-full bg-good motion-safe:animate-pulse" />
+                      {t("lectures.liveNow")}
+                    </p>
+                  )}
                   <p className="mt-1.5 break-words text-xl font-bold">{liveLecture.title}</p>
                   <p className="mt-1 text-sm text-muted">
                     {liveLecture.course_title ?? ""} · {t("lectures.code", { code: liveLecture.join_code })}
@@ -239,6 +256,30 @@ export function ProfessorHomeScreen() {
                     {t("status.refresh")}
                   </button>
                 </div>
+                {lectures.length >= FILTER_FROM ? (
+                  <div role="search" className="mt-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_14rem]">
+                    <Input
+                      type="search"
+                      label={t("lectures.search")}
+                      leading={<Search aria-hidden className="size-4" />}
+                      placeholder={t("lectures.searchPlaceholder")}
+                      value={query}
+                      onChange={(event) => setQuery(event.target.value)}
+                    />
+                    <label className="block space-y-2 text-sm font-semibold">
+                      {t("lectures.filterCourse")}
+                      <select value={courseFilter} onChange={(event) => setCourseFilter(event.target.value)} className={filterSelectClass}>
+                        <option value="">{t("lectures.everyCourse")}</option>
+                        {courses.map((course) => (
+                          <option key={course.id} value={course.id}>{course.title}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <p className="sr-only" aria-live="polite">
+                      {filtering ? t("lectures.matches", { count: filteredLectures.length }) : ""}
+                    </p>
+                  </div>
+                ) : null}
                 {lectures.length === 0 ? (
                   <div className="mt-6 rounded-2xl border border-dashed border-control p-6 text-center">
                     <p className="font-semibold">{t("lectures.emptyTitle")}</p>
@@ -249,11 +290,29 @@ export function ProfessorHomeScreen() {
                     </Button>
                   </div>
                 ) : (
-                  <LectureTable lectures={lectures} />
+                  filtering && filteredLectures.length === 0 ? (
+                    <div className="mt-6 text-center">
+                      <p className="text-sm text-muted">{t("lectures.noMatch")}</p>
+                      <Button variant="ghost" className="mt-2" onClick={() => { setQuery(""); setCourseFilter(""); }}>
+                        {t("lectures.clearFilters")}
+                      </Button>
+                    </div>
+                  ) : filtering ? (
+                    <LectureTable lectures={filteredLectures} />
+                  ) : (
+                  <>
+                    <LectureTable lectures={showAllLectures ? lectures : lectures.slice(0, RECENT_LIMIT)} />
+                    {!showAllLectures && lectures.length > RECENT_LIMIT ? (
+                      <Button variant="ghost" className="mt-3 w-full" onClick={() => setShowAllLectures(true)}>
+                        {t("lectures.showAll", { count: lectures.length })}
+                      </Button>
+                    ) : null}
+                  </>
+                  )
                 )}
               </section>
 
-              <aside className="app-panel app-panel-mint min-w-0 p-5 sm:p-6" aria-labelledby="courses-aside">
+              <aside className="app-panel app-panel-mint min-w-0 p-5 sm:p-6 lg:sticky lg:top-24" aria-labelledby="courses-aside">
                 <div className="flex items-baseline justify-between gap-2">
                   <h2 id="courses-aside" className="text-xl font-bold">{t("lectures.courses")}</h2>
                   <Link href="/courses" className="min-h-11 content-center rounded-lg px-2 text-sm font-semibold text-primary hover:underline">
@@ -284,49 +343,12 @@ export function ProfessorHomeScreen() {
           </>
         )}
 
-        <Dialog
+        <NewLectureDialog
           open={newLectureOpen}
           onClose={() => setNewLectureOpen(false)}
-          title={t("prof.home.new")}
-          closeLabel={t("common.close")}
-        >
-          <form onSubmit={createLecture} className="space-y-4 pb-5">
-            <label className="block space-y-2 text-sm font-semibold">
-              {t("prof.home.course")}
-              <select value={courseId} onChange={(event) => setCourseId(event.target.value)} className={selectClass}>
-                {courses.map((course) => (
-                  <option key={course.id} value={course.id}>
-                    {course.title}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <Input
-              label={t("prof.home.lectureTitle")}
-              value={title}
-              onChange={(event) => setTitle(event.target.value)}
-              placeholder="Bernoulli's principle"
-              required
-              minLength={2}
-              maxLength={200}
-            />
-            <label className="block space-y-2 text-sm font-semibold">
-              {t("prof.home.language")}
-              <select
-                value={language}
-                onChange={(event) => setLanguage(event.target.value as "en" | "ru" | "kk")}
-                className={selectClass}
-              >
-                <option value="en">English</option>
-                <option value="ru">Русский</option>
-                <option value="kk">Қазақша</option>
-              </select>
-            </label>
-            <Button type="submit" size="lg" className="w-full" loading={creating}>
-              {creating ? t("prof.home.creating") : t("prof.home.create")}
-            </Button>
-          </form>
-        </Dialog>
+          courses={courses}
+          courseId={courseId}
+        />
       </main>
     </div>
   );
@@ -347,7 +369,8 @@ function LectureTable({ lectures }: { lectures: Lecture[] }) {
             </th>
           </tr>
         </thead>
-        <tbody className="max-md:grid max-md:gap-3">
+        {/* On a phone each row stacks its cells but stays a divided row of the one list, not a card in a card. */}
+        <tbody className="max-md:block">
           {lectures.map((lecture) => {
             const ended = lecture.status === "ended";
             const action = ended
@@ -358,7 +381,7 @@ function LectureTable({ lectures }: { lectures: Lecture[] }) {
             return (
               <tr
                 key={lecture.lecture_id}
-                className="border-b border-border/80 align-top last:border-b-0 max-md:grid max-md:gap-2 max-md:rounded-2xl max-md:border max-md:p-4 max-md:last:border-b"
+                className="border-b border-border/80 align-top last:border-b-0 max-md:grid max-md:gap-2 max-md:py-4"
               >
                 <td className="py-3.5 pr-4 max-md:p-0">
                   <span className="block break-words font-semibold">{lecture.title}</span>
@@ -375,23 +398,16 @@ function LectureTable({ lectures }: { lectures: Lecture[] }) {
                   <LectureResult lecture={lecture} />
                 </td>
                 <td className="whitespace-nowrap py-3.5 pr-4 text-sm text-muted max-md:p-0">
-                  {lectureDate(lecture, locale)}
+                  {lectureDate(lecture, locale, { time: true })}
                 </td>
                 <td className="py-2.5 text-right max-md:p-0 max-md:text-left">
-                  <div className="inline-flex items-center justify-end gap-1 whitespace-nowrap max-md:justify-start">
+                  {/* One action per lecture. AI permissions belong to the course: its page carries them as a tab. */}
+                  <div className="flex justify-end max-md:justify-start">
                     <Link
                       href={action.href}
-                      className={buttonClasses({ variant: ended ? "secondary" : "quiet", size: "sm" })}
+                      className={cn(buttonClasses({ variant: ended ? "secondary" : "quiet", size: "sm" }), "whitespace-nowrap")}
                     >
                       {action.label}
-                    </Link>
-                    <Link
-                      href={`/settings/autonomy/${lecture.lecture_id}`}
-                      aria-label={`${t("teaching.autonomy")}: ${lecture.title}`}
-                      title={t("teaching.autonomy")}
-                      className="inline-grid size-11 shrink-0 place-items-center rounded-xl text-muted hover:bg-primary-soft/60 hover:text-foreground"
-                    >
-                      <ShieldCheck aria-hidden className="size-[18px]" />
                     </Link>
                   </div>
                 </td>

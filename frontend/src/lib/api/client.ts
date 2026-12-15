@@ -256,6 +256,16 @@ export const api = {
     method: "PUT", token, body, signal,
   }),
 
+  // The course-wide list and switch: the policy belongs to the course, not one lecture.
+  listCourseConceptAutonomy: (token: string, courseId: string, signal?: AbortSignal) =>
+    request<ConceptAutonomy[]>(`/api/v1/courses/${courseId}/concept-autonomy`, { token, signal }),
+
+  updateCourseConceptAutonomy: (
+    token: string, courseId: string, conceptId: string, body: AutonomyUpdate, signal?: AbortSignal,
+  ) => request<ConceptAutonomy>(`/api/v1/courses/${courseId}/concept-autonomy/${conceptId}`, {
+    method: "PUT", token, body, signal,
+  }),
+
   redeemHandoff: (token: string, signal?: AbortSignal) =>
     request<HandoffPublic>("/api/v1/handoff/redeem", {
       method: "POST", body: { token }, signal,

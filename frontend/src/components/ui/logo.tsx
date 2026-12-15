@@ -1,6 +1,9 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
 
+import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 export function Logo({
@@ -11,10 +14,14 @@ export function Logo({
 }: {
   href?: string | null;
   light?: boolean;
-  /** Hides the wordmark on phones, where the header also holds the sections. */
-  compact?: boolean;
+  /**
+   * true hides the wordmark on phones, where the header also holds the sections;
+   * "narrow" hides it only on the narrowest phones, where the bar would otherwise overflow.
+   */
+  compact?: boolean | "narrow";
   className?: string;
 }) {
+  const { t } = useI18n();
   const mark = (
     <span className="inline-flex items-center gap-2.5">
       <Image
@@ -30,8 +37,9 @@ export function Logo({
       />
       <span
         className={cn(
-          "text-xl font-bold tracking-[-0.045em]",
-          compact && "hidden sm:inline",
+          "font-display text-xl font-bold tracking-[-0.04em]",
+          compact === true && "hidden sm:inline",
+          compact === "narrow" && "max-[359px]:hidden",
           light ? "text-white" : "text-foreground",
         )}
       >
@@ -41,7 +49,7 @@ export function Logo({
   );
   if (!href) return <span className={className}>{mark}</span>;
   return (
-    <Link href={href} className={cn("inline-flex min-h-11 shrink-0 items-center rounded-lg", className)} aria-label="DärisAI home">
+    <Link href={href} className={cn("inline-flex min-h-11 shrink-0 items-center rounded-lg", className)} aria-label={t("nav.home")}>
       {mark}
     </Link>
   );

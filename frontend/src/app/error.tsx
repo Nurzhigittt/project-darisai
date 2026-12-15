@@ -2,6 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/error-state";
+import { useI18n } from "@/lib/i18n";
 
 export default function ErrorPage({
   reset,
@@ -9,15 +10,16 @@ export default function ErrorPage({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const { t } = useI18n();
   return (
     <div className="app-page grid place-items-center px-4 py-10 sm:px-6">
-      <div className="app-hero w-full max-w-xl">
+      <main id="main" className="app-hero w-full max-w-xl">
         <ErrorState
-          title="Something went wrong"
-          body="This screen could not be rendered. Your local study history was not uploaded or deleted."
-          action={<Button onClick={reset}>Try again</Button>}
+          title={t("page.error.title")}
+          body={t("page.error.body")}
+          action={<Button onClick={reset}>{t("common.retry")}</Button>}
         />
-      </div>
+      </main>
     </div>
   );
 }

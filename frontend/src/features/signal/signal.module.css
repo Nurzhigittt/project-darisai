@@ -15,24 +15,11 @@
   font-size: clamp(1.8rem, 4.5vw, 3.15rem);
   font-weight: 700;
   line-height: 1.1;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.02em;
   overflow-wrap: anywhere;
   text-wrap: balance;
 }
 
-.eyebrow {
-  display: inline-flex;
-  align-items: center;
-  min-height: 28px;
-  padding: 5px 12px;
-  border: 1px solid color-mix(in srgb, var(--primary) 16%, transparent);
-  border-radius: 100px;
-  color: var(--primary-strong);
-  background: color-mix(in srgb, var(--surface) 74%, transparent);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-}
 
 .stage {
   position: relative;

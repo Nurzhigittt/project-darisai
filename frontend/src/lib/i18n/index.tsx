@@ -33,6 +33,11 @@ function detectLocale(): Locale {
   return "en";
 }
 
+/** A plain preference cookie, so the server renders the reader's language on the first paint. */
+function rememberLocale(locale: Locale): void {
+  document.cookie = `daris.locale=${locale}; path=/; max-age=31536000; samesite=lax`;
+}
+
 function interpolate(template: string, vars?: Record<string, string | number>): string {
   if (!vars) return template;
   return template.replace(/\{(\w+)\}/g, (_, key: string) =>
@@ -40,19 +45,28 @@ function interpolate(template: string, vars?: Record<string, string | number>): 
   );
 }
 
-export function I18nProvider({ children }: { children: ReactNode }) {
-  const [locale, setLocaleState] = useState<Locale>("en");
+export function I18nProvider({
+  children,
+  initialLocale = "en",
+}: {
+  children: ReactNode;
+  /** The locale the server rendered with (from the preference cookie). */
+  initialLocale?: Locale;
+}) {
+  const [locale, setLocaleState] = useState<Locale>(initialLocale);
 
   useEffect(() => {
     const detected = detectLocale();
     setLocaleState(detected);
     document.documentElement.lang = detected;
+    rememberLocale(detected);
   }, []);
 
   const setLocale = useCallback((next: Locale) => {
     setLocaleState(next);
     window.localStorage.setItem("daris.locale", next);
     document.documentElement.lang = next;
+    rememberLocale(next);
   }, []);
 
   const value = useMemo<I18nValue>(() => {

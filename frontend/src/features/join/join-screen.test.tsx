@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { JoinScreen } from "@/features/join/join-screen";
 import { API_URL, type JoinPreview, type JoinResponse } from "@/lib/api/client";
 import { I18nProvider } from "@/lib/i18n";
-import { getSession } from "@/lib/storage/db";
+import { getSession, saveSession } from "@/lib/storage/db";
 import { ThemeProvider } from "@/lib/theme";
 import { apiFailure, json, stubFetch } from "@/test/api-mocks";
 
@@ -36,12 +36,13 @@ beforeEach(() => {
 afterEach(() => { vi.unstubAllGlobals(); vi.clearAllMocks(); });
 
 describe("Join screen", () => {
-  it("previews a joinable lecture and shows the connection state", async () => {
+  it("previews a joinable lecture without announcing the normal, online state", async () => {
     const transport = stubFetch(() => json(preview));
     renderJoin();
     expect(await screen.findByTestId("lecture-title")).toHaveTextContent("Thermodynamics");
     expect(screen.getByRole("button", { name: "Join lecture" })).toBeEnabled();
-    expect(screen.getByText("Connected")).toBeInTheDocument();
+    expect(screen.queryByText("Connected")).not.toBeInTheDocument();
+    expect(screen.queryByText("No connection")).not.toBeInTheDocument();
     expect(transport).toHaveBeenCalledTimes(1);
     expect(String(transport.mock.calls[0]?.[0])).toBe(`${API_URL}/api/v1/join/ABC234/preview`);
   });
@@ -51,6 +52,17 @@ describe("Join screen", () => {
     renderJoin("ABC");
     expect(await screen.findByText("That code does not match a lecture")).toBeInTheDocument();
     expect(transport).not.toHaveBeenCalled();
+  });
+
+  it("lets the student correct a wrong code in place", async () => {
+    stubFetch(() => json(preview));
+    renderJoin("ABC");
+    const input = await screen.findByRole("textbox", { name: "Lecture code" });
+    expect(input).toHaveFocus();
+    fireEvent.change(input, { target: { value: "xyz-789" } });
+    expect(input).toHaveValue("XYZ789");
+    fireEvent.submit(input.closest("form") as HTMLFormElement);
+    expect(navigation.push).toHaveBeenCalledWith("/join/XYZ789");
   });
 
   it("does not call the API while the browser is offline", async () => {
@@ -74,14 +86,16 @@ describe("Join screen", () => {
     expect(screen.getByText("Check your connection. The code has not been used.")).toBeInTheDocument();
 
     setConnection(true);
-    expect(screen.getByText("Connected")).toBeInTheDocument();
+    expect(screen.queryByText("No connection")).not.toBeInTheDocument();
     expect(screen.queryByText("Check your connection. The code has not been used.")).not.toBeInTheDocument();
   });
 
   it.each([
     [404, "That code does not match a lecture"],
     [409, "This lecture has ended"],
-    [500, "We cannot reach the lecture right now"],
+    // A server fault is not the student's connection: it is named as ours.
+    [500, "DärisAI is not responding"],
+    [429, "DärisAI is not responding"],
   ])("maps a %i preview response to the right state", async (status, title) => {
     stubFetch(() => apiFailure(status));
     renderJoin();
@@ -92,6 +106,28 @@ describe("Join screen", () => {
     stubFetch(() => json({ ...preview, joinable: false }));
     renderJoin();
     expect(await screen.findByText("This lecture has ended")).toBeInTheDocument();
+  });
+
+  it("offers the saved review when this device joined the ended lecture", async () => {
+    const endedId = "0a7f1c2e-1111-4c64-9f21-2f2d6f6f8a22";
+    await saveSession({
+      lectureId: endedId, joinCode: "RVW234", signalToken: "test-signal-pass", replayToken: "test-replay-pass",
+      lecture: { id: endedId, title: "Entropy", course_title: "Physics", status: "ended", language: "en" },
+      wsUrl: "ws://localhost/ws", joinedAt: "2026-12-15T09:00:00Z", signalTokenExpiresAt: "2026-12-15T10:00:00Z",
+      replayTokenExpiresAt: "2099-01-01T00:00:00Z", nextSeq: 2, cooldownUntil: 0,
+    });
+    stubFetch(() => json({ ...preview, lecture: { ...lecture, id: endedId, status: "ended" }, joinable: false }));
+    renderJoin("RVW234");
+    expect(await screen.findByRole("link", { name: "Review my signals" })).toHaveAttribute("href", `/replay/${endedId}`);
+    expect(screen.getByText(/saved on this device/)).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: "Back" })).toHaveLength(1);
+  });
+
+  it("keeps a stranger's ended lecture to a way back", async () => {
+    stubFetch(() => json({ ...preview, lecture: { ...lecture, id: "0a7f1c2e-2222-4c64-9f21-2f2d6f6f8a33" }, joinable: false }));
+    renderJoin("XYZ234");
+    expect(await screen.findByText("Ask your lecturer for a new join code.")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Review my signals" })).not.toBeInTheDocument();
   });
 
   it("joins, stores the temporary pass and opens the student screen", async () => {

@@ -7,7 +7,7 @@ import { dictionaries } from "@/lib/i18n/dictionaries";
 
 function Probe() {
   const { t } = useI18n();
-  return <h1>{t("landing.title")}</h1>;
+  return <h1>{t("student.signal")}</h1>;
 }
 
 describe("localisation", () => {
@@ -20,19 +20,19 @@ describe("localisation", () => {
     );
     await waitFor(() =>
       expect(screen.getByRole("heading")).toHaveTextContent(
-        "Make understanding visible.",
+        "I don’t understand",
       ),
     );
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "ru" } });
     await waitFor(() =>
       expect(screen.getByRole("heading")).toHaveTextContent(
-        "Сделайте понимание видимым.",
+        "Я не понимаю",
       ),
     );
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "kk" } });
     await waitFor(() =>
       expect(screen.getByRole("heading")).toHaveTextContent(
-        "Түсінуді көрінетін етіңіз.",
+        "Түсінбедім",
       ),
     );
     expect(document.documentElement.lang).toBe("kk");

@@ -111,3 +111,29 @@ async def test_missing_llm_raises_ai_unavailable() -> None:
         )
     assert exc_info.value.status_code == 503
     assert exc_info.value.code == "AI_UNAVAILABLE" 
+
+
+def test_canned_fake_output_is_labelled_template_outside_tests() -> None:
+    """A demo running the fake client must never badge canned text as live AI."""
+    from app.axiom.llm import FakeLLMClient
+
+    assert AxiomEngine(make_settings(), FakeLLMClient()).output_source == "live"
+    assert (
+        AxiomEngine(make_settings(environment="development"), FakeLLMClient()).output_source
+        == "template"
+    )
+    assert (
+        AxiomEngine(make_settings(environment="development"), JudgeLLM()).output_source
+        == "live"
+    )
+
+
+def test_generator_names_provider_and_model_without_secrets() -> None:
+    from app.axiom.llm import FakeLLMClient
+
+    assert AxiomEngine(make_settings(), FakeLLMClient()).generator == ("fake", None)
+    assert AxiomEngine(make_settings(), None).generator == (None, None)
+    hosted = make_settings(axiom_llm_provider="openai_compatible", axiom_llm_model="model-x")
+    assert AxiomEngine(hosted, JudgeLLM()).generator == ("openai_compatible", "model-x")
+    local = make_settings(axiom_llm_provider="ollama", axiom_local_llm_model="qwen-local")
+    assert AxiomEngine(local, JudgeLLM()).generator == ("ollama", "qwen-local")

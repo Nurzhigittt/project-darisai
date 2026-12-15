@@ -15,6 +15,8 @@ MIN_LECTURE_PARTICIPANTS = 3
 
 class CohortConceptMetric(ApiModel):
     concept_canonical_id: UUID
+    # The concept's name is not a metric, so it is shown even while history is insufficient.
+    concept_title: str | None = Field(default=None, min_length=1, max_length=200)
     status: CohortHistoryStatus
     observed_lectures: int | None = Field(default=None, ge=MIN_COHORT_LECTURES)
     mean_signal_events_per_lecture: float | None = Field(default=None, ge=0)

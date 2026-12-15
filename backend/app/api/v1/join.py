@@ -5,19 +5,16 @@ from fastapi import APIRouter, Request
 from app.api.deps import ContextDep, client_ip
 from app.errors import AppError
 from app.schemas.lectures import JoinPreview, JoinRequest, JoinResponse
+from app.security import normalize_join_code
 from app.services.lectures import assert_joinable, elapsed_lecture_ms
 from app.services.tokens import StudentTokenService
 
 router = APIRouter(tags=["join"])
 
 
-def _normalize(code: str) -> str:
-    return code.strip().upper().replace("-", "").replace(" ", "")
-
-
 @router.get("/join/{join_code}/preview", response_model=JoinPreview)
 async def preview_join(join_code: str, ctx: ContextDep) -> JoinPreview:
-    normalized = _normalize(join_code)
+    normalized = normalize_join_code(join_code)
     lecture = await ctx.lectures.get_by_join_code(normalized)
     public = await ctx.lectures.public_lecture(lecture)
     joinable = lecture["status"] != "ended"

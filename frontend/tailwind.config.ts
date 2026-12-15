@@ -21,7 +21,6 @@ const config: Config = {
         border: "rgb(var(--border-rgb) / <alpha-value>)",
         "ripple-low": "rgb(var(--ripple-low-rgb) / <alpha-value>)",
         "ripple-attention": "rgb(var(--ripple-attention-rgb) / <alpha-value>)",
-        "ripple-warm": "rgb(var(--ripple-warm-rgb) / <alpha-value>)",
         signal: "rgb(var(--signal-rgb) / <alpha-value>)",
         moment: "rgb(var(--moment-rgb) / <alpha-value>)",
         "moment-soft": "rgb(var(--moment-soft-rgb) / <alpha-value>)",
@@ -32,10 +31,16 @@ const config: Config = {
         "neutral-soft": "rgb(var(--neutral-soft-rgb) / <alpha-value>)",
         "muted-strong": "rgb(var(--muted-strong-rgb) / <alpha-value>)",
         control: "rgb(var(--control-border-rgb) / <alpha-value>)",
+        danger: "rgb(var(--danger-rgb) / <alpha-value>)",
+        "danger-foreground": "rgb(var(--danger-foreground-rgb) / <alpha-value>)",
+        "danger-soft": "rgb(var(--danger-soft-rgb) / <alpha-value>)",
+        "good-fill": "rgb(var(--good-fill-rgb) / <alpha-value>)",
       },
       fontFamily: {
-        sans: ["Geologica", "ui-sans-serif", "system-ui", "sans-serif"],
-        serif: ["Geologica", "ui-sans-serif", "system-ui", "sans-serif"],
+        // BRAND.md: Plex for interface and reading text; Geologica for headings, display,
+        // navigation, the wordmark and codes read from a distance. No serif face.
+        sans: ["IBM Plex Sans", "ui-sans-serif", "system-ui", "sans-serif"],
+        display: ["Geologica", "ui-sans-serif", "system-ui", "sans-serif"],
       },
       boxShadow: {
         soft: "0 24px 70px -32px rgb(var(--shadow-color) / 0.28)",

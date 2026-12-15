@@ -6,13 +6,16 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { AppHeader } from "@/components/app-header";
+import { DocumentTitle } from "@/components/document-title";
 import { Breadcrumbs } from "@/components/shell/breadcrumbs";
 import { LectureTabs } from "@/components/shell/lecture-tabs";
+import { SessionGuide } from "@/components/shell/session-guide";
 import { Badge } from "@/components/ui/badge";
 import { Banner } from "@/components/ui/banner";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { ErrorState } from "@/components/ui/error-state";
+import { Kbd } from "@/components/ui/kbd";
 import { QRCodePanel } from "@/components/ui/qr-code-panel";
 import {
   RippleOrb,
@@ -22,6 +25,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusIndicator } from "@/components/ui/status-indicator";
 import { useToast } from "@/components/ui/toast";
+import { JoinCode } from "@/components/ui/join-code";
 import {
   api,
   ApiError,
@@ -65,7 +69,7 @@ const initialRipple: RippleView = {
 };
 
 export function ProfessorLiveScreen({ lectureId }: { lectureId: string }) {
-  const { t } = useI18n();
+  const { t, tn } = useI18n();
   const router = useRouter();
   const { requireSession, expireSession, handleUnauthorized } = useProfessorSession();
   const { push } = useToast();
@@ -74,6 +78,7 @@ export function ProfessorLiveScreen({ lectureId }: { lectureId: string }) {
   const [lectureReady, setLectureReady] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [missing, setMissing] = useState(false);
   const [wsStatus, setWsStatus] = useState<WsStatus>("idle");
   const [ripple, setRipple] = useState<RippleView>(initialRipple);
   const [offsetMs, setOffsetMs] = useState(0);
@@ -81,6 +86,7 @@ export function ProfessorLiveScreen({ lectureId }: { lectureId: string }) {
   const [now, setNow] = useState(() => Date.now());
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [endOpen, setEndOpen] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const socketRef = useRef<DarisSocket | null>(null);
   const lectureRef = useRef<Lecture | null>(null);
   const eventRef = useRef<(event: WsEvent) => void>(() => {});
@@ -89,10 +95,12 @@ export function ProfessorLiveScreen({ lectureId }: { lectureId: string }) {
   const handleApiFailure = useCallback(
     (caught: unknown) => {
       if (handleUnauthorized(caught)) return;
-      if (caught instanceof ApiError) {
-        setError(caught.message);
+      // Server messages are English and technical; show a localized cause instead.
+      if (caught instanceof ApiError && (caught.status === 404 || caught.status === 403 || caught.status === 422)) {
+        setMissing(true);
+        setError(t("prof.live.notFound"));
       } else {
-        setError(t("errors.network"));
+        setError(t("prof.live.loadFailed"));
       }
     },
     [handleUnauthorized, t],
@@ -105,6 +113,9 @@ export function ProfessorLiveScreen({ lectureId }: { lectureId: string }) {
     const accessToken = activeSession.accessToken;
     let cancelled = false;
     async function load() {
+      setError(null);
+      setMissing(false);
+      setLoading(true);
       try {
         const result = await api.getLecture(accessToken, lectureId);
         if (cancelled) return;
@@ -124,7 +135,7 @@ export function ProfessorLiveScreen({ lectureId }: { lectureId: string }) {
     return () => {
       cancelled = true;
     };
-  }, [handleApiFailure, lectureId, requireSession, router]);
+  }, [attempt, handleApiFailure, lectureId, requireSession, router]);
 
   useEffect(() => {
     lectureRef.current = lecture;
@@ -165,16 +176,24 @@ export function ProfessorLiveScreen({ lectureId }: { lectureId: string }) {
         );
         if (payload.status === "ended") setEndOpen(false);
       } else if (event.type === "error") {
+        // Server messages are English and technical; act on the code and say it in the reader's language.
         const payload = event.payload as { code?: string; message?: string };
-        push({
-          title: t("ws.error"),
-          description: payload.message,
-          tone: "error",
-        });
+        if (payload.code === "UNAUTHORIZED") {
+          expireSession();
+        } else if (payload.code === "LECTURE_ENDED") {
+          // Reloading sends an ended lecture on to its results.
+          setAttempt((value) => value + 1);
+        } else {
+          push({
+            title: t("ws.error"),
+            description: t(payload.code === "RATE_LIMITED" ? "prof.live.error.rateLimited" : "prof.live.error.connection"),
+            tone: "error",
+          });
+        }
       }
     };
     statusRef.current = (status) => setWsStatus(status);
-  }, [push, t]);
+  }, [expireSession, push, t]);
 
   useEffect(() => {
     if (!session || !lectureReady || !lectureRef.current) return;
@@ -226,8 +245,14 @@ export function ProfessorLiveScreen({ lectureId }: { lectureId: string }) {
       }
     } catch (caught) {
       if (handleUnauthorized(caught)) return;
-      if (caught instanceof ApiError) {
-        push({ title: t("errors.generic"), description: caught.message, tone: "error" });
+      if (caught instanceof ApiError && caught.code === "INVALID_TRANSITION") {
+        // Another tab or device changed the lecture first; reload to show where it is now.
+        push({ title: t("prof.live.error.transition"), tone: "error" });
+        setAttempt((value) => value + 1);
+      } else if (caught instanceof ApiError && caught.status === 429) {
+        push({ title: t("prof.live.error.rateLimited"), tone: "error" });
+      } else if (caught instanceof ApiError) {
+        push({ title: t("errors.generic"), tone: "error" });
       } else {
         push({ title: t("errors.network"), tone: "error" });
       }
@@ -235,6 +260,30 @@ export function ProfessorLiveScreen({ lectureId }: { lectureId: string }) {
       setBusyAction(null);
     }
   }
+
+  // Shortcuts by physical key, so P, S and E work in the Kazakh and Russian layouts too.
+  // End only opens its confirmation; nothing irreversible happens from a single key.
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
+      const target = event.target;
+      if (target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return;
+      if (!lecture || endOpen || busyAction || document.querySelector("dialog[open]")) return;
+      const running = lecture.status === "live" || lecture.status === "paused";
+      if (event.code === "KeyP" && running) {
+        event.preventDefault();
+        void control(lecture.status === "live" ? "pause" : "resume");
+      } else if (event.code === "KeyS") {
+        event.preventDefault();
+        router.push(`/p/${lectureId}/present`);
+      } else if (event.code === "KeyE" && running) {
+        event.preventDefault();
+        setEndOpen(true);
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
 
   if (loading) {
     return (
@@ -253,11 +302,17 @@ export function ProfessorLiveScreen({ lectureId }: { lectureId: string }) {
       <div className="app-page min-h-dvh">
         <AppHeader variant="professor" current="lectures" />
         <main id="main" className="container-page py-12">
+          {/* A lecture that does not exist will not appear on retry; offer the way back instead. */}
           <ErrorState
-            title={t("errors.generic")}
+            headingLevel={1}
+            title={missing ? t("prof.live.notFoundTitle") : t("errors.generic")}
             body={error ?? t("errors.notFound")}
             action={
-              <Button onClick={() => router.refresh()}>{t("common.retry")}</Button>
+              missing ? (
+                <Link href="/professor" className={buttonClasses()}>{t("prof.live.backToLectures")}</Link>
+              ) : (
+                <Button onClick={() => setAttempt((value) => value + 1)}>{t("common.retry")}</Button>
+              )
             }
           />
         </main>
@@ -273,11 +328,61 @@ export function ProfessorLiveScreen({ lectureId }: { lectureId: string }) {
     wsStatus === "ready" ? ripple.availability : "connection_unavailable";
   const connected = wsStatus === "ready";
 
+  const controls = (
+    <div className={styles.controlBar} data-fixed-bottom-bar role="group" aria-label={t("prof.live.controls")}>
+      {scheduled ? (
+        <Button onClick={() => void control("start")} loading={busyAction === "start"} size="lg">
+          <Play aria-hidden className="size-5" />
+          {t("prof.live.start")}
+        </Button>
+      ) : null}
+      {live ? (
+        <Button variant="secondary" onClick={() => void control("pause")} loading={busyAction === "pause"} size="lg" aria-keyshortcuts="P">
+          <Pause aria-hidden className="size-5" />
+          {t("prof.live.pause")}
+          <Kbd>P</Kbd>
+        </Button>
+      ) : null}
+      {paused ? (
+        <Button onClick={() => void control("resume")} loading={busyAction === "resume"} size="lg" aria-keyshortcuts="P">
+          <Play aria-hidden className="size-5" />
+          {t("prof.live.resume")}
+          <Kbd>P</Kbd>
+        </Button>
+      ) : null}
+      {!scheduled && lecture.status !== "ended" ? (
+        <Button variant="secondary" onClick={() => setEndOpen(true)} size="lg" data-testid="end-lecture" aria-keyshortcuts="E">
+          <Square aria-hidden className="size-4" />
+          {t("prof.live.end")}
+          <Kbd>E</Kbd>
+        </Button>
+      ) : null}
+      {lecture.status === "ended" ? (
+        <Link href={`/summary/${lectureId}`} className={buttonClasses({ size: "lg" })}>
+          {t("lectures.openResults")}
+        </Link>
+      ) : null}
+    </div>
+  );
+
+  const qrPanel = (
+    <QRCodePanel
+      value={lecture.join_url}
+      code={lecture.join_code}
+      title={lecture.title}
+      size={scheduled ? 170 : 150}
+      showInstructions={false}
+    />
+  );
+
   return (
     <div className="app-page min-h-dvh">
+      {/* The tab names the lecture and whether it has started, not a generic "Live lecture". */}
+      {lecture.status !== "ended" ? <DocumentTitle text={t("meta.lectureState", { title: lecture.title, state: t(`meta.state.${lecture.status}`) })} /> : null}
       <AppHeader variant="professor" current="lectures" />
 
-      <main id="main" className={`container-page ${styles.main}`}>
+      {/* data-toast-top: on a laptop, notices appear at the top right, never over the orb's reading. */}
+      <main id="main" className={`container-page ${styles.main}`} data-toast-top>
         <Breadcrumbs
           items={[
             { label: t("shell.nav.lectures"), href: "/professor" },
@@ -287,16 +392,12 @@ export function ProfessorLiveScreen({ lectureId }: { lectureId: string }) {
         />
         <div className={styles.overview}>
           <div className="min-w-0">
-            <h1 className={styles.title}>{lecture.title}</h1>
+            {/* While the lecture runs the title takes one line, so the room's state stays in the first view. */}
+            <h1 className={scheduled || lecture.status === "ended" ? styles.title : `${styles.title} ${styles.titleRunning}`}
+              title={scheduled || lecture.status === "ended" ? undefined : lecture.title}>{lecture.title}</h1>
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <Badge tone={live ? "positive" : paused ? "attention" : "primary"}>
-                {scheduled
-                  ? t("lecture.scheduled")
-                  : live
-                    ? t("prof.live.started")
-                    : paused
-                      ? t("prof.live.paused")
-                      : t("prof.live.ended")}
+                {t(`prof.live.badge.${lecture.status}`)}
               </Badge>
               <StatusIndicator
                 state={connected ? "ready" : wsStatus === "connecting" ? "connecting" : "offline"}
@@ -310,12 +411,15 @@ export function ProfessorLiveScreen({ lectureId }: { lectureId: string }) {
               />
             </div>
           </div>
-          <div className={styles.timer}>
-            <Clock3 aria-hidden className="size-5 text-primary" />
-            <p>
-              <span className="sr-only">{t("prof.live.elapsed")}: </span>
-              <span className="text-xl font-semibold tabular-nums">{formatDuration(elapsed)}</span>
-            </p>
+          <div className={styles.command}>
+            <div className={styles.timer}>
+              <Clock3 aria-hidden className="size-5 text-primary" />
+              <p>
+                <span className="sr-only">{t("prof.live.elapsed")}: </span>
+                <span className="text-xl font-semibold tabular-nums">{formatDuration(elapsed)}</span>
+              </p>
+            </div>
+            {controls}
           </div>
         </div>
 
@@ -336,17 +440,27 @@ export function ProfessorLiveScreen({ lectureId }: { lectureId: string }) {
               statusLabel={
                 connected ? ripple.statusLabel : "connection_unavailable"
               }
+              paused={paused}
+              announce
+              labelPlacement="above"
+              meta={connected ? (
+                <p className="mt-2 text-sm font-semibold tabular-nums" data-testid="ripple-connected">
+                  {tn("prof.live.connected", ripple.active)}
+                </p>
+              ) : null}
             />
-            <p className="mt-6 max-w-md text-center text-sm leading-6 text-muted">
-              {t("prof.live.signalsNote")}
-            </p>
+            {connected && !paused && t(`live.hint.${ripple.statusLabel}`) !== `live.hint.${ripple.statusLabel}` ? (
+              <p className="mt-4 max-w-md text-center text-sm leading-6 text-muted">
+                {t(`live.hint.${ripple.statusLabel}`)}
+              </p>
+            ) : null}
             <details className={styles.metrics}>
               <summary className="min-h-11 cursor-pointer content-center font-semibold">
                 {t("prof.live.details")}
               </summary>
               <dl className="mt-2 grid grid-cols-3 gap-3 text-center">
                 <div>
-                  <dt className="text-xs text-muted">{t("prof.live.uniqueWindow")}</dt>
+                  <dt className="text-xs text-muted">{t("prof.live.uniqueWindow", { seconds: Math.round(ripple.windowMs / 1000) })}</dt>
                   <dd data-testid="ripple-unique" className="mt-1 text-lg font-semibold tabular-nums">
                     {ripple.unique}
                   </dd>
@@ -362,89 +476,43 @@ export function ProfessorLiveScreen({ lectureId }: { lectureId: string }) {
                   <dd className="mt-1 text-lg font-semibold tabular-nums">{ripple.threshold}</dd>
                 </div>
               </dl>
-              <p className="mt-3 text-xs leading-5 text-muted">{t("prof.live.detailsNote")}</p>
+              {/* How often the reading refreshes is a detail of the numbers, not of the room's state. */}
+              <p className="mt-3 text-xs leading-5 text-muted">{t("prof.live.detailsNote")} {t("prof.live.updated")}</p>
             </details>
           </section>
 
-          <section className={styles.aside}>
-            <div className={styles.invitation}>
-              <h2>{t("prof.live.joinTitle")}</h2>
-              <p className="mt-1 text-sm leading-6">{t("prof.live.joinBody")}</p>
-              <div className="mt-4">
-                <QRCodePanel
-                  value={lecture.join_url}
-                  code={lecture.join_code}
-                  title={lecture.title}
-                  size={170}
-                  showInstructions={false}
-                />
-              </div>
-              <Link href={`/p/${lectureId}/present`} className={styles.presentButton}>
+          <section className={styles.aside} aria-labelledby="join-title">
+            {/* Berry invites before the lecture; once students are in, a quiet code strip lets the orb lead. */}
+            <div className={scheduled ? styles.invitation : `app-panel ${styles.codeStrip}`}>
+              <h2 id="join-title">{t("prof.live.joinTitle")}</h2>
+              {scheduled ? (
+                <>
+                  <p className="mt-1 text-sm leading-6">{t("prof.live.joinBody")}</p>
+                  <div className="mt-4">{qrPanel}</div>
+                </>
+              ) : (
+                <>
+                  <p className={styles.compactCode}>
+                    <span>{t("prof.live.code")}</span>
+                    <strong className="font-display"><JoinCode code={lecture.join_code} /></strong>
+                  </p>
+                  <details className={styles.qrDetails}>
+                    <summary>{t("prof.live.showQr")}</summary>
+                    <div className="mt-4">{qrPanel}</div>
+                  </details>
+                </>
+              )}
+              <Link href={`/p/${lectureId}/present`} className={scheduled ? styles.presentButton : `${buttonClasses({ variant: "secondary" })} mt-4 w-full`} aria-keyshortcuts="S">
                 <Expand aria-hidden className="size-4" />
                 {t("live.showOnScreen")}
+                <Kbd>S</Kbd>
               </Link>
-            </div>
-
-            <div className={`app-panel ${styles.controls}`}>
-              <div className="flex flex-wrap gap-2">
-                {scheduled ? (
-                  <Button
-                    onClick={() => void control("start")}
-                    loading={busyAction === "start"}
-                    size="lg"
-                    className="flex-1"
-                  >
-                    <Play aria-hidden className="size-5" />
-                    {t("prof.live.start")}
-                  </Button>
-                ) : null}
-                {live ? (
-                  <Button
-                    variant="secondary"
-                    onClick={() => void control("pause")}
-                    loading={busyAction === "pause"}
-                    size="lg"
-                    className="flex-1"
-                  >
-                    <Pause aria-hidden className="size-5" />
-                    {t("prof.live.pause")}
-                  </Button>
-                ) : null}
-                {paused ? (
-                  <Button
-                    onClick={() => void control("resume")}
-                    loading={busyAction === "resume"}
-                    size="lg"
-                    className="flex-1"
-                  >
-                    <Play aria-hidden className="size-5" />
-                    {t("prof.live.resume")}
-                  </Button>
-                ) : null}
-                {!scheduled && lecture.status !== "ended" ? (
-                  <Button
-                    variant="secondary"
-                    onClick={() => setEndOpen(true)}
-                    size="lg"
-                    className="flex-1"
-                    data-testid="end-lecture"
-                  >
-                    <Square aria-hidden className="size-4" />
-                    {t("prof.live.end")}
-                  </Button>
-                ) : null}
-                {lecture.status === "ended" ? (
-                  <Link href={`/summary/${lectureId}`} className={buttonClasses({ size: "lg", className: "flex-1" })}>
-                    {t("lectures.openResults")}
-                  </Link>
-                ) : null}
-              </div>
-              <p className="mt-4 text-xs leading-5 text-muted">
-                {connected ? t("prof.live.updated") : t("prof.live.connectionLost")}
-              </p>
             </div>
           </section>
         </div>
+
+        {/* Before the first start, the whole arc of a session, at the moment it is about to begin. */}
+        {scheduled ? <SessionGuide professorId={session?.professorId} defaultOpen className="mt-8" /> : null}
       </main>
 
       <Dialog
@@ -454,7 +522,7 @@ export function ProfessorLiveScreen({ lectureId }: { lectureId: string }) {
         description={t("prof.live.confirmEndBody")}
         footer={
           <>
-            <Button variant="ghost" onClick={() => setEndOpen(false)}>
+            <Button variant="ghost" onClick={() => setEndOpen(false)} data-autofocus>
               {t("common.cancel")}
             </Button>
             <Button

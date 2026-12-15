@@ -1,11 +1,20 @@
+import "@fontsource/ibm-plex-sans/400.css";
+import "@fontsource/ibm-plex-sans/500.css";
+import "@fontsource/ibm-plex-sans/600.css";
+import "@fontsource/ibm-plex-sans/700.css";
 import "@/styles/globals.css";
 
 import type { Metadata, Viewport } from "next";
+import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 
 import { Providers } from "@/components/providers";
 import { ServiceWorkerRegister } from "@/components/service-worker-register";
 import { SkipLink } from "@/components/ui/skip-link";
+import { locales, type Locale } from "@/lib/i18n/dictionaries";
+
+// Runs before the first paint for readers whose choice predates the preference cookies.
+const PRE_PAINT = `try{var d=document.documentElement,s=localStorage,t=s.getItem("daris.theme"),l=s.getItem("daris.locale");if(t==="dark"||t==="light")d.dataset.theme=t;if(l==="en"||l==="ru"||l==="kk")d.lang=l}catch(e){}`;
 
 export const metadata: Metadata = {
   metadataBase: new URL(
@@ -16,7 +25,7 @@ export const metadata: Metadata = {
     template: "%s · DärisAI",
   },
   description:
-    "A local-first classroom signal layer. Students speak up without interrupting; professors see the moment a room loses the thread.",
+    "A local-first classroom signal layer. Students speak up without interrupting; lecturers see the moment a room loses the thread.",
   applicationName: "DärisAI",
   manifest: "/manifest.webmanifest",
   icons: {
@@ -62,11 +71,18 @@ export const viewport: Viewport = {
   ],
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const store = await cookies();
+  const storedLocale = store.get("daris.locale")?.value;
+  const locale: Locale = (locales as readonly string[]).includes(storedLocale ?? "") ? (storedLocale as Locale) : "en";
+  const theme = store.get("daris.theme")?.value === "dark" ? "dark" : "light";
   return (
-    <html lang="en" data-theme="light" suppressHydrationWarning>
+    <html lang={locale} data-theme={theme} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: PRE_PAINT }} />
+      </head>
       <body>
-        <Providers>
+        <Providers initialLocale={locale} initialTheme={theme}>
           <SkipLink />
           <ServiceWorkerRegister />
           {children}

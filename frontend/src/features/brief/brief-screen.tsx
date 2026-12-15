@@ -1,13 +1,13 @@
 "use client";
 
-import { BookOpen, FileText, Plus, RefreshCw, ShieldCheck, Sparkles, WifiOff } from "lucide-react";
+import { BookOpen, FilePlus2, FileText, Plus, RefreshCw, WifiOff } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 
 import { AppHeader } from "@/components/app-header";
-import { Breadcrumbs } from "@/components/shell/breadcrumbs";
 import { LectureTabs } from "@/components/shell/lecture-tabs";
-import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/shell/page-header";
+import { Button, buttonClasses } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
@@ -19,8 +19,10 @@ import { useProtectedProfessorSession } from "@/lib/hooks/use-professor-session"
 import { useRequestLifecycle } from "@/lib/hooks/use-request-lifecycle";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { formatDate } from "@/lib/format-date";
 
 import { InsightCard } from "./insight-card";
+import { InsightContentView } from "./insight-content";
 import { InsightEditor, Textarea } from "./insight-editor";
 
 type Editor = { kind: Insight["kind"]; insight?: Insight };
@@ -61,6 +63,7 @@ function BriefContent({ lectureId }: { lectureId: string }) {
   const [revoked, setRevoked] = useState<Record<string, boolean>>({});
   const [history, setHistory] = useState<{ insight: Insight; decisions: InsightDecision[] } | null>(null);
   const [revoking, setRevoking] = useState<Insight | null>(null);
+  const [publishing, setPublishing] = useState<Insight | null>(null);
   const [revokeReason, setRevokeReason] = useState("");
   const offline = !useOnlineStatus();
   const [unresolved, setUnresolved] = useState(false);
@@ -278,41 +281,41 @@ function BriefContent({ lectureId }: { lectureId: string }) {
   const visible = insights.filter((item) => item.kind === kind);
   const disabled = Boolean(busy) || offline || loading || unresolved || Boolean(error);
   const editorError = actionError ? <p role="alert" className="app-panel app-panel-rose mb-4 p-4 text-sm leading-6">{t(actionError)}</p> : null;
-  const dateFormatter = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" });
+  const dateFormatter = { format: (date: Date) => formatDate(date, locale, { year: true, time: true }) };
 
   return <div className="app-page">
     <AppHeader variant="professor" current="lectures" />
     <main id="main" className="container-page py-7 sm:py-10">
-      <Breadcrumbs items={[
-        { label: t("shell.nav.lectures"), href: "/professor" },
-        { label: lecture?.title ?? "…", href: `/p/${lectureId}` },
-        { label: t("shell.tabs.recs") },
-      ]} />
-      {lecture ? <LectureTabs lectureId={lectureId} current="recs" status={lecture.status} className="mt-4 border-b border-border" /> : null}
-      <div className="app-hero mt-6 flex flex-wrap items-start justify-between gap-6">
-        <div className="min-w-0 max-w-3xl">
-          <h1 className="text-[clamp(1.9rem,4vw,3rem)] font-bold leading-tight tracking-tight">{t("brief.title")}</h1>
-          <p className="mt-4 max-w-2xl text-base leading-7 text-muted sm:text-lg">{t("brief.subtitle")}</p>
-        </div>
-        <Button variant="secondary" disabled={Boolean(busy) || offline || loading} onClick={() => void refresh()}>
+      {/* The same opening as Live and Results: crumbs, the lecture as the title, then its tabs. */}
+      <PageHeader
+        crumbs={[
+          { label: t("shell.nav.lectures"), href: "/professor" },
+          ...(lecture?.course_title ? [{ label: lecture.course_title, href: `/courses/${lecture.course_id}` }] : []),
+          { label: lecture?.title ?? "…" },
+        ]}
+        title={lecture?.title ?? t("brief.title")}
+        description={t("brief.subtitle")}
+        actions={<Button variant="secondary" disabled={Boolean(busy) || offline || loading} onClick={() => void refresh()}>
           <RefreshCw aria-hidden className="size-4" />{t("insight.refresh")}
-        </Button>
-      </div>
-      {lecture ? <nav aria-label={t("teaching.related")} className="mt-5 flex flex-wrap gap-2.5">
-        <Link href={`/cohort/${lecture.course_id}`} className="inline-flex min-h-11 items-center rounded-2xl border border-border bg-surface/75 px-4 py-2 text-sm font-medium hover:bg-primary-soft/60">{t("teaching.cohort")}</Link>
-        <Link href={`/settings/autonomy/${lectureId}`} className="inline-flex min-h-11 items-center rounded-2xl border border-border bg-surface/75 px-4 py-2 text-sm font-medium hover:bg-primary-soft/60">{t("teaching.autonomy")}</Link>
-      </nav> : null}
+        </Button>}
+        tabs={lecture ? <LectureTabs lectureId={lectureId} current="recs" status={lecture.status} /> : null}
+      />
+      {/* The active tab names the section on screen; the outline still needs it. Until the lecture loads, the h1 says it. */}
+      {lecture ? <h2 className="sr-only">{t("brief.title")}</h2> : null}
       {offline ? <p role="status" className="app-panel app-panel-rose mt-5 flex items-center gap-3 p-5 text-sm leading-6"><WifiOff aria-hidden className="size-5 shrink-0" />{t("brief.offline")}</p> : null}
       <p role="status" aria-live="polite" className="mt-4 text-sm font-semibold">{message ? t(message) : ""}</p>
       {!editor && !rejecting ? editorError : null}
       {loading ? <div role="status" aria-label={t("brief.loading")} className="app-panel mt-8 space-y-5 p-6 sm:p-8">
         <Skeleton className="h-14 w-full" /><Skeleton className="h-72 w-full" />
         <span className="sr-only">{t("brief.loading")}</span>
-      </div> : error ? <div className="mt-8"><ErrorState title={t("brief.error")} body={t(error)} action={<Button disabled={offline || Boolean(busy)} onClick={() => void refresh()}>{t("brief.retry")}</Button>} /></div> : lecture ? <>
-        <div className="app-panel app-panel-mint mt-6 flex items-start gap-3 p-5 text-sm leading-6 text-muted">
-          <ShieldCheck aria-hidden className="mt-0.5 size-5 shrink-0 text-primary" /><p>{t("brief.manualNotice")}</p>
-        </div>
-        <div className="mb-7 mt-8 flex flex-wrap items-center justify-between gap-4">
+      </div> : error ? <div className="mt-8"><ErrorState
+        title={t(error === "brief.notFound" ? "prof.live.notFoundTitle" : "brief.error")}
+        body={t(error)}
+        action={error === "brief.notFound"
+          // A missing lecture will not appear on retry; lead back to the list instead.
+          ? <Link href="/professor" className={buttonClasses()}>{t("prof.live.backToLectures")}</Link>
+          : <Button disabled={offline || Boolean(busy)} onClick={() => void refresh()}>{t("brief.retry")}</Button>} /></div> : lecture ? <>
+        <div className="mb-7 mt-4 flex flex-wrap items-center justify-between gap-4">
           <div role="group" aria-label={t("insight.kind")} className="flex flex-wrap gap-2 rounded-2xl border border-border bg-surface/80 p-1.5">
             {(["brief_next", "handoff"] as const).map((value) => <button key={value} type="button" aria-pressed={kind === value}
               onClick={() => setKind(value)} className={cn("inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm font-semibold", kind === value ? "bg-primary-soft text-primary-strong" : "text-muted hover:bg-background")}>
@@ -321,23 +324,33 @@ function BriefContent({ lectureId }: { lectureId: string }) {
             </button>)}
           </div>
           <div className="flex flex-wrap gap-3">
-            <Button disabled={disabled || lecture.status !== "ended"} loading={busy === "generate"} onClick={() => void generate()}>
-              <Sparkles aria-hidden className="size-4" />{t("brief.generate", { kind: t(`insight.kind.${kind}`) })}
+            {/* The first draft is the page's main action; once one exists, reviewing it is, and another draft steps back. */}
+            <Button variant={visible.length > 0 ? "secondary" : "primary"} disabled={disabled || lecture.status !== "ended"} loading={busy === "generate"} onClick={() => void generate()}>
+              <FilePlus2 aria-hidden className="size-4" />{t(kind === "handoff" ? "brief.generate.handoff" : "brief.generate.brief_next")}
             </Button>
             <Button variant="secondary" disabled={disabled} onClick={() => { setActionError(null); setEditor({ kind }); }}><Plus aria-hidden className="size-4" />{t("brief.new")}</Button>
           </div>
         </div>
         {lecture.status !== "ended" ? <p className="mt-3 text-sm text-muted">{t("brief.notEnded")}</p> : null}
         {insights.length >= 100 ? <p className="mt-3 text-sm text-muted">{t("brief.limit")}</p> : null}
+        {/* Keys are for keyboard-and-pointer screens; the hint stays off phones, like the Kbd marks. */}
+        {visible.length > 0 ? <p className="mt-3 hidden text-sm text-muted lg:block">{t("brief.keysHint")}</p> : null}
         <div className="mt-6 space-y-8">
-          {visible.length === 0 ? <EmptyState icon={<FileText aria-hidden className="size-6" />} title={t("brief.emptyTitle")} body={t("brief.emptyBody")} /> :
+          {/* How drafts work is said once, where there is nothing yet; each card then shows its source and status. */}
+          {visible.length === 0 ? <EmptyState icon={<FileText aria-hidden className="size-6" />} title={t("brief.emptyTitle")} body={t("brief.manualNotice")} /> :
             visible.map((insight) => <InsightCard key={`${insight.insight_id}:${links[insight.insight_id]?.expires_at ?? ""}`} insight={insight} link={links[insight.insight_id]}
               disabled={disabled} busy={busy?.startsWith(`${insight.insight_id}:`) ? busy.split(":")[1] ?? null : null}
               onApprove={() => void approve(insight)} onEdit={() => { setActionError(null); setEditor({ kind: insight.kind, insight }); }}
-              onReject={() => { setActionError(null); setReason(""); setRejecting(insight); }} onPublish={() => void publish(insight)}
+              onReject={() => { setActionError(null); setReason(""); setRejecting(insight); }} onPublish={() => { setActionError(null); setPublishing(insight); }}
               onHistory={() => void showHistory(insight)} onRevoke={() => { setActionError(null); setRevoking(insight); }}
               revoked={Boolean(revoked[insight.insight_id])} />)}
         </div>
+        {/* The course's own tools, after the work on this page rather than before it. */}
+        <nav aria-label={t("teaching.related")} className="mt-10 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-border pt-5 text-sm text-muted">
+          <span>{lecture.course_title ?? t("teaching.related")}:</span>
+          <Link href={`/cohort/${lecture.course_id}`} className="inline-flex min-h-11 items-center font-semibold text-primary underline-offset-4 hover:underline">{t("teaching.cohort")}</Link>
+          <Link href={`/courses/${lecture.course_id}/autonomy`} className="inline-flex min-h-11 items-center font-semibold text-primary underline-offset-4 hover:underline">{t("teaching.autonomy")}</Link>
+        </nav>
       </> : null}
     </main>
     <Dialog open={Boolean(editor)} onClose={() => { if (!busyRef.current) setEditor(null); }} title={t(editor?.insight ? "insight.editTitle" : "insight.createTitle")}
@@ -353,7 +366,7 @@ function BriefContent({ lectureId }: { lectureId: string }) {
         <Textarea label={t("insight.reason")} required maxLength={1000} value={reason} disabled={disabled} onChange={(event) => setReason(event.target.value)} />
         <div className="flex flex-wrap justify-end gap-3">
           <Button type="button" variant="secondary" disabled={Boolean(busy)} onClick={() => setRejecting(null)}>{t("insight.cancel")}</Button>
-          <Button type="submit" disabled={disabled || !reason.trim()} loading={busy === "reject"}>{t("insight.confirmReject")}</Button>
+          <Button type="submit" variant="danger" disabled={disabled || !reason.trim()} loading={busy === "reject"}>{t("insight.confirmReject")}</Button>
         </div>
       </form>
     </Dialog>
@@ -369,6 +382,23 @@ function BriefContent({ lectureId }: { lectureId: string }) {
           {decision.reason ? <p className="mt-3 whitespace-pre-wrap break-words">{decision.reason}</p> : null}
         </div>)}
         <div className="flex justify-end"><Button variant="secondary" onClick={() => setHistory(null)}>{t("common.close")}</Button></div>
+      </div> : null}
+    </Dialog>
+    {/* Publishing exposes material to anyone with the link, and a new link retires the old one: preview, then confirm. */}
+    <Dialog open={Boolean(publishing)} onClose={() => setPublishing(null)}
+      title={t(publishing?.status === "published" ? "brief.createLinkTitle" : "brief.publishTitle")}
+      description={t("brief.publishPreview")} closeLabel={t("common.close")} className="max-h-[90dvh] w-[min(94vw,700px)] overflow-y-auto">
+      {publishing ? <div className="space-y-4 pb-6">
+        {publishing.status === "published" ? <p className="rounded-xl bg-primary-soft p-3 text-sm leading-6">{t("brief.createLinkWarning")}</p> : null}
+        <div lang={lecture?.language} className="max-h-[50dvh] overflow-y-auto rounded-2xl border border-border p-4 sm:p-5">
+          <InsightContentView content={publishing.content} audience="student" />
+        </div>
+        <div className="flex flex-wrap justify-end gap-3">
+          <Button type="button" variant="secondary" onClick={() => setPublishing(null)}>{t("insight.cancel")}</Button>
+          <Button type="button" disabled={disabled} onClick={() => { const target = publishing; setPublishing(null); void publish(target); }}>
+            {t(publishing.status === "published" ? "brief.confirmCreateLink" : "brief.confirmPublish")}
+          </Button>
+        </div>
       </div> : null}
     </Dialog>
     <Dialog open={Boolean(revoking)} onClose={() => { if (!busyRef.current) setRevoking(null); }} title={t("brief.revokeLinkTitle")}

@@ -28,11 +28,10 @@ Do not redraw the mark as a generic **D**, sparkle, book, brain, graduation cap 
 
 ## Typography
 
-- **Geologica** — landing display, wordmark, navigation and brand labels. The full variable font is bundled locally with Cyrillic support.
-- **Source Serif 4** — editorial product headings and long-form reading.
-- **IBM Plex Sans** — interface body, controls, tables and technical copy.
+- **Geologica** — every heading and page title, landing display, wordmark, navigation and brand labels. The full variable font is bundled locally with Cyrillic support; keep `ss01` on and `SHRP 0`, `slnt 0`.
+- **IBM Plex Sans** — interface body, long-form reading, controls, tables and technical copy.
 
-All three are bundled locally. No runtime Google Fonts request is required. Verify Latin, Cyrillic and Cyrillic-extended glyphs when adding new copy.
+The product uses no serif face. Both families are bundled locally. No runtime Google Fonts request is required. Verify Latin, Cyrillic and Cyrillic-extended glyphs when adding new copy.
 
 ## Messaging
 

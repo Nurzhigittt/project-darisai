@@ -55,12 +55,16 @@ async function setup(page: Page) {
 test("contract fixture: review, edit, approve and publish without reusing a stale link", async ({ page }) => {
   await setup(page);
   await page.goto(`/brief/${lectureId}`);
-  await page.getByRole("button", { name: /^Handoff/ }).click();
+  await page.getByRole("button", { name: /^Seminar task/ }).click();
   await expect(page.getByRole("heading", { name: content.headline })).toBeVisible();
   await expect(page.getByRole("button", { name: "Publish for the seminar" })).toHaveCount(0);
   await page.getByRole("button", { name: "Approve", exact: true }).click();
   await page.getByRole("button", { name: "Publish for the seminar" }).click();
+  // Publishing first shows students' view of the material and asks once more.
+  await page.getByRole("dialog", { name: /^Publish for students/ }).getByRole("button", { name: "Publish", exact: true }).click();
   await expect(page.getByLabel("Seminar link", { exact: true })).toHaveValue(new RegExp("/handoff#token="));
+  // With a live link, sharing it leads and the other actions fold under "More actions".
+  await page.locator("summary", { hasText: "More actions" }).click();
   await page.getByRole("button", { name: "Edit", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Edit material" });
   await dialog.getByLabel("Title", { exact: true }).fill("Review components carefully");
@@ -77,7 +81,7 @@ test("contract fixture: mobile, keyboard, light and dark accessibility", async (
   await setup(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`/brief/${lectureId}`);
-  await page.getByRole("button", { name: /^Handoff/ }).click();
+  await page.getByRole("button", { name: /^Seminar task/ }).click();
   await expect(page.getByRole("heading", { name: content.headline })).toBeVisible();
   const scan = async () => {
     await waitForCssTransitions(page);
@@ -86,7 +90,11 @@ test("contract fixture: mobile, keyboard, light and dark accessibility", async (
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   };
   await scan();
+  // On a phone the theme switch lives in the account menu.
+  await page.getByRole("button", { name: "Account" }).click();
   await page.getByRole("button", { name: "Switch theme" }).click();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await scan();
   await page.getByRole("button", { name: "Edit", exact: true }).focus();
   await page.keyboard.press("Enter");

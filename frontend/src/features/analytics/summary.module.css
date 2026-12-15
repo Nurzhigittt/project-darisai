@@ -1,15 +1,17 @@
-.main { padding-top: 28px; padding-bottom: 64px; }
-.title { max-width: 900px; font-size: clamp(1.9rem, 3.8vw, 2.8rem); line-height: 1.1; letter-spacing: -0.04em; font-weight: 700; text-wrap: balance; overflow-wrap: anywhere; }
+/* The top matches every professor page (py-7 sm:py-10); the end leaves room under the last panel. */
+.main { padding-bottom: 64px; }
 .lead { margin-top: 24px; }
 .leadSentence { max-width: 46rem; font-size: clamp(1.3rem, 2.4vw, 1.7rem); font-weight: 600; line-height: 1.35; letter-spacing: -0.02em; text-wrap: pretty; }
 .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 22px; }
-.stats > div { padding: 14px 16px; border: 1px solid var(--border); border-radius: 16px; background: rgb(var(--surface-rgb) / 0.78); }
+/* Figures sit on the hero itself, divided by hairlines rather than boxed again. */
+.stats > div { padding: 2px 16px; border-left: 1px solid var(--border); }
+.stats > div:first-child { padding-left: 0; border-left: 0; }
 .stats dt { color: var(--muted); font-size: 13px; line-height: 1.3; }
 .stats dd { margin-top: 6px; font-size: 1.5rem; font-weight: 650; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 .section { padding: 26px 28px; }
 /* The berry card stays the one place with a gradient on this screen: the next step. */
-.brief { display: flex; flex-wrap: wrap; align-items: center; gap: 18px 24px; margin-top: 24px; padding: 26px 28px; border: 1px solid rgb(255 255 255 / 0.18); border-radius: 28px; color: #fff; background: radial-gradient(ellipse at 100% 0%, #ac466f 0%, transparent 70%), linear-gradient(145deg, #912f56 30%, #702441 100%); box-shadow: 0 24px 65px -35px rgb(105 31 65 / 0.35); }
-.brief p { color: rgb(255 255 255 / 0.82); }
+.brief { display: flex; flex-wrap: wrap; align-items: center; gap: 18px 24px; margin-top: 24px; padding: 26px 28px; border: 1px solid rgb(255 255 255 / 0.18); border-radius: 28px; color: #fff; background: linear-gradient(145deg, #912f56 0%, #742444 100%); box-shadow: 0 24px 65px -35px rgb(105 31 65 / 0.35); }
+.brief p { color: rgb(255 255 255 / 0.9); }
 .briefIcon { display: grid; width: 48px; height: 48px; flex-shrink: 0; place-items: center; border: 1px solid rgb(255 255 255 / 0.2); border-radius: 16px; color: #fff; background: rgb(255 255 255 / 0.1); }
 .briefActions { display: flex; flex-wrap: wrap; gap: 10px; }
 .briefPrimary, .briefSecondary { display: inline-flex; min-height: 52px; align-items: center; padding: 0 22px; border-radius: 14px; font-weight: 600; }
@@ -20,7 +22,8 @@
 .brief :focus-visible { outline-color: #eaf2ef; }
 
 @media (max-width: 760px) {
-  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 18px; }
+  .stats > div:nth-child(odd) { padding-left: 0; border-left: 0; }
 }
 
 @media (max-width: 600px) {

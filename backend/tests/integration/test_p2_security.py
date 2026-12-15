@@ -39,6 +39,7 @@ def test_all_sensitive_routes_require_authentication(client: TestClient) -> None
         f"/api/v1/lectures/{lecture_id}/transcript/import",
         f"/api/v1/lectures/{lecture_id}/insights/generate",
         f"/api/v1/lectures/{lecture_id}/concept-autonomy",
+        f"/api/v1/courses/{course_id}/concept-autonomy",
         f"/api/v1/courses/{course_id}/cohort-memory",
         "/api/v1/demo/lectures",
         "/api/v1/demo/scenarios",
@@ -118,6 +119,20 @@ def test_cross_professor_object_access_is_denied(client: TestClient) -> None:
     assert (
         client.get(
             f"/api/v1/courses/{lecture['course_id']}/cohort-memory", headers=headers
+        ).status_code
+        == 404
+    )
+    assert (
+        client.get(
+            f"/api/v1/courses/{lecture['course_id']}/concept-autonomy", headers=headers
+        ).status_code
+        == 404
+    )
+    assert (
+        client.put(
+            f"/api/v1/courses/{lecture['course_id']}/concept-autonomy/{uuid.uuid4()}",
+            headers=headers,
+            json={"mode": "locked"},
         ).status_code
         == 404
     )

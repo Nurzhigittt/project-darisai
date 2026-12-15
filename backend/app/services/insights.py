@@ -115,6 +115,8 @@ class InsightService:
         validation: dict[str, object],
         concept_canonical_id: UUID | None = None,
         generation_key: str | None = None,
+        generator_provider: str | None = None,
+        generator_model: str | None = None,
     ) -> InsightOut:
         if source not in {"live", "prebaked", "template"}:
             raise AppError(422, "INVALID_SOURCE", "Generated insight source is invalid.")
@@ -125,8 +127,8 @@ class InsightService:
                 """
                 INSERT INTO insights
                     (lecture_id, kind, audience, status, payload, source, validation,
-                     concept_canonical_id, generation_key)
-                SELECT $1, $3, $4, 'pending_approval', $5, $6, $7, $8, $9
+                     concept_canonical_id, generation_key, generator_provider, generator_model)
+                SELECT $1, $3, $4, 'pending_approval', $5, $6, $7, $8, $9, $10, $11
                 FROM lectures l
                 WHERE l.id = $1 AND l.professor_id = $2
                 ON CONFLICT (lecture_id, kind, generation_key)
@@ -143,6 +145,8 @@ class InsightService:
                 validation,
                 concept_canonical_id,
                 generation_key,
+                generator_provider,
+                generator_model,
             )
             if row is None:
                 existing = await self._db.fetchrow(
@@ -165,8 +169,8 @@ class InsightService:
             """
             INSERT INTO insights
                 (lecture_id, kind, audience, status, payload, source, validation,
-                 concept_canonical_id)
-            SELECT $1, $3, $4, 'pending_approval', $5, $6, $7, $8
+                 concept_canonical_id, generator_provider, generator_model)
+            SELECT $1, $3, $4, 'pending_approval', $5, $6, $7, $8, $9, $10
             FROM lectures l
             WHERE l.id = $1 AND l.professor_id = $2
             RETURNING *
@@ -179,6 +183,8 @@ class InsightService:
             source,
             validation,
             concept_canonical_id,
+            generator_provider,
+            generator_model,
         )
         if row is None:
             raise self._not_found()
@@ -555,6 +561,8 @@ class InsightService:
             audience=row["audience"],
             status=row["status"],
             source=row["source"],
+            generator_provider=row.get("generator_provider"),
+            generator_model=row.get("generator_model"),
             content=InsightContent.model_validate(row["payload"]),
             decision_reason=row.get("decision_reason"),
             created_at=row["created_at"],

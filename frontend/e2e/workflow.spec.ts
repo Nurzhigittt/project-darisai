@@ -36,7 +36,7 @@ test("professor and student complete the Signal to Ripple workflow", async ({
   await expect(student).toHaveURL(new RegExp(`/s/${lectureId}$`), {
     timeout: 15_000,
   });
-  await expect(student.getByText("Waiting for the professor to begin")).toBeVisible();
+  await expect(student.getByText("Waiting for the lecturer to begin")).toBeVisible();
 
   await professor.getByRole("button", { name: "Start lecture" }).click();
   await expect(student.getByTestId("signal-button")).toHaveAttribute(
@@ -59,7 +59,7 @@ test("professor and student complete the Signal to Ripple workflow", async ({
     "paused",
     { timeout: 15_000 },
   );
-  await expect(student.getByTestId("signal-button")).toBeDisabled();
+  await expect(student.getByTestId("signal-button")).toHaveAttribute("aria-disabled", "true");
 
   await professor.getByRole("button", { name: "Resume", exact: true }).click();
   await expect(student.getByTestId("signal-button")).not.toHaveAttribute(
@@ -75,15 +75,16 @@ test("professor and student complete the Signal to Ripple workflow", async ({
     timeout: 20_000,
   });
   await expect(professor.getByTestId("accepted-signals")).toContainText("1");
-  await expect(professor.getByText("Moments that may need clarification")).toBeVisible();
+  await expect(professor.getByText("Moments to explain", { exact: true })).toBeVisible();
 
   await expect(student.getByTestId("student-ended")).toBeVisible({
     timeout: 15_000,
   });
-  await student.getByRole("button", { name: "My saved moments" }).first().click();
-  const historyDialog = student.getByRole("dialog");
-  await expect(historyDialog).toBeVisible();
-  await expect(historyDialog.getByText(/Signal at \d{2}:\d{2}/).first()).toBeVisible();
+  // The ended panel lists the student's own moments inline, under "My signals", and leads to the review.
+  const ended = student.getByTestId("student-ended");
+  await expect(ended.getByRole("heading", { name: "My signals" })).toBeVisible();
+  await expect(ended.getByRole("listitem").filter({ hasText: /^\d{2}:\d{2}$/ }).first()).toBeVisible();
+  await expect(ended.getByRole("link", { name: "Review my signals" })).toHaveAttribute("href", `/replay/${lectureId}`);
 
   await professorContext.close();
   await studentContext.close();
@@ -94,14 +95,16 @@ test("invalid lecture code is explained without creating identity", async ({ pag
   await expect(page.getByText("That code does not match a lecture")).toBeVisible({
     timeout: 15_000,
   });
-  await expect(page.getByRole("link", { name: "Try again" })).toBeVisible();
+  // The code stays in an editable field and is retried in place.
+  await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
 });
 
 test("landing page is keyboard reachable and localisable", async ({ page }) => {
   await page.goto("/");
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
-  await page.getByLabel("Language").selectOption("ru");
+  // The header's select; the footer also offers the languages as links.
+  await page.getByRole("combobox", { name: "Language" }).selectOption("ru");
   await expect(
     page.getByRole("heading", { name: "Не всё понятно? Это нормально." }),
   ).toBeVisible();

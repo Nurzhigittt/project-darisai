@@ -1,11 +1,12 @@
 "use client";
 
-import { BookOpen, Check, RefreshCw } from "lucide-react";
+import { Check, Home, RefreshCw } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { AppHeader } from "@/components/app-header";
 import { Banner } from "@/components/ui/banner";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClasses } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -13,6 +14,7 @@ import { InsightContentView } from "@/features/brief/insight-content";
 import { api, ApiError, type HandoffPublic } from "@/lib/api/client";
 import { isBrowserOnline, useOnlineStatus } from "@/lib/hooks/use-online-status";
 import { useI18n } from "@/lib/i18n";
+import { formatDate } from "@/lib/format-date";
 
 type ErrorKind = "missing" | "invalid" | "unavailable" | "network" | "rateLimit" | "server";
 type View =
@@ -89,14 +91,11 @@ export function HandoffScreen() {
 
   return (
     <div className="app-page">
-      <AppHeader variant="minimal" className="safe-top" />
+      <AppHeader variant="minimal" />
 
       <main id="main" className="container-page max-w-5xl py-8 sm:py-12">
         <div className="app-hero">
-          <div className="flex size-14 items-center justify-center rounded-2xl border border-primary/15 bg-surface/70 text-primary">
-            <BookOpen aria-hidden className="size-7" />
-          </div>
-          <h1 className="mt-6 text-[clamp(2rem,5vw,3.75rem)] font-bold leading-tight tracking-tight">
+          <h1 className="type-page-title">
             {t("handoff.title")}
           </h1>
           <p className="mt-4 max-w-2xl text-base leading-7 text-muted sm:text-lg">
@@ -117,16 +116,26 @@ export function HandoffScreen() {
             <ErrorState
               title={t(`handoff.error.${view.kind}.title`)}
               body={t(`handoff.error.${view.kind}.body`)}
-              action={retryable ? (
-                <Button disabled={!online} onClick={() => setAttempt((value) => value + 1)}>
-                  <RefreshCw aria-hidden className="size-4" />
-                  {t("common.retry")}
-                </Button>
-              ) : undefined}
+              action={
+                // Every error keeps a way out; a link that will never work again leaves the reader stranded otherwise.
+                <div className="flex flex-wrap justify-center gap-3">
+                  {retryable ? (
+                    <Button disabled={!online} onClick={() => setAttempt((value) => value + 1)}>
+                      <RefreshCw aria-hidden className="size-4" />
+                      {t("common.retry")}
+                    </Button>
+                  ) : null}
+                  <Link href="/" className={buttonClasses({ variant: retryable ? "secondary" : "primary" })}>
+                    <Home aria-hidden className="size-4" />
+                    {t("shell.nav.home")}
+                  </Link>
+                </div>
+              }
             />
           ) : (
-            <div className="space-y-6">
-              <div className="app-panel app-panel-mint p-5 sm:p-6">
+            // One card: where the material comes from and until when, then the material itself.
+            <Card lang={view.handoff.language} className="break-words p-5 sm:p-8 lg:p-10">
+              <div className="mb-8 border-b border-border pb-6">
                 <p className="inline-flex items-center gap-2 rounded-full bg-primary-soft px-3 py-1.5 text-sm font-semibold text-foreground">
                   <Check aria-hidden className="size-4 shrink-0" />
                   {t("handoff.published")}
@@ -136,16 +145,12 @@ export function HandoffScreen() {
                 </p>
                 <p className="mt-1 text-sm leading-6 text-muted">
                   {t("handoff.expires", {
-                    time: new Intl.DateTimeFormat(locale, {
-                      dateStyle: "medium", timeStyle: "short",
-                    }).format(new Date(view.handoff.expires_at)),
+                    time: formatDate(view.handoff.expires_at, locale, { year: true, time: true }),
                   })}
                 </p>
               </div>
-              <Card lang={view.handoff.language} className="break-words p-5 sm:p-8 lg:p-10">
-                <InsightContentView content={view.handoff} />
-              </Card>
-            </div>
+              <InsightContentView content={view.handoff} audience="student" />
+            </Card>
           )}
         </div>
       </main>

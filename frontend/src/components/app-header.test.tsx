@@ -78,18 +78,28 @@ describe("AppHeader", () => {
 describe("LectureTabs", () => {
   const lectureId = "11111111-1111-4111-8111-111111111111";
 
+  it("keeps the language switcher in the public bar instead of behind the phone menu", () => {
+    wrap(<AppHeader variant="public" current="home" />);
+    const language = screen.getByRole("combobox", { name: label("language.label") });
+    expect(language.closest(".hidden")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: label("nav.menu") }));
+    expect(screen.getAllByRole("combobox", { name: label("language.label") })).toHaveLength(1);
+  });
+
   it("keeps recommendations disabled until the lecture ends", () => {
     wrap(<LectureTabs lectureId={lectureId} current="live" status="live" />);
     expect(screen.getByRole("link", { name: label("shell.tabs.live") })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("link", { name: label("shell.tabs.results") })).toHaveAttribute("href", `/summary/${lectureId}`);
     expect(screen.queryByRole("link", { name: label("shell.tabs.recs") })).not.toBeInTheDocument();
-    expect(screen.getByText(label("shell.tabs.recs"))).toHaveAttribute("aria-disabled", "true");
-    expect(screen.getByText(label("shell.tabs.afterEnd"))).toBeInTheDocument();
+    const recs = screen.getByTitle(label("shell.tabs.afterEnd"));
+    expect(recs).toHaveAttribute("aria-disabled", "true");
+    expect(recs).toHaveTextContent(label("shell.tabs.recs"));
+    expect(recs).toHaveTextContent(label("shell.tabs.afterEndShort"));
   });
 
   it("opens every tab after the lecture ends", () => {
     wrap(<LectureTabs lectureId={lectureId} current="results" status="ended" />);
     expect(screen.getByRole("link", { name: label("shell.tabs.recs") })).toHaveAttribute("href", `/brief/${lectureId}`);
-    expect(screen.queryByText(label("shell.tabs.afterEnd"))).not.toBeInTheDocument();
+    expect(screen.queryByTitle(label("shell.tabs.afterEnd"))).not.toBeInTheDocument();
   });
 });

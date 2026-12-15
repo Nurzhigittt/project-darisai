@@ -45,7 +45,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastContext.Provider value={value}>
       {children}
       <div
-        className="pointer-events-none fixed inset-x-0 bottom-4 z-[100] flex flex-col items-center gap-2 px-4 sm:bottom-6"
+        className="toast-region pointer-events-none fixed inset-x-0 z-[100] flex flex-col items-center gap-2 px-4"
         aria-live="polite"
         aria-atomic="false"
       >
@@ -54,13 +54,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             key={item.id}
             className={cn(
               "pointer-events-auto flex w-full max-w-md items-start gap-3 rounded-2xl border bg-surface p-4 shadow-soft",
-              item.tone === "error" ? "border-ripple-warm/60" : "border-border",
+              item.tone === "error" ? "border-danger/60" : "border-border",
             )}
           >
             {item.tone === "success" ? (
               <CheckCircle2 aria-hidden className="mt-0.5 size-5 text-positive" />
             ) : item.tone === "error" ? (
-              <XCircle aria-hidden className="mt-0.5 size-5 text-ripple-warm" />
+              <XCircle aria-hidden className="mt-0.5 size-5 text-danger" />
             ) : (
               <Info aria-hidden className="mt-0.5 size-5 text-primary" />
             )}

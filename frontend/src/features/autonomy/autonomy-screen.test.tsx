@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AutonomyScreen } from "@/features/autonomy/autonomy-screen";
-import type { ConceptAutonomy, Lecture } from "@/lib/api/client";
+import type { ConceptAutonomy, Course } from "@/lib/api/client";
 import { getProfessorSession, saveProfessorSession } from "@/lib/auth/professor";
 import { I18nProvider } from "@/lib/i18n";
 import { dictionaries } from "@/lib/i18n/dictionaries";
@@ -14,26 +14,26 @@ vi.mock("next/navigation", () => ({ useRouter: () => navigation }));
 const lectureId = "11111111-1111-4111-8111-111111111111";
 const courseId = "22222222-2222-4222-8222-222222222222";
 const conceptId = "33333333-3333-4333-8333-333333333333";
-const lecturePath = `/api/v1/lectures/${lectureId}`;
-const listPath = `${lecturePath}/concept-autonomy`;
+const coursesPath = "/api/v1/courses";
+const listPath = `/api/v1/courses/${courseId}/concept-autonomy`;
 const policyPath = `${listPath}/${conceptId}`;
 const accessToken = "test-autonomy-professor-token";
 const label = (key: string) => dictionaries.en[key] ?? key;
 
-function lectureFixture(id = lectureId): Lecture {
-  return {
-    lecture_id: id, course_id: courseId, course_title: "Mechanics", title: "Forces and motion", language: "en",
-    status: "ended", join_code: "ABC123", join_url: "http://localhost:3000/join/ABC123",
-    started_at: "2026-11-26T10:00:00Z", ended_at: "2026-11-26T11:00:00Z", offset_ms: 3_600_000,
-    accepted_signals: 8, unique_participants: 5, created_at: "2026-11-26T09:00:00Z",
-  };
+const newCourseId = "55555555-5555-4555-8555-555555555555";
+
+function courseFixtures(): Course[] {
+  return [
+    { id: courseId, title: "Mechanics", created_at: "2026-11-01T09:00:00Z" },
+    { id: newCourseId, title: "Optics", created_at: "2026-11-02T09:00:00Z" },
+  ];
 }
 
 function policyFixture(overrides: Partial<ConceptAutonomy> = {}): ConceptAutonomy {
   return {
     lecture_id: lectureId, course_id: courseId, concept_canonical_id: conceptId,
     concept_title: "Net force", mode: "locked", approvals: 0, rejections: 0,
-    eligible: false, updated_at: null,
+    eligible: true, updated_at: null,
     ...overrides,
   };
 }
@@ -60,7 +60,7 @@ function mockApi(policies: () => ConceptAutonomy[], override?: Override) {
     const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
     const response = override?.(url, options);
     if (response !== undefined) return response;
-    if ((options.method ?? "GET") === "GET" && url.pathname === lecturePath) return json(lectureFixture());
+    if ((options.method ?? "GET") === "GET" && url.pathname === coursesPath) return json(courseFixtures());
     if ((options.method ?? "GET") === "GET" && url.pathname === listPath) return json(policies());
     return failure(404);
   });
@@ -72,8 +72,8 @@ function signIn(token = accessToken) {
   saveProfessorSession({ accessToken: token, professorId: "professor-fixture", name: "Test Professor", expiresAt: Math.floor(Date.now() / 1000) + 3600 });
 }
 
-function view(id = lectureId) {
-  return <I18nProvider><ThemeProvider><AutonomyScreen lectureId={id} /></ThemeProvider></I18nProvider>;
+function view(id = courseId) {
+  return <I18nProvider><ThemeProvider><AutonomyScreen courseId={id} /></ThemeProvider></I18nProvider>;
 }
 
 function article() {
@@ -134,6 +134,10 @@ describe("AutonomyScreen", () => {
     expect(screen.getByText(label("autonomy.counterNotice"))).toBeInTheDocument();
     expect(screen.getByText(label("autonomy.policyNotice"))).toBeInTheDocument();
     expect(screen.getAllByText(label("autonomy.courseNotice").replace("{course}", "Mechanics"))[0]).toBeInTheDocument();
+    // The settings belong to the course: like its other tabs, the course is the title and the tab names the section.
+    expect(screen.getByRole("heading", { level: 1, name: "Mechanics" })).toBeInTheDocument();
+    expect(screen.getByRole("navigation", { name: label("course.tabs.label") }).querySelector("[aria-current='page']")).toHaveTextContent(label("course.tabs.autonomy"));
+    expect(screen.getByRole("link", { name: "Mechanics" })).toHaveAttribute("href", `/courses/${courseId}`);
   });
 
   it("requires confirmation, supports cancellation, and uses professor authorization with the exact PUT body", async () => {
@@ -287,18 +291,16 @@ describe("AutonomyScreen", () => {
     expect(transport.mock.calls.filter(([, options]) => options?.method === "PUT")).toHaveLength(0);
   });
 
-  it("aborts a stale lecture read and does not let its response replace the new lecture", async () => {
+  it("aborts a stale course read and does not let its response replace the new course", async () => {
     signIn();
     const pending = deferredResponse();
-    const newId = "55555555-5555-4555-8555-555555555555";
     const transport = mockApi(() => [], (url) => {
       if (url.pathname === listPath) return pending.promise;
-      if (url.pathname === `/api/v1/lectures/${newId}`) return json({ ...lectureFixture(newId), title: "New lecture" });
-      if (url.pathname === `/api/v1/lectures/${newId}/concept-autonomy`) return json([policyFixture({ lecture_id: newId, concept_title: "New concept" })]);
+      if (url.pathname === `/api/v1/courses/${newCourseId}/concept-autonomy`) return json([policyFixture({ course_id: newCourseId, concept_title: "New concept" })]);
     });
     const rendered = render(view());
     const oldSignal = transport.mock.calls.find(([url]) => String(url).endsWith(listPath))?.[1]?.signal;
-    rendered.rerender(view(newId));
+    rendered.rerender(view(newCourseId));
     expect(await screen.findByRole("article", { name: "New concept" })).toBeInTheDocument();
     expect(oldSignal?.aborted).toBe(true);
     await act(async () => pending.resolve(json([policyFixture()])));
@@ -420,6 +422,67 @@ describe("AutonomyScreen", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
+  it("locks every allowed concept after confirmation, one PUT each, and offers no allow-all", async () => {
+    signIn();
+    const second = "44444444-4444-4444-8444-444444444444";
+    const policies = [
+      policyFixture({ mode: "whitelisted" }),
+      policyFixture({ concept_canonical_id: second, concept_title: "Momentum", mode: "whitelisted" }),
+      policyFixture({ concept_canonical_id: "66666666-6666-4666-8666-666666666666", concept_title: "Energy" }),
+    ];
+    const transport = mockApi(() => policies, (url, options) => {
+      if (options.method !== "PUT") return undefined;
+      const current = policies.find((item) => url.pathname.endsWith(item.concept_canonical_id));
+      return current ? json({ ...current, mode: "locked", rejections: current.rejections + 1 }) : undefined;
+    });
+    render(view());
+    await screen.findByRole("article", { name: "Net force" });
+    expect(screen.queryByRole("button", { name: /allow all/i })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: label("autonomy.lockAll") }));
+    expect(dialog().getByRole("button", { name: label("autonomy.cancel") })).toHaveFocus();
+    fireEvent.click(dialog().getByRole("button", { name: label("autonomy.lockAllConfirm") }));
+    // Two sequential saves: allow for a slow, loaded test run.
+    expect(await screen.findByText(label("autonomy.lockedAll"), {}, { timeout: 4000 })).toBeInTheDocument();
+    const puts = transport.mock.calls.filter(([, options]) => options?.method === "PUT");
+    expect(puts.map(([url]) => String(url))).toEqual([expect.stringContaining(`${listPath}/${conceptId}`), expect.stringContaining(`${listPath}/${second}`)]);
+    for (const [, options] of puts) expect(options?.body).toBe(JSON.stringify({ mode: "locked" }));
+    expect(article().getByText(label("autonomy.mode.locked"))).toBeInTheDocument();
+    // The dialog closes in an effect after the save renders; its own "Lock all" goes with it a tick later.
+    await waitFor(() => expect(screen.queryByRole("button", { name: label("autonomy.lockAll") })).not.toBeInTheDocument());
+  });
+
+  it("reports a partial lock-all and reads the server state instead of guessing", async () => {
+    signIn();
+    const second = "44444444-4444-4444-8444-444444444444";
+    const policies = [
+      policyFixture({ mode: "whitelisted" }),
+      policyFixture({ concept_canonical_id: second, concept_title: "Momentum", mode: "whitelisted" }),
+    ];
+    const transport = mockApi(() => policies, (url, options) => {
+      if (options.method !== "PUT") return undefined;
+      if (url.pathname.endsWith(second)) return failure(500);
+      return json({ ...policies[0], mode: "locked" });
+    });
+    render(view());
+    await screen.findByRole("article", { name: "Net force" });
+    const readsBefore = transport.mock.calls.filter(([url]) => String(url).endsWith(listPath)).length;
+    fireEvent.click(screen.getByRole("button", { name: label("autonomy.lockAll") }));
+    fireEvent.click(dialog().getByRole("button", { name: label("autonomy.lockAllConfirm") }));
+    expect(await screen.findByText(label("autonomy.lockAllPartial"), {}, { timeout: 4000 })).toBeInTheDocument();
+    await waitFor(() => expect(transport.mock.calls.filter(([url]) => String(url).endsWith(listPath)).length).toBe(readsBefore + 1));
+  });
+
+  it("disables Allow and points to the requirements until the concept is eligible", async () => {
+    signIn();
+    mockApi(() => [policyFixture({ eligible: false })]);
+    render(view());
+    const allow = await screen.findByRole("button", { name: label("autonomy.allow") });
+    expect(allow).toBeDisabled();
+    expect(allow).toHaveAccessibleDescription(label("autonomy.eligibility.requirements"));
+    expect(article().getByText(label("autonomy.eligibility.notReady"))).toBeInTheDocument();
+  });
+
+  // The page said eligible, but a rejection landed elsewhere before the lecturer confirmed.
   it("keeps locked mode when the server reports AUTONOMY_NOT_ELIGIBLE", async () => {
     signIn();
     mockApi(() => [policyFixture()], (_url, options) =>
@@ -430,6 +493,5 @@ describe("AutonomyScreen", () => {
     expect(await screen.findByText(label("autonomy.notEligibleError"))).toBeInTheDocument();
     expect(article().getByText(label("autonomy.mode.locked"))).toBeInTheDocument();
     expect(screen.queryByText(label("autonomy.saved"))).not.toBeInTheDocument();
-    expect(article().getByText(label("autonomy.eligibility.notReady"))).toBeInTheDocument();
   });
 });
