@@ -160,11 +160,12 @@ export function ProfessorHomeScreen() {
     <div className="app-page">
       <AppHeader variant="professor" current="lectures" />
       <main id="main" className="container-page py-7 sm:py-10">
-        {/* The page's main action, as on a course page; a running lecture's "Back to live" leads instead. */}
+        {/* The page's main action, as on a course page; a running lecture's "Back to live" leads instead.
+            With no lectures yet, the empty list carries the one "New lecture" button. */}
         <PageHeader
           title={t("lectures.title")}
           description={t("lectures.lede")}
-          actions={!loading && courses.length > 0 ? (
+          actions={!loading && courses.length > 0 && lectures.length > 0 ? (
             <Button variant={liveLecture ? "secondary" : "primary"} onClick={() => setNewLectureOpen(true)}>
               <Plus aria-hidden className="size-4" />
               {t("prof.home.new")}

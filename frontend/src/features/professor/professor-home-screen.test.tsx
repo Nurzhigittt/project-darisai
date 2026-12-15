@@ -178,6 +178,16 @@ describe("ProfessorHomeScreen", () => {
     expect(screen.queryByRole("button", { name: label("prof.home.new") })).not.toBeInTheDocument();
   });
 
+  it("offers one New lecture button when a course has no lectures yet, as a course page does", async () => {
+    signInProfessor();
+    api((url) => url.pathname === "/api/v1/lectures" ? json([]) : undefined);
+    render(ui());
+    await screen.findByRole("heading", { level: 2, name: label("lectures.courses") });
+    expect(screen.getAllByRole("button", { name: label("prof.home.new") })).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: label("prof.home.new") }));
+    expect(screen.getByLabelText(label("prof.home.lectureTitle"))).toBeInTheDocument();
+  });
+
   it("creates a lecture and opens the live screen", async () => {
     signInProfessor();
     api((url, init) => url.pathname === "/api/v1/lectures" && init.method === "POST" ? json({ ...lectures[0], lecture_id: "33333333-3333-4333-8333-333333333333" }, 201) : undefined);
