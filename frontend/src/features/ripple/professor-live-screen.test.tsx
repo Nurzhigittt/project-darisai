@@ -11,7 +11,7 @@ import { ThemeProvider } from "@/lib/theme";
 import { apiFailure, authorizationOf, json, professorToken, signInProfessor, stubFetch } from "@/test/api-mocks";
 
 const navigation = vi.hoisted(() => ({ replace: vi.fn(), push: vi.fn(), refresh: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => navigation }));
+vi.mock("next/navigation", () => ({ useRouter: () => navigation, usePathname: () => "/p/lecture" }));
 
 // The real-time client is not under test here; record how the screen drives it.
 const sockets = vi.hoisted(() => ({ created: [] as Array<{ token: string; connect: () => void; dispose: () => void }> }));
@@ -64,6 +64,8 @@ describe("ProfessorLiveScreen session handling", () => {
     const transport = stubFetch(() => json(lecture()));
     render(ui());
     expect(await screen.findByRole("heading", { name: "Bernoulli's principle" })).toBeInTheDocument();
+    // The tab names the lecture and its state, not a generic "Live lecture".
+    expect(document.title).toBe("Bernoulli's principle (live) · DärisAI");
     expect(authorizationOf(transport.mock.calls[0])).toBe(`Bearer ${professorToken}`);
     await waitFor(() => expect(sockets.created).toHaveLength(1));
     expect(sockets.created[0]?.token).toBe(professorToken);
@@ -87,6 +89,27 @@ describe("ProfessorLiveScreen session handling", () => {
     expect(await screen.findByText(label("errors.generic"))).toBeInTheDocument();
     expect(getProfessorSession()).not.toBeNull();
     expect(navigation.replace).not.toHaveBeenCalled();
+  });
+
+  it("names a missing lecture and leads back to the list instead of offering a retry", async () => {
+    signInProfessor();
+    stubFetch(() => apiFailure(404, "NOT_FOUND"));
+    render(ui());
+    expect(await screen.findByRole("heading", { level: 1, name: label("prof.live.notFoundTitle") })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: label("prof.live.backToLectures") })).toHaveAttribute("href", "/professor");
+    expect(screen.queryByRole("button", { name: label("common.retry") })).not.toBeInTheDocument();
+  });
+
+  it("shows how a session works before the lecture starts, and only then", async () => {
+    signInProfessor();
+    stubFetch(() => json(lecture({ status: "scheduled" })));
+    const { unmount } = render(ui());
+    expect((await screen.findByText(label("guide.title"))).closest("details")).toHaveAttribute("open");
+    unmount();
+    stubFetch(() => json(lecture()));
+    render(ui());
+    await screen.findByRole("heading", { name: "Bernoulli's principle" });
+    expect(screen.queryByText(label("guide.title"))).not.toBeInTheDocument();
   });
 
   it("redirects to the summary when the lecture has already ended", async () => {
@@ -118,6 +141,24 @@ describe("ProfessorLiveScreen session handling", () => {
     expect(navigation.replace).not.toHaveBeenCalled();
   });
 
+  it("never shows the server's own error text in a toast", async () => {
+    signInProfessor();
+    stubFetch((url) => (url.pathname.endsWith("/control") ? apiFailure(500) : json(lecture())));
+    render(ui());
+    fireEvent.click(await screen.findByRole("button", { name: label("prof.live.pause") }));
+    expect(await screen.findByText(label("errors.generic"))).toBeInTheDocument();
+    expect(screen.queryByText("Internal error detail should not be displayed.")).not.toBeInTheDocument();
+  });
+
+  it("reloads and says so when another tab already changed the lecture", async () => {
+    signInProfessor();
+    const transport = stubFetch((url) => (url.pathname.endsWith("/control") ? apiFailure(409, "INVALID_TRANSITION") : json(lecture())));
+    render(ui());
+    fireEvent.click(await screen.findByRole("button", { name: label("prof.live.pause") }));
+    expect(await screen.findByText(label("prof.live.error.transition"))).toBeInTheDocument();
+    await waitFor(() => expect(transport.mock.calls.filter(([url]) => !String(url).endsWith("/control"))).toHaveLength(2));
+  });
+
   it("does not open the live connection with a session that expired while loading", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-11-26T12:00:00Z"));
@@ -133,5 +174,54 @@ describe("ProfessorLiveScreen session handling", () => {
     await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith("/login"));
     expect(getProfessorSession()).toBeNull();
     expect(sockets.created).toHaveLength(0);
+  });
+});
+
+describe("ProfessorLiveScreen keyboard shortcuts", () => {
+  it("pauses with P by physical key, in any keyboard layout", async () => {
+    signInProfessor();
+    const transport = stubFetch((url) =>
+      url.pathname.endsWith("/control")
+        ? json({ status: "paused", offset_ms: 1000, started_at: "2026-11-25T12:00:00Z", ended_at: null })
+        : json(lecture()));
+    render(ui());
+    await screen.findByRole("button", { name: label("prof.live.pause") });
+    // Russian layout: the P key types "з", but the physical key is still KeyP.
+    fireEvent.keyDown(window, { key: "з", code: "KeyP" });
+    await waitFor(() => expect(transport.mock.calls.some(([url]) => String(url).endsWith("/control"))).toBe(true));
+    const control = transport.mock.calls.find(([url]) => String(url).endsWith("/control"));
+    expect(JSON.parse(String(control?.[1]?.body))).toMatchObject({ action: "pause" });
+  });
+
+  it("only opens the end confirmation with E and ignores keys typed into fields", async () => {
+    signInProfessor();
+    const transport = stubFetch(() => json(lecture()));
+    Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
+      configurable: true, value: function (this: HTMLDialogElement) { this.setAttribute("open", ""); },
+    });
+    render(ui());
+    await screen.findByRole("button", { name: label("prof.live.pause") });
+    const field = document.createElement("input");
+    document.body.append(field);
+    fireEvent.keyDown(field, { key: "p", code: "KeyP" });
+    fireEvent.keyDown(field, { key: "e", code: "KeyE" });
+    expect(transport.mock.calls.some(([url]) => String(url).endsWith("/control"))).toBe(false);
+    expect(document.querySelector("dialog[open]")).toBeNull();
+    field.remove();
+    fireEvent.keyDown(window, { key: "e", code: "KeyE" });
+    await waitFor(() => expect(document.querySelector("dialog[open]")).toHaveTextContent(label("prof.live.confirmEndTitle")));
+    expect(transport.mock.calls.some(([url]) => String(url).endsWith("/control"))).toBe(false);
+    // The confirmation starts on the safe choice and says that ending is final.
+    expect(document.activeElement).toHaveTextContent(label("common.cancel"));
+    expect(document.querySelector("dialog[open]")).toHaveTextContent(label("prof.live.confirmEndBody"));
+  });
+
+  it("opens the presentation with S", async () => {
+    signInProfessor();
+    stubFetch(() => json(lecture()));
+    render(ui());
+    await screen.findByRole("button", { name: label("prof.live.pause") });
+    fireEvent.keyDown(window, { key: "s", code: "KeyS" });
+    expect(navigation.push).toHaveBeenCalledWith(`/p/${lectureId}/present`);
   });
 });

@@ -100,31 +100,104 @@ class ConceptAutonomyService:
             professor_id,
         )
         now = datetime.now(UTC)
-        result: list[AutonomyOut] = []
-        for row in rows:
-            eligible = self._eligible(
+        return [self._row_out(row, lecture_id=lecture_id, now=now) for row in rows]
+
+    async def list_for_course(
+        self, course_id: UUID, professor_id: UUID
+    ) -> list[AutonomyOut]:
+        """Every concept taught in the course, once: the policy is course-wide.
+
+        Each row names the most recent lecture that taught the concept, so a client can
+        still link to where it came from.
+        """
+
+        course = await self._db.fetchrow(
+            "SELECT id FROM courses WHERE id = $1 AND professor_id = $2",
+            course_id,
+            professor_id,
+        )
+        if course is None:
+            raise self._not_found()
+        rows = await self._db.fetch(
+            """
+            SELECT DISTINCT ON (concept.canonical_id)
+                   lecture.id AS lecture_id,
+                   lecture.course_id,
+                   concept.canonical_id AS concept_canonical_id,
+                   concept.title AS concept_title,
+                   COALESCE(policy.mode, 'locked') AS mode,
+                   COALESCE(policy.approvals, 0) AS approvals,
+                   COALESCE(policy.rejections, 0) AS rejections,
+                   policy.updated_at,
+                   policy.observation_started_at,
+                   policy.whitelisted_at,
+                   policy.policy_reason
+            FROM lectures AS lecture
+            JOIN concepts AS concept ON concept.lecture_id = lecture.id
+            LEFT JOIN concept_autonomy AS policy
+              ON policy.course_id = lecture.course_id
+             AND policy.concept_canonical_id = concept.canonical_id
+            WHERE lecture.course_id = $1 AND lecture.professor_id = $2
+              AND concept.canonical_id IS NOT NULL
+            ORDER BY concept.canonical_id, lecture.created_at DESC, concept.start_ms,
+                     concept.id
+            """,
+            course_id,
+            professor_id,
+        )
+        now = datetime.now(UTC)
+        result = [self._row_out(row, lecture_id=row["lecture_id"], now=now) for row in rows]
+        return sorted(result, key=lambda item: item.concept_title.casefold())
+
+    async def set_mode_for_course(
+        self,
+        course_id: UUID,
+        professor_id: UUID,
+        concept_canonical_id: UUID,
+        request: AutonomyUpdate,
+    ) -> AutonomyOut:
+        """Course-addressed form of `set_mode`: same rules, resolved through a lecture."""
+
+        lecture_id = await self._db.fetchval(
+            """
+            SELECT lecture.id
+            FROM lectures AS lecture
+            JOIN courses AS course
+              ON course.id = lecture.course_id AND course.professor_id = $3
+            JOIN concepts AS concept
+              ON concept.lecture_id = lecture.id AND concept.canonical_id = $2
+            WHERE lecture.course_id = $1 AND lecture.professor_id = $3
+            ORDER BY lecture.created_at DESC
+            LIMIT 1
+            """,
+            course_id,
+            concept_canonical_id,
+            professor_id,
+        )
+        if lecture_id is None:
+            raise self._not_found()
+        return await self.set_mode(lecture_id, professor_id, concept_canonical_id, request)
+
+    def _row_out(self, row: Any, *, lecture_id: UUID, now: datetime) -> AutonomyOut:
+        return AutonomyOut(
+            lecture_id=lecture_id,
+            course_id=row["course_id"],
+            concept_canonical_id=row["concept_canonical_id"],
+            concept_title=row["concept_title"],
+            mode=row["mode"],
+            approvals=row["approvals"],
+            rejections=row["rejections"],
+            eligible=self._eligible(
                 approvals=int(row["approvals"]),
                 rejections=int(row["rejections"]),
                 observation_started_at=row.get("observation_started_at"),
                 now=now,
-            )
-            result.append(
-                AutonomyOut(
-                    lecture_id=lecture_id,
-                    course_id=row["course_id"],
-                    concept_canonical_id=row["concept_canonical_id"],
-                    concept_title=row["concept_title"],
-                    mode=row["mode"],
-                    approvals=row["approvals"],
-                    rejections=row["rejections"],
-                    eligible=eligible,
-                    observation_started_at=row.get("observation_started_at"),
-                    whitelisted_at=row.get("whitelisted_at"),
-                    policy_reason=row.get("policy_reason"),
-                    updated_at=row.get("updated_at"),
-                )
-            )
-        return result
+            ),
+            observation_started_at=row.get("observation_started_at"),
+            whitelisted_at=row.get("whitelisted_at"),
+            policy_reason=row.get("policy_reason"),
+            updated_at=row.get("updated_at"),
+        )
 
     async def set_mode(
         self,

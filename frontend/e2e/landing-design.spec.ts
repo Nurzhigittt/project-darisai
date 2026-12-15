@@ -87,17 +87,17 @@ test("landing: Kazakh dark theme fits 320px with accessible menu and form states
   await waitForCssTransitions(page);
   await page.screenshot({ path: testInfo.outputPath("landing-kk-mobile-dark.png"), fullPage: true });
 
-  const menu = page.getByRole("button", { name: copy.nav.menu, exact: true });
+  const menu = page.getByRole("button", { name: label("kk", "nav.menu"), exact: true });
   await menu.click();
-  const panel = page.locator("#landing-navigation");
+  const panel = page.locator("#mobile-navigation");
   await expect(panel).toBeVisible();
   await expect(panel.getByRole("link", { name: label("kk", "materials.title"), exact: true }))
     .toHaveAttribute("href", "/materials");
   await assertAccessibleAndFits(page);
-  await panel.getByRole("link", { name: copy.nav.how, exact: true }).focus();
+  await panel.getByRole("link", { name: label("kk", "shell.nav.privacy"), exact: true }).focus();
   await page.keyboard.press("Escape");
   await expect(panel).toHaveCount(0);
-  await expect(page.getByRole("button", { name: copy.nav.menu, exact: true })).toBeFocused();
+  await expect(page.getByRole("button", { name: label("kk", "nav.menu"), exact: true })).toBeFocused();
 
   const input = page.getByLabel(copy.join.label);
   await input.fill("a");

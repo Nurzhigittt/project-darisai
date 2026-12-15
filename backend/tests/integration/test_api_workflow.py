@@ -68,6 +68,12 @@ def test_professor_creates_lecture_and_student_joins(client: TestClient) -> None
     assert preview.status_code == 200
     assert preview.json()["joinable"] is True
 
+    # Copied from a projector: lower case, O for zero and I for one still find the lecture.
+    typed = lecture["join_code"].replace("0", "O").replace("1", "I").lower()
+    lookalike = client.get(f"/api/v1/join/{typed}/preview")
+    assert lookalike.status_code == 200
+    assert lookalike.json()["lecture"]["id"] == preview.json()["lecture"]["id"]
+
     joined = client.post("/api/v1/join", json={"join_code": lecture["join_code"]})
     assert joined.status_code == 200, joined.text
     body = joined.json()
@@ -157,6 +163,9 @@ def test_ws_signal_ack_duplicate_and_cooldown(client: TestClient) -> None:
     assert summary.status_code == 200
     assert summary.json()["accepted_signals"] == 1
     assert summary.json()["unique_participants"] == 1
+    courses = client.get("/api/v1/courses", headers={"Authorization": f"Bearer {token}"}).json()
+    course = next(item for item in courses if item["id"] == summary.json()["course_id"])
+    assert summary.json()["course_title"] == course["title"]
 
 
 def test_pause_resume_and_ended_rejection(client: TestClient) -> None:

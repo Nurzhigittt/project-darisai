@@ -9,7 +9,7 @@ const tones: Record<Tone, string> = {
   primary: "bg-primary-soft text-primary-strong",
   positive: "bg-positive/15 text-foreground",
   attention: "bg-ripple-attention/25 text-foreground",
-  danger: "bg-ripple-warm/15 text-foreground",
+  danger: "bg-danger-soft text-foreground",
 };
 
 export function Badge({

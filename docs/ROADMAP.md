@@ -72,3 +72,9 @@ Prebaked transcript fixtures, deterministic 40-bot scenario, Inspector, 90-secon
 
 Done: threat model, token isolation, logs, rate limits, 300-client load test, CI definitions.
 Remaining: Docker verification, remote CI, external penetration test, full axe/screen-reader pass, cloud deployment, secret rotation runbook, SLOs.
+
+## Deferred design work
+
+**Status: NOT STARTED.**
+
+- **Lecturer marks during a live lecture.** The 2026-12-14 design critique (F35) found that a lecturer cannot mark a moment on the live screen to come back to after class. It was deferred on purpose. Building it needs a new additive endpoint and a migration for lecturer-owned marks (lecture offset plus an optional note), a "Mark this moment" control with a recent-marks strip on `/p/[id]`, and the marks listed on the results page. No student data is involved; marks belong to the professor.

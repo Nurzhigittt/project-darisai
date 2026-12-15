@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import httpx
 import pytest
-from app.axiom.llm import LLMError, OpenAICompatibleLLMClient
+from app.axiom.llm import FakeLLMClient, LLMError, OpenAICompatibleLLMClient
 
 from tests.conftest import make_settings
 
@@ -74,3 +74,25 @@ async def test_ollama_uses_local_endpoint_without_cloud_key() -> None:
         transport=httpx.MockTransport(handler),
     )
     assert await client.complete_json(system_prompt="system", user_prompt="user") == {"text": "local"}
+
+
+async def test_fake_drafts_speak_the_lecture_language() -> None:
+    client = FakeLLMClient()
+    segment = '<segment id="s1" start_ms="0" end_ms="9000">Давление падает там, где скорость растёт.</segment>'
+    russian = await client.complete_json(
+        system_prompt="BriefNext generation",
+        user_prompt=segment + '\n<task_input>{"kind": "brief_next", "language": "ru"}</task_input>',
+    )
+    assert russian["headline"] == "Разбор лекции"
+    concepts = russian["concepts"]
+    assert isinstance(concepts, list)
+    assert concepts[0]["detail"] == "По фрагменту лекции: Давление падает там, где скорость растёт."
+
+    kazakh = await client.complete_json(
+        system_prompt="socratic tutor",
+        user_prompt=segment + '\n<task_input>{"language": "kk", "stage": "question"}</task_input>',
+    )
+    assert kazakh["text"] == "Мұны өз сөзіңізбен қалай түсіндірер едіңіз?"
+
+    unnamed = await client.complete_json(system_prompt="handoff generation", user_prompt=segment)
+    assert unnamed["headline"] == "Lecture review"

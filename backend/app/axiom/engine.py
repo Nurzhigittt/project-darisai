@@ -7,7 +7,7 @@ from uuid import UUID
 from pydantic import Field, ValidationError
 
 from app.axiom.interfaces import LLMClient
-from app.axiom.llm import LLMError
+from app.axiom.llm import FakeLLMClient, LLMError
 from app.axiom.models import (
     AxiomModel,
     Citation,
@@ -128,6 +128,36 @@ class AxiomEngine:
         return PROMPT_VERSION
 
     @property
+    def output_source(self) -> Literal["live", "template"]:
+        """How model output is labelled for people.
+
+        The fake client returns canned, lecture-independent text. Outside the test
+        suite (where it stands in for a real model) that output is a template and
+        must never be presented as live generation.
+        """
+        if isinstance(self._llm, FakeLLMClient) and self._settings.environment != "test":
+            return "template"
+        return "live"
+
+    @property
+    def generator(self) -> tuple[str | None, str | None]:
+        """The provider and model behind generated text, stored with each draft.
+
+        Names only, never keys or URLs. The fake client has no model to name.
+        """
+        if self._llm is None:
+            return None, None
+        if isinstance(self._llm, FakeLLMClient):
+            return "fake", None
+        provider = self._settings.axiom_llm_provider
+        model = (
+            self._settings.axiom_local_llm_model
+            if provider == "ollama"
+            else self._settings.axiom_llm_model
+        )
+        return provider, model
+
+    @property
     def live_available(self) -> bool:
         return self._llm is not None
 
@@ -194,7 +224,7 @@ class AxiomEngine:
                     citations=canonical,
                     options=[option.model_dump() for option in generated.options],
                     stage_complete=generated.stage_complete,
-                    source="live",
+                    source=self.output_source,
                 )
                 socratic_errors = self._socratic.validate(candidate)
                 if not canonical and generated.kind != "refusal":
@@ -431,7 +461,7 @@ class AxiomEngine:
                             back_quote=canonical[0].quote,
                             back_citation=canonical[0],
                             difficulty=item.difficulty,
-                            source="live",
+                            source=self.output_source,
                         )
                     )
             except LLMError:

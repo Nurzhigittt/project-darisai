@@ -7,6 +7,7 @@ from uuid import UUID
 from pydantic import Field, field_validator
 
 from app.schemas.common import ApiModel, Language, LectureStatus
+from app.security import normalize_join_code
 
 ControlAction = Literal["start", "pause", "resume", "end"]
 
@@ -70,7 +71,7 @@ class JoinRequest(ApiModel):
     @field_validator("join_code")
     @classmethod
     def normalize_code(cls, value: str) -> str:
-        return value.strip().upper().replace("-", "").replace(" ", "")
+        return normalize_join_code(value)
 
 
 class JoinPreview(ApiModel):
@@ -126,6 +127,8 @@ class HeatmapResponse(ApiModel):
 class LectureSummary(ApiModel):
     lecture_id: UUID
     title: str
+    course_id: UUID
+    course_title: str | None = None
     status: LectureStatus
     language: Language
     duration_ms: int

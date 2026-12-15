@@ -6,6 +6,7 @@ import { SiteHeader } from "@/components/site-header";
 import { I18nProvider } from "@/lib/i18n";
 import { dictionaries } from "@/lib/i18n/dictionaries";
 import { ThemeProvider } from "@/lib/theme";
+import { signInProfessor } from "@/test/api-mocks";
 
 const label = (key: string) => dictionaries.en[key] ?? key;
 const wrap = (node: React.ReactNode) => render(<ThemeProvider><I18nProvider>{node}</I18nProvider></ThemeProvider>);
@@ -24,6 +25,13 @@ describe("main navigation", () => {
       expect(links).not.toContain("/gapcards");
     }
     expect(screen.getAllByRole("link", { name: label("materials.title") }).length).toBeGreaterThan(0);
+  });
+
+  it("offers a signed-in lecturer their lectures instead of the login", async () => {
+    signInProfessor();
+    wrap(<SiteHeader current="privacy" />);
+    expect(await screen.findByRole("link", { name: label("shell.nav.myLectures") })).toHaveAttribute("href", "/professor");
+    expect(screen.queryByRole("link", { name: label("shell.nav.teacherLogin") })).not.toBeInTheDocument();
   });
 
   it("does not link the status page from the footer", async () => {

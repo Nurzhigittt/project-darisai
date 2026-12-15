@@ -172,6 +172,8 @@ class AnalyticsService:
         return LectureSummary(
             lecture_id=lecture_id,
             title=str(lecture["title"]),
+            course_id=UUID(str(lecture["course_id"])),
+            course_title=lecture.get("course_title"),
             status=lecture["status"],
             language=lecture["language"],
             duration_ms=duration_ms,

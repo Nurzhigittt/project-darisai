@@ -40,6 +40,12 @@ beforeEach(() => {
   window.localStorage.setItem("daris.locale", "en");
   navigation.replace.mockReset();
   navigation.push.mockReset();
+  Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
+    configurable: true, value: function (this: HTMLDialogElement) { this.setAttribute("open", ""); },
+  });
+  Object.defineProperty(HTMLDialogElement.prototype, "close", {
+    configurable: true, value: function (this: HTMLDialogElement) { this.removeAttribute("open"); this.dispatchEvent(new Event("close")); },
+  });
 });
 afterEach(() => { vi.unstubAllGlobals(); window.localStorage.clear(); });
 
@@ -74,9 +80,112 @@ describe("ProfessorHomeScreen", () => {
     api();
     render(ui());
     await screen.findByText("Bernoulli's principle");
-    fireEvent.click(screen.getByRole("button", { name: label("prof.home.logout") }));
+    fireEvent.click(screen.getByRole("button", { name: label("shell.account.menu") }));
+    fireEvent.click(screen.getByRole("menuitem", { name: label("shell.account.signOut") }));
     expect(getProfessorSession()).toBeNull();
     expect(navigation.replace).toHaveBeenCalledWith("/");
+  });
+
+  it("shows the result of an ended lecture and links its course", async () => {
+    signInProfessor();
+    api((url) => url.pathname === "/api/v1/lectures" ? json([{ ...lectures[0], accepted_signals: 7, unique_participants: 4 }]) : undefined);
+    render(ui());
+    expect(await screen.findByText(/2 min · 7 signals/)).toBeInTheDocument();
+    expect(screen.getByText("People who signalled: 4")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: label("lectures.openResults") })).toHaveAttribute("href", `/summary/${lectureId}`);
+    expect(screen.getByRole("link", { name: /^Mechanics/ })).toHaveAttribute("href", `/courses/${courseId}`);
+  });
+
+  it.each([
+    ["live", "lectures.liveNow", true],
+    ["paused", "lecture.paused", false],
+  ] as const)("marks a %s lecture without implying activity it does not have", async (status, key, pulses) => {
+    signInProfessor();
+    api((url) => url.pathname === "/api/v1/lectures" ? json([{ ...lectures[0], status }]) : undefined);
+    const { container } = render(ui());
+    await screen.findByRole("region", { name: label(key) });
+    const marker = container.querySelector("#live-now");
+    expect(marker).toHaveAttribute("data-live-state", status);
+    expect(marker).toHaveTextContent(label(key));
+    expect(marker?.querySelector("[class*='animate-pulse']") !== null).toBe(pulses);
+  });
+
+  it("finds a lecture by name or course once the list is long", async () => {
+    signInProfessor();
+    const optics = "77777777-7777-4777-8777-777777777777";
+    const many = Array.from({ length: 7 }, (_, index) => ({
+      ...lectures[0],
+      lecture_id: `00000000-0000-4000-8000-00000000000${index}`,
+      title: index === 3 ? "Snell's law" : `Mechanics lecture ${index}`,
+      course_id: index === 3 ? optics : courseId,
+      course_title: index === 3 ? "Optics" : "Mechanics",
+    }));
+    api((url) => {
+      if (url.pathname === "/api/v1/lectures") return json(many);
+      if (url.pathname === "/api/v1/courses") return json([...courses, { id: optics, title: "Optics", created_at: "2026-11-02T12:00:00Z" }]);
+      return undefined;
+    });
+    render(ui());
+    const search = await screen.findByRole("searchbox", { name: label("lectures.search") });
+    fireEvent.change(search, { target: { value: "snell" } });
+    expect(screen.getByText("Snell's law")).toBeInTheDocument();
+    expect(screen.queryByText("Mechanics lecture 0")).not.toBeInTheDocument();
+    fireEvent.change(search, { target: { value: "" } });
+    fireEvent.change(screen.getByRole("combobox", { name: label("lectures.filterCourse") }), { target: { value: optics } });
+    expect(screen.getByText("Snell's law")).toBeInTheDocument();
+    expect(screen.queryByText("Mechanics lecture 1")).not.toBeInTheDocument();
+    fireEvent.change(search, { target: { value: "nothing like this" } });
+    expect(screen.getByText(label("lectures.noMatch"))).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: label("lectures.clearFilters") }));
+    expect(screen.getByText("Mechanics lecture 0")).toBeInTheDocument();
+  });
+
+  it("keeps AI permissions off the lecture rows: they are a course setting, on the course's page", async () => {
+    signInProfessor();
+    api();
+    render(ui());
+    await screen.findByText("Bernoulli's principle");
+    expect(screen.queryByRole("link", { name: new RegExp(label("teaching.autonomy")) })).not.toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: /^Mechanics/ })[0]).toHaveAttribute("href", `/courses/${courseId}`);
+  });
+
+  it("does not read silence as understanding", async () => {
+    signInProfessor();
+    api((url) => url.pathname === "/api/v1/lectures" ? json([{ ...lectures[0], accepted_signals: 0, unique_participants: 0 }]) : undefined);
+    render(ui());
+    expect(await screen.findByText(label("lectures.quiet"))).toBeInTheDocument();
+  });
+
+  it("opens the session guide until a lecture has run to the end, then keeps it as one row", async () => {
+    signInProfessor();
+    api((url) => url.pathname === "/api/v1/lectures" ? json([{ ...lectures[0], status: "scheduled" }]) : undefined);
+    const { unmount } = render(ui());
+    const guide = (await screen.findByText(label("guide.title"))).closest("details");
+    expect(guide).toHaveAttribute("open");
+    unmount();
+    api();
+    render(ui());
+    // A lecturer who has finished a lecture keeps the help one click away, closed.
+    expect((await screen.findByText(label("guide.title"))).closest("details")).not.toHaveAttribute("open");
+  });
+
+  it("offers the first steps and course creation when there are no courses", async () => {
+    signInProfessor();
+    api((url) => url.pathname === "/api/v1/courses" ? json([]) : url.pathname === "/api/v1/lectures" ? json([]) : undefined);
+    render(ui());
+    expect(await screen.findByRole("heading", { name: label("lectures.emptyTitle") })).toBeInTheDocument();
+    expect(screen.getByLabelText(label("lectures.courseName"))).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: label("prof.home.new") })).not.toBeInTheDocument();
+  });
+
+  it("offers one New lecture button when a course has no lectures yet, as a course page does", async () => {
+    signInProfessor();
+    api((url) => url.pathname === "/api/v1/lectures" ? json([]) : undefined);
+    render(ui());
+    await screen.findByRole("heading", { level: 2, name: label("lectures.courses") });
+    expect(screen.getAllByRole("button", { name: label("prof.home.new") })).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: label("prof.home.new") }));
+    expect(screen.getByLabelText(label("prof.home.lectureTitle"))).toBeInTheDocument();
   });
 
   it("creates a lecture and opens the live screen", async () => {
@@ -84,6 +193,7 @@ describe("ProfessorHomeScreen", () => {
     api((url, init) => url.pathname === "/api/v1/lectures" && init.method === "POST" ? json({ ...lectures[0], lecture_id: "33333333-3333-4333-8333-333333333333" }, 201) : undefined);
     render(ui());
     await screen.findByText("Bernoulli's principle");
+    fireEvent.click(screen.getByRole("button", { name: label("prof.home.new") }));
     fireEvent.change(screen.getByLabelText(label("prof.home.lectureTitle")), { target: { value: "Pascal's law" } });
     fireEvent.click(screen.getByRole("button", { name: new RegExp(label("prof.home.create")) }));
     await waitFor(() => expect(navigation.push).toHaveBeenCalledWith("/p/33333333-3333-4333-8333-333333333333"));
@@ -94,9 +204,20 @@ describe("ProfessorHomeScreen", () => {
     api((url, init) => url.pathname === "/api/v1/lectures" && init.method === "POST" ? apiFailure(401) : undefined);
     render(ui());
     await screen.findByText("Bernoulli's principle");
+    fireEvent.click(screen.getByRole("button", { name: label("prof.home.new") }));
     fireEvent.change(screen.getByLabelText(label("prof.home.lectureTitle")), { target: { value: "Pascal's law" } });
     fireEvent.click(screen.getByRole("button", { name: new RegExp(label("prof.home.create")) }));
     await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith("/login"));
     expect(getProfessorSession()).toBeNull();
+  });
+
+  it("says why an empty course name is not accepted instead of doing nothing", async () => {
+    signInProfessor();
+    const transport = api();
+    render(ui());
+    await screen.findByRole("heading", { level: 2, name: label("lectures.courses") });
+    fireEvent.click(screen.getByRole("button", { name: label("lectures.createCourse") }));
+    expect(await screen.findByText(label("form.minTwo"))).toBeInTheDocument();
+    expect(transport.mock.calls.some(([, init]) => (init as RequestInit | undefined)?.method === "POST")).toBe(false);
   });
 });

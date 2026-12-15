@@ -15,13 +15,18 @@ const courseId = "11111111-1111-4111-8111-111111111111";
 const otherCourseId = "22222222-2222-4222-8222-222222222222";
 const conceptId = "33333333-3333-4333-8333-333333333333";
 const otherConceptId = "44444444-4444-4444-8444-444444444444";
+const conceptTitle = "Pressure and flow speed";
+const otherConceptTitle = "Continuity equation";
+const titles: Record<string, string> = { [conceptId]: conceptTitle, [otherConceptId]: otherConceptTitle };
 const cohortPath = `/api/v1/courses/${courseId}/cohort-memory`;
 const accessToken = "test-professor-access-token";
 const label = (key: string) => dictionaries.en[key] ?? key;
 
 function concept(overrides: Partial<CohortConceptMetric> = {}): CohortConceptMetric {
+  const id = overrides.concept_canonical_id ?? conceptId;
   return {
     concept_canonical_id: conceptId,
+    concept_title: titles[id],
     status: "ready",
     observed_lectures: 8,
     mean_signal_events_per_lecture: 2.125,
@@ -108,28 +113,41 @@ describe("CohortScreen", () => {
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
   });
 
+  it("states a lecture count shared by every concept once instead of repeating it in a column", async () => {
+    signIn();
+    mockApi(() => memory([concept(), concept({ concept_canonical_id: otherConceptId })]));
+    render(ui());
+
+    await screen.findByRole("row", { name: new RegExp(conceptTitle) });
+    expect(screen.queryByRole("columnheader", { name: label("cohort.lectures") })).not.toBeInTheDocument();
+    expect(screen.getByText(new RegExp(label("cohort.lecturesAll").replace("{count}", "8").replace(".", "\\.")))).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: label("cohort.events") })).toBeInTheDocument();
+  });
+
   it("reads the real course endpoint with auth and distinguishes observed zero from missing intensity", async () => {
     signIn();
     const transport = mockApi(() => memory([
       concept(),
-      concept({ concept_canonical_id: otherConceptId, mean_signal_events_per_lecture: 0, signal_observed_lecture_share: 0, cluster_observed_lecture_share: 0, mean_cluster_peak_intensity: null }),
+      concept({ concept_canonical_id: otherConceptId, observed_lectures: 9, mean_signal_events_per_lecture: 0, signal_observed_lecture_share: 0, cluster_observed_lecture_share: 0, mean_cluster_peak_intensity: null }),
     ]));
     render(ui());
 
-    expect(await screen.findByText("Mechanics")).toBeInTheDocument();
-    const row = within(screen.getByRole("row", { name: new RegExp(conceptId) }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Mechanics" })).toBeInTheDocument();
+    const row = within(screen.getByRole("row", { name: new RegExp(conceptTitle) }));
     expect(row.getByRole("cell", { name: "8" })).toBeInTheDocument();
     expect(row.getByRole("cell", { name: "2.125" })).toBeInTheDocument();
     expect(row.getByRole("cell", { name: "62.5%" })).toBeInTheDocument();
     expect(row.getByRole("cell", { name: "25%" })).toBeInTheDocument();
     expect(row.getByRole("cell", { name: "0.375" })).toBeInTheDocument();
-    const zeroRow = within(screen.getByRole("row", { name: new RegExp(otherConceptId) }));
+    const zeroRow = within(screen.getByRole("row", { name: new RegExp(otherConceptTitle) }));
     expect(zeroRow.getByRole("cell", { name: "0" })).toBeInTheDocument();
     expect(zeroRow.getAllByRole("cell", { name: "0%" })).toHaveLength(2);
     expect(zeroRow.getByRole("cell", { name: label("cohort.noValue") })).toBeInTheDocument();
     expect(screen.getByText(label("cohort.interpretation"))).toBeInTheDocument();
     expect(screen.getByText(label("cohort.thresholds").replace("{lectures}", "8").replace("{participants}", "4"))).toBeInTheDocument();
-    expect(screen.getByRole("region", { name: label("cohort.tableRegion") })).toHaveAttribute("tabindex", "0");
+    // Nothing overflows in jsdom: no scroll hint, and the region is not a stray tab stop.
+    expect(screen.getByRole("region", { name: label("cohort.tableRegion") })).not.toHaveAttribute("tabindex");
+    expect(screen.queryByText(label("cohort.scroll"))).not.toBeInTheDocument();
     const reportRequest = transport.mock.calls.find(([url]) => new URL(String(url)).pathname === cohortPath);
     expect(new URL(String(reportRequest?.[0])).searchParams.get("limit")).toBe("200");
     for (const [, options] of transport.mock.calls) {
@@ -138,13 +156,28 @@ describe("CohortScreen", () => {
     }
   });
 
+  it("offers the scroll hint and a keyboard stop only when the table overflows", async () => {
+    signIn();
+    const widths = [
+      vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(960),
+      vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(390),
+    ];
+    mockApi(() => memory([concept()]));
+    render(ui());
+    const region = await screen.findByRole("region", { name: label("cohort.tableRegion") });
+    // The width is measured in an effect after the table commits; on a loaded run that can land a tick later.
+    await waitFor(() => expect(region).toHaveAttribute("tabindex", "0"));
+    expect(region).toHaveAccessibleDescription(label("cohort.scroll"));
+    widths.forEach((spy) => spy.mockRestore());
+  });
+
   it("suppresses every metric for insufficient history even if the response contains forbidden values", async () => {
     signIn();
     mockApi(() => memory([concept({ status: "insufficient_history", observed_lectures: 91, mean_signal_events_per_lecture: 73, signal_observed_lecture_share: 0.93, cluster_observed_lecture_share: 0.87, mean_cluster_peak_intensity: 0.914 })]));
     render(ui());
 
-    await screen.findByText(conceptId);
-    const row = within(screen.getByRole("row", { name: new RegExp(conceptId) }));
+    await screen.findByText(conceptTitle);
+    const row = within(screen.getByRole("row", { name: new RegExp(conceptTitle) }));
     expect(row.getByText(label("cohort.insufficient"))).toBeInTheDocument();
     expect(row.getAllByRole("cell")).toHaveLength(1);
     expect(row.getByRole("cell")).toHaveTextContent(label("cohort.suppressed"));
@@ -215,11 +248,11 @@ describe("CohortScreen", () => {
     const view = render(ui());
     await waitFor(() => expect(transport).toHaveBeenCalledTimes(2));
     view.rerender(ui(otherCourseId));
-    expect(await screen.findByText("Geometry")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Geometry" })).toBeInTheDocument();
     expect(transport.mock.calls[0]?.[1]?.signal?.aborted).toBe(true);
     await act(async () => pending.resolve(json(memory())));
-    expect(screen.queryByText(conceptId)).not.toBeInTheDocument();
-    expect(screen.getByText(otherConceptId)).toBeInTheDocument();
+    expect(screen.queryByText(conceptTitle)).not.toBeInTheDocument();
+    expect(screen.getByText(otherConceptTitle)).toBeInTheDocument();
     expect(screen.queryByText("Mechanics")).not.toBeInTheDocument();
   });
 
@@ -260,7 +293,8 @@ describe("CohortScreen", () => {
     const transport = mockApi(() => memory(), (url) => url.pathname === cohortPath ? pending.promise : undefined);
     render(ui());
     await waitFor(() => expect(transport).toHaveBeenCalledTimes(2));
-    fireEvent.click(screen.getByRole("button", { name: label("cohort.logout") }));
+    fireEvent.click(screen.getByRole("button", { name: label("shell.account.menu") }));
+    fireEvent.click(screen.getByRole("menuitem", { name: label("shell.account.signOut") }));
     await act(async () => pending.resolve(json(memory())));
     expect(transport.mock.calls[0]?.[1]?.signal?.aborted).toBe(true);
     expect(getProfessorSession()).toBeNull();
@@ -318,5 +352,16 @@ describe("CohortScreen", () => {
     expect(screen.queryByRole("heading", { name: label("cohort.structuralTitle") })).not.toBeInTheDocument();
     expect(screen.queryByText("Invented synthetic concept")).not.toBeInTheDocument();
     expect(screen.queryByText("Invented mixed concept")).not.toBeInTheDocument();
+  });
+
+  it("names concepts instead of showing their identifiers", async () => {
+    const untitledId = "55555555-5555-4555-8555-555555555555";
+    signIn();
+    mockApi(() => memory([concept(), concept({ concept_canonical_id: untitledId, concept_title: null })]));
+    render(ui());
+    expect(await screen.findByRole("row", { name: /Pressure and flow speed/ })).toBeInTheDocument();
+    expect(screen.getByRole("row", { name: new RegExp(label("cohort.untitled")) })).toBeInTheDocument();
+    expect(screen.queryByText(conceptId)).not.toBeInTheDocument();
+    expect(screen.queryByText(untitledId)).not.toBeInTheDocument();
   });
 });

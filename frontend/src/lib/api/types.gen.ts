@@ -89,6 +89,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/courses/{course_id}/concept-autonomy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Course Concept Autonomy
+         * @description The course-wide list: every concept taught in the course, once.
+         */
+        get: operations["list_course_concept_autonomy_api_v1_courses__course_id__concept_autonomy_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/courses/{course_id}/concept-autonomy/{concept_canonical_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Course Concept Autonomy */
+        put: operations["update_course_concept_autonomy_api_v1_courses__course_id__concept_autonomy__concept_canonical_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/courses/{course_id}/cohort-memory": {
         parameters: {
             query?: never;
@@ -825,6 +862,8 @@ export interface components {
              * Format: uuid
              */
             concept_canonical_id: string;
+            /** Concept Title */
+            concept_title?: string | null;
             /**
              * Status
              * @enum {string}
@@ -1433,6 +1472,10 @@ export interface components {
              * @enum {string}
              */
             source: "live" | "prebaked" | "template" | "manual";
+            /** Generator Provider */
+            generator_provider?: string | null;
+            /** Generator Model */
+            generator_model?: string | null;
             content: components["schemas"]["InsightContent-Output"];
             /** Decision Reason */
             decision_reason?: string | null;
@@ -1613,6 +1656,13 @@ export interface components {
             lecture_id: string;
             /** Title */
             title: string;
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /** Course Title */
+            course_title?: string | null;
             /**
              * Status
              * @enum {string}
@@ -2320,6 +2370,77 @@ export interface operations {
             };
             path: {
                 lecture_id: string;
+                concept_canonical_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AutonomyUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutonomyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_course_concept_autonomy_api_v1_courses__course_id__concept_autonomy_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutonomyOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_course_concept_autonomy_api_v1_courses__course_id__concept_autonomy__concept_canonical_id__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                course_id: string;
                 concept_canonical_id: string;
             };
             cookie?: never;

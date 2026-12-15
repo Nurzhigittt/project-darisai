@@ -42,9 +42,11 @@ def _aggregate_row(
     total_signals: int,
     clustered_lectures: int,
     average_peak: float | None,
+    title: str | None = None,
 ) -> dict[str, object]:
     return {
         "concept_canonical_id": concept_id,
+        "concept_title": title,
         "observed_lectures": observed,
         "signal_lectures": signal_lectures,
         "total_signal_events": total_signals,
@@ -157,6 +159,7 @@ async def test_response_contains_no_course_lecture_or_participant_identifiers() 
     }
     assert set(item) == {
         "concept_canonical_id",
+        "concept_title",
         "status",
         "observed_lectures",
         "mean_signal_events_per_lecture",
@@ -178,3 +181,51 @@ def test_insufficient_history_schema_cannot_carry_suppressed_metrics() -> None:
             status="insufficient_history",
             mean_signal_events_per_lecture=1.0,
         )
+
+
+@pytest.mark.asyncio
+async def test_concept_titles_are_returned_for_ready_and_suppressed_rows() -> None:
+    """Professors read concept names, never bare UUIDs; a name is not a metric."""
+    db = FakeDatabase(
+        owner={"id": uuid4()},
+        rows=[
+            _aggregate_row(
+                uuid4(),
+                observed=MIN_COHORT_LECTURES - 1,
+                signal_lectures=1,
+                total_signals=1,
+                clustered_lectures=0,
+                average_peak=None,
+                title="Давление и скорость потока",
+            ),
+            _aggregate_row(
+                uuid4(),
+                observed=MIN_COHORT_LECTURES,
+                signal_lectures=1,
+                total_signals=1,
+                clustered_lectures=0,
+                average_peak=None,
+                title="  Bernoulli's principle  ",
+            ),
+            _aggregate_row(
+                uuid4(),
+                observed=MIN_COHORT_LECTURES,
+                signal_lectures=0,
+                total_signals=0,
+                clustered_lectures=0,
+                average_peak=None,
+                title=None,
+            ),
+        ],
+    )
+    service = CohortMemoryService(db)  # type: ignore[arg-type]
+
+    suppressed, ready, untitled = (await service.for_course(uuid4(), uuid4())).concepts
+
+    assert suppressed.status == "insufficient_history"
+    assert suppressed.concept_title == "Давление и скорость потока"
+    assert suppressed.observed_lectures is None
+    assert ready.concept_title == "Bernoulli's principle"
+    assert untitled.concept_title is None
+    aggregate_query, _ = db.fetch_calls[0]
+    assert "canonical_concepts" in aggregate_query

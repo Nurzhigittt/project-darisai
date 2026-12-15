@@ -16,6 +16,8 @@ type I18nValue = {
   locale: Locale;
   setLocale: (locale: Locale) => void;
   t: (key: string, vars?: Record<string, string | number>) => string;
+  /** A counted phrase: picks `key.one`, `key.few`, `key.many` or `key.other` for `count`. */
+  tn: (key: string, count: number, vars?: Record<string, string | number>) => string;
 };
 
 const I18nContext = createContext<I18nValue | null>(null);
@@ -31,6 +33,11 @@ function detectLocale(): Locale {
   return "en";
 }
 
+/** A plain preference cookie, so the server renders the reader's language on the first paint. */
+function rememberLocale(locale: Locale): void {
+  document.cookie = `daris.locale=${locale}; path=/; max-age=31536000; samesite=lax`;
+}
+
 function interpolate(template: string, vars?: Record<string, string | number>): string {
   if (!vars) return template;
   return template.replace(/\{(\w+)\}/g, (_, key: string) =>
@@ -38,28 +45,44 @@ function interpolate(template: string, vars?: Record<string, string | number>): 
   );
 }
 
-export function I18nProvider({ children }: { children: ReactNode }) {
-  const [locale, setLocaleState] = useState<Locale>("en");
+export function I18nProvider({
+  children,
+  initialLocale = "en",
+}: {
+  children: ReactNode;
+  /** The locale the server rendered with (from the preference cookie). */
+  initialLocale?: Locale;
+}) {
+  const [locale, setLocaleState] = useState<Locale>(initialLocale);
 
   useEffect(() => {
     const detected = detectLocale();
     setLocaleState(detected);
     document.documentElement.lang = detected;
+    rememberLocale(detected);
   }, []);
 
   const setLocale = useCallback((next: Locale) => {
     setLocaleState(next);
     window.localStorage.setItem("daris.locale", next);
     document.documentElement.lang = next;
+    rememberLocale(next);
   }, []);
 
   const value = useMemo<I18nValue>(() => {
     const dictionary: Dictionary = dictionaries[locale];
+    const translate = (key: string, vars?: Record<string, string | number>) =>
+      interpolate(dictionary[key] ?? dictionaries.en[key] ?? key, vars);
+    const rules = new Intl.PluralRules(locale);
     return {
       locale,
       setLocale,
-      t: (key, vars) =>
-        interpolate(dictionary[key] ?? dictionaries.en[key] ?? key, vars),
+      t: translate,
+      tn: (key, count, vars) => {
+        const form = `${key}.${rules.select(count)}`;
+        const chosen = dictionary[form] !== undefined ? form : `${key}.other`;
+        return translate(chosen, { count, ...vars });
+      },
     };
   }, [locale, setLocale]);
 

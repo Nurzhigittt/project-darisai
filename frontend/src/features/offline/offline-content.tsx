@@ -1,33 +1,44 @@
 "use client";
 
+import { FolderOpen, RefreshCw, Wifi, WifiOff } from "lucide-react";
 import Link from "next/link";
 
-import { Logo } from "@/components/ui/logo";
+import { AppHeader } from "@/components/app-header";
+import { DocumentTitle } from "@/components/document-title";
+import { buttonClasses } from "@/components/ui/button";
+import { useOnlineStatus } from "@/lib/hooks/use-online-status";
 import { useI18n } from "@/lib/i18n";
 
 export function OfflineContent() {
   const { t } = useI18n();
+  // Someone can land here, or stay here, after the connection returns; say so instead of "offline".
+  const online = useOnlineStatus({ assumeOffline: true });
+  const StateIcon = online ? Wifi : WifiOff;
   return (
-    <div className="app-page grid place-items-center px-4 py-10 sm:px-6">
+    // The minimal header (logo, language, theme) works without a connection, like the rest of this page.
+    <div className="app-page flex min-h-dvh flex-col">
+      <AppHeader variant="minimal" />
+      <main id="main" className="grid flex-1 place-items-center px-4 py-10 sm:px-6">
+      {online ? <DocumentTitle titleKey="pwa.backOnline" /> : null}
       <div className="app-hero w-full max-w-xl text-center">
-        <div className="flex justify-center">
-          <Logo />
+        <h1 className="type-page-title inline-flex items-center justify-center gap-3">
+          <StateIcon aria-hidden className="size-[0.8em] shrink-0 text-primary" />
+          {online ? t("pwa.backOnline") : t("pwa.offline")}
+        </h1>
+        <p className="mt-3 leading-7 text-muted">{online ? t("pwa.backOnlineBody") : t("pwa.offlineBody")}</p>
+        <div className="mt-7 flex flex-wrap justify-center gap-3">
+          {/* Saved materials live on this device, so they are the one thing worth opening offline. */}
+          <Link href="/materials" className={buttonClasses({ size: "lg" })}>
+            <FolderOpen aria-hidden className="size-4" />
+            {t("pwa.openMaterials")}
+          </Link>
+          <button type="button" onClick={() => window.location.reload()} className={buttonClasses({ variant: "secondary", size: "lg" })}>
+            <RefreshCw aria-hidden className="size-4" />
+            {online ? t("pwa.reload") : t("common.retry")}
+          </button>
         </div>
-        <div
-          aria-hidden
-          className="mx-auto mt-8 grid size-24 place-items-center rounded-3xl border border-primary/15 bg-surface/80 shadow-soft"
-        >
-          <span className="size-12 rounded-full border-4 border-dashed border-primary/60" />
-        </div>
-        <h1 className="mt-7 text-[clamp(1.9rem,5vw,2.6rem)] font-bold leading-tight">{t("pwa.offline")}</h1>
-        <p className="mt-3 leading-7 text-muted">{t("pwa.offlineBody")}</p>
-        <Link
-          href="/"
-          className="mt-7 inline-flex min-h-12 items-center app-primary-button rounded-2xl px-6 font-semibold text-primary-foreground shadow-soft"
-        >
-          {t("common.back")}
-        </Link>
       </div>
+      </main>
     </div>
   );
 }

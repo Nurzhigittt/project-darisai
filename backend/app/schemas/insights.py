@@ -106,6 +106,10 @@ class InsightOut(ApiModel):
     audience: InsightAudience
     status: InsightStatus
     source: InsightSource
+    # Which provider and model wrote a generated draft; None for manual drafts and
+    # for drafts stored before this was recorded.
+    generator_provider: str | None = None
+    generator_model: str | None = None
     content: InsightContent
     decision_reason: str | None = None
     created_at: datetime

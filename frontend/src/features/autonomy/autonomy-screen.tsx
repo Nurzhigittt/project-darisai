@@ -1,24 +1,24 @@
 "use client";
 
-import { ArrowLeft, LockKeyhole, RefreshCw, ShieldCheck, ShieldOff, WifiOff } from "lucide-react";
-import Link from "next/link";
+import { LockKeyhole, RefreshCw, ShieldCheck, ShieldOff, SlidersHorizontal, WifiOff } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { AppHeader } from "@/components/app-header";
+import { CourseTabs } from "@/components/shell/course-tabs";
+import { PageHeader } from "@/components/shell/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
-import { LanguageSwitcher } from "@/components/ui/language-switcher";
-import { Logo } from "@/components/ui/logo";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ThemeSwitcher } from "@/components/ui/theme-switcher";
-import { api, ApiError, type ConceptAutonomy, type Lecture } from "@/lib/api/client";
+import { api, ApiError, type ConceptAutonomy, type Course } from "@/lib/api/client";
 import { isUncertainOutcome } from "@/lib/api/errors";
 import { useOnlineStatus } from "@/lib/hooks/use-online-status";
 import { useProtectedProfessorSession } from "@/lib/hooks/use-professor-session";
 import { useRequestLifecycle } from "@/lib/hooks/use-request-lifecycle";
 import { useI18n } from "@/lib/i18n";
+import { formatDate } from "@/lib/format-date";
 
 function errorKey(error: unknown): string {
   if (error instanceof ApiError) {
@@ -32,14 +32,15 @@ function errorKey(error: unknown): string {
   return "autonomy.error";
 }
 
-// A new lecture gets an isolated request lifecycle and cannot inherit a pending decision.
-export function AutonomyScreen({ lectureId }: { lectureId: string }) {
-  return <AutonomyContent key={lectureId} lectureId={lectureId} />;
+// The policy belongs to the course, so the page is addressed by the course.
+// A new course gets an isolated request lifecycle and cannot inherit a pending decision.
+export function AutonomyScreen({ courseId }: { courseId: string }) {
+  return <AutonomyContent key={courseId} courseId={courseId} />;
 }
 
-function AutonomyContent({ lectureId }: { lectureId: string }) {
+function AutonomyContent({ courseId }: { courseId: string }) {
   const { t, locale } = useI18n();
-  const [lecture, setLecture] = useState<Lecture | null>(null);
+  const [course, setCourse] = useState<Course | null>(null);
   const [policies, setPolicies] = useState<ConceptAutonomy[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -47,6 +48,7 @@ function AutonomyContent({ lectureId }: { lectureId: string }) {
   const [message, setMessage] = useState<string | null>(null);
   const [selected, setSelected] = useState<ConceptAutonomy | null>(null);
   const [busy, setBusy] = useState(false);
+  const [lockAllOpen, setLockAllOpen] = useState(false);
   const offline = !useOnlineStatus();
   const [unresolved, setUnresolved] = useState(false);
   const busyRef = useRef(false);
@@ -55,9 +57,10 @@ function AutonomyContent({ lectureId }: { lectureId: string }) {
   const clearProtectedState = useCallback(() => {
     requests.abortAll();
     busyRef.current = false;
-    setLecture(null);
+    setCourse(null);
     setPolicies([]);
     setSelected(null);
+    setLockAllOpen(false);
     setError(null);
     setActionError(null);
     setMessage(null);
@@ -76,12 +79,17 @@ function AutonomyContent({ lectureId }: { lectureId: string }) {
     setLoading(true);
     setError(null);
     try {
-      const [nextLecture, nextPolicies] = await Promise.all([
-        api.getLecture(session.accessToken, lectureId, request.signal),
-        api.listConceptAutonomy(session.accessToken, lectureId, request.signal),
+      const [courses, nextPolicies] = await Promise.all([
+        api.listCourses(session.accessToken, request.signal),
+        api.listCourseConceptAutonomy(session.accessToken, courseId, request.signal),
       ]);
       if (!isCurrent(request, session)) return false;
-      setLecture(nextLecture);
+      const nextCourse = courses.find((item) => item.id === courseId);
+      if (!nextCourse) {
+        setError("autonomy.notFound");
+        return false;
+      }
+      setCourse(nextCourse);
       setPolicies(nextPolicies);
       setUnresolved(false);
       return true;
@@ -92,7 +100,7 @@ function AutonomyContent({ lectureId }: { lectureId: string }) {
     } finally {
       if (requests.isLive(request)) setLoading(false);
     }
-  }, [lectureId, requests, acquire, isCurrent, handleUnauthorized]);
+  }, [courseId, requests, acquire, isCurrent, handleUnauthorized]);
 
   useEffect(() => { void load(); }, [load, revision]);
 
@@ -115,10 +123,10 @@ function AutonomyContent({ lectureId }: { lectureId: string }) {
     const request = requests.begin("mutation");
     const mode = selected.mode === "locked" ? "whitelisted" : "locked";
     try {
-      const updated = await api.updateConceptAutonomy(session.accessToken, lectureId, selected.concept_canonical_id, { mode }, request.signal);
+      const updated = await api.updateCourseConceptAutonomy(session.accessToken, courseId, selected.concept_canonical_id, { mode }, request.signal);
       if (!isCurrent(request, session)) return;
       // Do not display success for an empty, unrelated or unrecognized response.
-      if (!updated || updated.lecture_id !== lectureId || updated.course_id !== selected.course_id ||
+      if (!updated || updated.course_id !== courseId || updated.course_id !== selected.course_id ||
         updated.concept_canonical_id !== selected.concept_canonical_id ||
         (updated.mode !== "locked" && updated.mode !== "whitelisted")) throw new Error("Unexpected autonomy response");
       setPolicies((current) => current.map((item) => item.concept_canonical_id === updated.concept_canonical_id ? updated : item));
@@ -145,68 +153,121 @@ function AutonomyContent({ lectureId }: { lectureId: string }) {
     }
   }
 
+  // Locking is always permitted, so there is a way to stop everything at once; allowing stays one concept at a time.
+  async function lockAll() {
+    if (busyRef.current || loading || offline || unresolved || error) return;
+    const session = currentSession();
+    if (!session) return;
+    const allowed = policies.filter((policy) => policy.mode === "whitelisted");
+    busyRef.current = true;
+    setBusy(true);
+    setActionError(null);
+    setMessage(null);
+    const request = requests.begin("mutation");
+    let failed = false;
+    try {
+      // One at a time: each switch is checked against the server's answer before the next.
+      for (const policy of allowed) {
+        try {
+          const updated = await api.updateCourseConceptAutonomy(session.accessToken, courseId, policy.concept_canonical_id, { mode: "locked" }, request.signal);
+          if (!isCurrent(request, session)) return;
+          if (!updated || updated.course_id !== courseId || updated.concept_canonical_id !== policy.concept_canonical_id || updated.mode !== "locked") {
+            failed = true;
+            continue;
+          }
+          setPolicies((current) => current.map((item) => item.concept_canonical_id === updated.concept_canonical_id ? updated : item));
+        } catch (caught) {
+          if (!isCurrent(request, session)) return;
+          if (handleUnauthorized(caught)) return;
+          failed = true;
+        }
+      }
+      setLockAllOpen(false);
+      if (failed) {
+        setActionError("autonomy.lockAllPartial");
+        // Read, never replay: the list shows what the server actually holds.
+        await load();
+      } else setMessage("autonomy.lockedAll");
+    } finally {
+      if (requests.isLive(request)) {
+        busyRef.current = false;
+        setBusy(false);
+      }
+    }
+  }
+
   const disabled = busy || loading || offline || unresolved || Boolean(error);
-  const courseTitle = lecture?.course_title ?? t("autonomy.courseFallback");
-  const courseNotice = lecture ? t("autonomy.courseNotice", { course: courseTitle }) : "";
-  const dateFormatter = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" });
+  const courseTitle = course?.title ?? t("autonomy.courseFallback");
+  const courseNotice = course ? t("autonomy.courseNotice", { course: courseTitle }) : "";
+  const allowedCount = policies.filter((policy) => policy.mode === "whitelisted").length;
+  const dateFormatter = { format: (date: Date) => formatDate(date, locale, { year: true, time: true }) };
 
   return <div className="app-page">
-    <header className="app-header">
-      <div className="container-page flex flex-wrap items-center justify-between gap-3">
-        <Logo /><div className="flex items-center gap-1"><LanguageSwitcher /><ThemeSwitcher /></div>
-      </div>
-    </header>
+    <AppHeader variant="professor" current="courses" />
     <main id="main" className="container-page py-7 sm:py-10">
-      <Link href="/professor" className="inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-semibold text-muted hover:text-foreground">
-        <ArrowLeft aria-hidden className="size-4" />{t("autonomy.professor")}
-      </Link>
-      <div className="app-hero mt-5 flex flex-wrap items-start justify-between gap-6">
-        <div className="min-w-0 max-w-3xl">
-          {lecture ? <p className="mb-3 break-words text-sm font-semibold text-primary-strong">{courseTitle} · {lecture.title}</p> : null}
-          <h1 className="text-[clamp(2rem,4.6vw,3.5rem)] font-bold leading-[1.08]">{t("autonomy.title")}</h1>
-          <p className="mt-4 max-w-2xl text-lg leading-8 text-muted">{t("autonomy.subtitle")}</p>
-        </div>
-        <Button variant="secondary" disabled={busy || loading || offline || Boolean(selected)} onClick={() => void refresh()}>
+      {/* The same opening as the course's other tabs: the course is the title, the tab names the section. */}
+      <PageHeader
+        crumbs={[
+          { label: t("courses.title"), href: "/courses" },
+          { label: course?.title ?? "…", href: `/courses/${courseId}` },
+          { label: t("teaching.autonomy") },
+        ]}
+        title={course?.title ?? t("teaching.autonomy")}
+        description={t("autonomy.subtitle")}
+        actions={<Button variant="secondary" disabled={busy || loading || offline || Boolean(selected) || lockAllOpen} onClick={() => void refresh()}>
           <RefreshCw aria-hidden className="size-4" />{t("autonomy.refresh")}
-        </Button>
-      </div>
+        </Button>}
+        tabs={<CourseTabs courseId={courseId} current="autonomy" />}
+      />
       {offline ? <p role="status" className="app-panel mt-5 flex items-center gap-3 p-5 text-sm leading-6"><WifiOff aria-hidden className="size-5 shrink-0" />{t("autonomy.offline")}</p> : null}
       <p role="status" aria-live="polite" className="mt-4 text-sm font-semibold">{message ? t(message) : ""}</p>
       {!selected && actionError ? <p role="alert" className="app-panel app-panel-rose mt-4 p-5 text-sm leading-6">{t(actionError)}</p> : null}
       {loading ? <div role="status" aria-label={t("autonomy.loading")} className="mt-8 space-y-4">
         <Skeleton className="h-24 w-full" /><Skeleton className="h-52 w-full" /><span className="sr-only">{t("autonomy.loading")}</span>
-      </div> : error ? <div className="mt-8"><ErrorState title={t("autonomy.errorTitle")} body={t(error)} action={<Button disabled={offline || busy} onClick={() => void refresh()}>{t("autonomy.retry")}</Button>} /></div> : lecture ? <>
+      </div> : error ? <div className="mt-8"><ErrorState title={t("autonomy.errorTitle")} body={t(error)} action={<Button disabled={offline || busy} onClick={() => void refresh()}>{t("autonomy.retry")}</Button>} /></div> : course ? <>
         <section aria-label={t("autonomy.title")} className="app-panel app-panel-mint mt-7 p-6 text-sm leading-7 sm:p-7">
-          <div className="flex items-start gap-3"><ShieldCheck aria-hidden className="mt-0.5 size-5 shrink-0 text-primary" /><p className="font-medium">{courseNotice}</p></div>
+          <div className="flex items-start gap-3"><SlidersHorizontal aria-hidden className="mt-0.5 size-5 shrink-0 text-primary" /><p className="font-medium">{courseNotice}</p></div>
           <p className="mt-3 text-muted">{t("autonomy.policyNotice")}</p>
+          {/* The rule is the same for every concept: said once here, pointed to from each locked row. */}
+          <p id="autonomy-requirements" className="mt-2 text-muted">{t("autonomy.eligibility.requirements")}</p>
           <p className="mt-2 text-muted">{t("autonomy.counterNotice")}</p>
+          {allowedCount > 0 ? <Button variant="secondary" className="mt-4" disabled={disabled} onClick={() => { setActionError(null); setMessage(null); setLockAllOpen(true); }}>
+            <LockKeyhole aria-hidden className="size-4" />{t("autonomy.lockAll")}
+          </Button> : null}
         </section>
-        <div className="mt-6 grid gap-5">
-          {policies.length === 0 ? <EmptyState icon={<LockKeyhole aria-hidden className="size-6" />} title={t("autonomy.emptyTitle")} body={t("autonomy.emptyBody")} /> : policies.map((policy) => <article key={policy.concept_canonical_id} aria-labelledby={`concept-${policy.concept_canonical_id}`} className="app-panel p-6 sm:p-8">
-            <div className="flex flex-col items-start justify-between gap-4 sm:flex-row">
-              <div className="min-w-0 w-full sm:flex-1">
-                <Badge tone={policy.mode === "locked" ? "neutral" : "primary"}>{policy.mode === "locked" ? <LockKeyhole aria-hidden className="size-3.5" /> : <ShieldCheck aria-hidden className="size-3.5" />}{t(`autonomy.mode.${policy.mode}`)}</Badge>
-                <h2 id={`concept-${policy.concept_canonical_id}`} className="mt-3 break-words text-2xl font-bold">{policy.concept_title}</h2>
-                <p className="mt-2 text-sm text-muted">{t(policy.mode === "locked" ? "autonomy.lockedHint" : "autonomy.allowedHint")}</p>
-                <div className="mt-5 flex flex-wrap items-center gap-3 rounded-2xl border border-border/70 bg-background/45 p-4">
-                  <Badge tone={policy.eligible ? "positive" : "neutral"}>{t(policy.eligible ? "autonomy.eligibility.ready" : "autonomy.eligibility.notReady")}</Badge>
-                  {policy.observation_started_at ? <span className="break-words text-xs leading-6 text-muted">{t("autonomy.eligibility.observation", { date: dateFormatter.format(new Date(policy.observation_started_at)) })}</span> : null}
-                  {policy.whitelisted_at ? <span className="break-words text-xs leading-6 text-muted">{t("autonomy.eligibility.whitelisted", { date: dateFormatter.format(new Date(policy.whitelisted_at)) })}</span> : null}
+        {policies.length === 0 ? <div className="mt-6"><EmptyState icon={<LockKeyhole aria-hidden className="size-6" />} title={t("autonomy.emptyTitle")} body={t("autonomy.emptyBody")} /></div> :
+          // One row per concept, ruled rather than boxed: state, standing and the one action side by side.
+          <ul className="mt-6 divide-y divide-border border-y border-border">
+            {policies.map((policy) => <li key={policy.concept_canonical_id}>
+              <article aria-labelledby={`concept-${policy.concept_canonical_id}`} className="grid gap-x-6 gap-y-3 py-5 md:grid-cols-[minmax(0,1fr)_auto_auto] md:items-center">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <h2 id={`concept-${policy.concept_canonical_id}`} className="break-words text-lg font-semibold">{policy.concept_title}</h2>
+                    <Badge tone={policy.mode === "locked" ? "neutral" : "primary"}>{policy.mode === "locked" ? <LockKeyhole aria-hidden className="size-3.5" /> : <ShieldCheck aria-hidden className="size-3.5" />}{t(`autonomy.mode.${policy.mode}`)}</Badge>
+                  </div>
+                  <p className="mt-1 flex flex-wrap gap-x-2 text-sm leading-6 text-muted">
+                    <span className={policy.eligible ? "font-medium text-foreground" : undefined}>{t(policy.eligible ? "autonomy.eligibility.ready" : "autonomy.eligibility.notReady")}</span>
+                    {policy.observation_started_at ? <><span aria-hidden>·</span><span>{t("autonomy.eligibility.observation", { date: dateFormatter.format(new Date(policy.observation_started_at)) })}</span></> : null}
+                    {policy.whitelisted_at ? <><span aria-hidden>·</span><span>{t("autonomy.eligibility.whitelisted", { date: dateFormatter.format(new Date(policy.whitelisted_at)) })}</span></> : null}
+                  </p>
+                  {policy.policy_reason ? <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-6 text-muted">{t("autonomy.eligibility.reason", { reason: policy.policy_reason })}</p> : null}
                 </div>
-                <p className="mt-3 text-xs leading-6 text-muted">{t("autonomy.eligibility.requirements")}</p>
-                {policy.policy_reason ? <p className="mt-3 whitespace-pre-wrap break-words border-l-2 border-primary/30 pl-3 text-xs leading-6 text-muted">{t("autonomy.eligibility.reason", { reason: policy.policy_reason })}</p> : null}
-              </div>
-              <Button variant={policy.mode === "locked" ? "primary" : "secondary"} disabled={disabled} onClick={() => { setActionError(null); setMessage(null); setSelected(policy); }}>
-                {policy.mode === "locked" ? <ShieldCheck aria-hidden className="size-4" /> : <ShieldOff aria-hidden className="size-4" />}{t(policy.mode === "locked" ? "autonomy.allow" : "autonomy.revoke")}
-              </Button>
-            </div>
-            <dl className="mt-6 grid gap-3 border-t border-border/70 pt-5 text-sm sm:grid-cols-2">
-              <div className="rounded-2xl bg-background/55 p-4"><dt className="text-muted">{t("autonomy.approvals")}</dt><dd className="mt-2 text-2xl font-bold tabular-nums">{policy.approvals}</dd></div>
-              <div className="rounded-2xl bg-primary-soft/40 p-4"><dt className="text-muted">{t("autonomy.rejections")}</dt><dd className="mt-2 text-2xl font-bold tabular-nums">{policy.rejections}</dd></div>
-            </dl>
-            <p className="mt-4 text-xs text-muted">{policy.updated_at ? t("autonomy.updated", { date: dateFormatter.format(new Date(policy.updated_at)) }) : t("autonomy.default")}</p>
-          </article>)}
-        </div>
+                <div className="text-sm md:text-right">
+                  <dl className="flex flex-wrap gap-x-4 gap-y-1 md:justify-end">
+                    <div className="flex gap-1.5"><dt className="text-muted">{t("autonomy.approvals")}</dt><dd className="font-semibold tabular-nums">{policy.approvals}</dd></div>
+                    <div className="flex gap-1.5"><dt className="text-muted">{t("autonomy.rejections")}</dt><dd className="font-semibold tabular-nums">{policy.rejections}</dd></div>
+                  </dl>
+                  <p className="mt-1 text-xs text-muted">{policy.updated_at ? t("autonomy.updated", { date: dateFormatter.format(new Date(policy.updated_at)) }) : t("autonomy.default")}</p>
+                </div>
+                {/* The server refuses a concept that has not met the requirements; say why instead of failing. */}
+                <Button variant={policy.mode === "locked" ? "primary" : "secondary"} className="justify-self-start md:justify-self-end" disabled={disabled || (policy.mode === "locked" && !policy.eligible)}
+                  aria-describedby={policy.mode === "locked" && !policy.eligible ? "autonomy-requirements" : undefined}
+                  onClick={() => { setActionError(null); setMessage(null); setSelected(policy); }}>
+                  {policy.mode === "locked" ? <ShieldCheck aria-hidden className="size-4" /> : <ShieldOff aria-hidden className="size-4" />}{t(policy.mode === "locked" ? "autonomy.allow" : "autonomy.revoke")}
+                </Button>
+              </article>
+            </li>)}
+          </ul>}
       </> : null}
     </main>
     <Dialog open={Boolean(selected)} onClose={() => { if (!busyRef.current) setSelected(null); }} closeLabel={t("common.close")}
@@ -220,6 +281,17 @@ function AutonomyContent({ lectureId }: { lectureId: string }) {
         <div className="flex flex-wrap justify-end gap-3">
           <Button variant="secondary" disabled={busy} onClick={() => setSelected(null)}>{t("autonomy.cancel")}</Button>
           <Button disabled={disabled} loading={busy} onClick={() => void confirm()}>{t(selected?.mode === "locked" ? "autonomy.confirmAllow" : "autonomy.confirmRevoke")}</Button>
+        </div>
+      </div>
+    </Dialog>
+    <Dialog open={lockAllOpen} onClose={() => { if (!busyRef.current) setLockAllOpen(false); }} closeLabel={t("common.close")}
+      title={t("autonomy.lockAllTitle")} description={course?.title}>
+      <div className="space-y-4 pb-5 text-sm leading-6">
+        <p>{t("autonomy.lockAllBody", { course: courseTitle })}</p>
+        {offline ? <p role="status">{t("autonomy.offline")}</p> : null}
+        <div className="flex flex-wrap justify-end gap-3">
+          <Button variant="secondary" data-autofocus disabled={busy} onClick={() => setLockAllOpen(false)}>{t("autonomy.cancel")}</Button>
+          <Button disabled={disabled} loading={busy} onClick={() => void lockAll()}><LockKeyhole aria-hidden className="size-4" />{t("autonomy.lockAllConfirm")}</Button>
         </div>
       </div>
     </Dialog>

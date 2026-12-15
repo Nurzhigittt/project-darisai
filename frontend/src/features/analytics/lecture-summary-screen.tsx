@@ -1,289 +1,208 @@
 "use client";
 
-import {
-  ArrowLeft,
-  BarChart3,
-  Clock3,
-  Info,
-  Radio,
-  Sparkles,
-  Users,
-  Waves,
-} from "lucide-react";
+import { ChartLine, Info, ListChecks } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 
+import { AppHeader } from "@/components/app-header";
+import { Breadcrumbs } from "@/components/shell/breadcrumbs";
+import { LectureTabs } from "@/components/shell/lecture-tabs";
+import { PageHeader } from "@/components/shell/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
-import { LanguageSwitcher } from "@/components/ui/language-switcher";
-import { Logo } from "@/components/ui/logo";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ThemeSwitcher } from "@/components/ui/theme-switcher";
 import { api, type Summary } from "@/lib/api/client";
 import { SKIP_REQUEST, useApiResource, type RequestResult } from "@/lib/hooks/use-api-resource";
 import { useProfessorSession } from "@/lib/hooks/use-professor-session";
 import { useI18n } from "@/lib/i18n";
-import { cn, formatDuration, formatOffset } from "@/lib/utils";
+import { formatDuration, formatOffset } from "@/lib/utils";
 
+import { SignalsChart } from "./signals-chart";
 import styles from "./summary.module.css";
 
-function Stat({
-  icon,
-  label,
-  value,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  value: string;
-}) {
-  return (
-    <div className={`app-panel ${styles.stat}`}>
-      <div className="flex items-center gap-3 text-muted">
-        <span className={styles.statIcon}>{icon}</span>
-        <span className="text-xs font-medium leading-5">{label}</span>
-      </div>
-      <p className={styles.statValue}>{value}</p>
-    </div>
-  );
+/** Moments are searched only when at least this many people are connected (backend MIN_ACTIVE_FOR_CLUSTER). */
+const MIN_CONNECTED = 3;
+
+/** Peak intensity is relative to the cluster threshold, so it is shown as a word, never a percentage of students. */
+function strengthOf(intensity: number): "strong" | "moderate" | "mild" {
+  if (intensity >= 0.75) return "strong";
+  if (intensity >= 0.4) return "moderate";
+  return "mild";
 }
 
 export function LectureSummaryScreen({ lectureId }: { lectureId: string }) {
-  const { t } = useI18n();
-  const router = useRouter();
+  const { t, tn } = useI18n();
   const { requireSession, handleUnauthorized } = useProfessorSession();
   const load = useCallback(async (): Promise<RequestResult<Summary>> => {
     const session = requireSession();
     return session ? api.getSummary(session.accessToken, lectureId) : SKIP_REQUEST;
   }, [lectureId, requireSession]);
-  const { data: summary, loading, error } = useApiResource(load, { handleError: handleUnauthorized });
+  const { data: summary, loading, error, reload } = useApiResource(load, { handleError: handleUnauthorized });
 
-  const maxSignals = Math.max(1, ...(summary?.timeline.map((item) => item.signals) ?? [1]));
+  const minutes = summary ? t("shell.minutes", { count: Math.max(1, Math.round(summary.duration_ms / 60_000)) }) : "";
+  // A 20-second lecture must not read "in 1 min"; it gets its own full sentence.
+  const short = (summary?.duration_ms ?? 0) < 60_000;
+  const tooFew =
+    summary?.peak_active_participants != null && summary.peak_active_participants < MIN_CONNECTED;
+  const moments = summary?.clarification_moments ?? [];
+  const [highlight, setHighlight] = useState<string | null>(null);
+
+  function showMoment(id: string) {
+    const next = highlight === id ? null : id;
+    setHighlight(next);
+    if (!next) return;
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    document.getElementById("chart-title")?.scrollIntoView?.({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  }
 
   return (
     <div className="app-page min-h-dvh">
-      <header className="app-header">
-        <div className="container-page flex items-center justify-between">
-          <Logo />
-          <div className="flex items-center gap-1">
-            <LanguageSwitcher />
-            <ThemeSwitcher />
-          </div>
-        </div>
-      </header>
-      <main id="main" className={`container-page ${styles.main}`}>
-        <Link
-          href="/professor"
-          className="inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-muted hover:text-foreground"
-        >
-          <ArrowLeft aria-hidden className="size-4" />
-          {t("prof.home.recent")}
-        </Link>
+      <AppHeader variant="professor" current="lectures" />
+      <main id="main" className={`container-page py-7 sm:py-10 ${styles.main}`}>
+        <Breadcrumbs
+          items={[
+            { label: t("shell.nav.lectures"), href: "/professor" },
+            ...(summary?.course_title ? [{ label: summary.course_title, href: `/courses/${summary.course_id}` }] : []),
+            { label: summary?.title ?? "…" },
+          ]}
+        />
 
         {loading ? (
-          <div className="mt-8 space-y-4">
-            <Skeleton className="h-8 w-48" />
-            <Skeleton className="h-16 w-3/4" />
-            <div className="grid gap-4 md:grid-cols-4">
-              <Skeleton className="h-32" />
-              <Skeleton className="h-32" />
-              <Skeleton className="h-32" />
-              <Skeleton className="h-32" />
-            </div>
-            <Skeleton className="h-72 w-full" />
+          <div className="mt-6 space-y-4">
+            <Skeleton className="h-12 w-2/3" />
+            <Skeleton className="h-36 w-full rounded-[28px]" />
+            <Skeleton className="h-64 w-full rounded-[26px]" />
           </div>
         ) : error || !summary ? (
           <div className="mt-8">
             <ErrorState
               title={t("errors.generic")}
               body={t("errors.notFound")}
-              action={<Button onClick={() => router.refresh()}>{t("common.retry")}</Button>}
+              action={<Button onClick={() => void reload()}>{t("common.retry")}</Button>}
             />
           </div>
         ) : (
           <>
-            <section className={`app-hero ${styles.hero}`}>
-              <div className="flex flex-wrap items-center gap-2">
-                <Badge tone={summary.status === "ended" ? "neutral" : "positive"}>
-                  {summary.status === "ended" ? t("student.ended") : t("student.live")}
-                </Badge>
-                <Badge tone="primary">{t("summary.factual")}</Badge>
+            <PageHeader
+              className="mt-3"
+              title={summary.title}
+              badge={summary.status !== "ended" ? <Badge tone="positive">{t("student.live")}</Badge> : null}
+              tabs={<LectureTabs lectureId={lectureId} current="results" status={summary.status} />}
+            />
+
+            <section className={`app-hero ${styles.lead}`} aria-labelledby="results-lead">
+              <p id="results-lead" className={styles.leadSentence}>
+                {t(short ? "results.leadShort" : "results.lead", { signals: tn("shell.count.signals", summary.accepted_signals), minutes })}{" "}
+                {tooFew
+                  ? t("results.fewTitle")
+                  : moments.length > 0
+                    ? t("results.momentsCount", { count: moments.length })
+                    : t("results.noMoments")}
+              </p>
+              <dl className={styles.stats}>
+                <div>
+                  <dt>{t("results.statDuration")}</dt>
+                  <dd>{formatDuration(summary.duration_ms)}</dd>
+                </div>
+                <div data-testid="accepted-signals">
+                  <dt>{t("results.statSignals")}</dt>
+                  <dd>{summary.accepted_signals}</dd>
+                </div>
+                <div>
+                  <dt>{t("results.statSenders")}</dt>
+                  <dd>{summary.unique_participants ?? "—"}</dd>
+                </div>
+                <div>
+                  <dt>{t("results.statPeak")}</dt>
+                  <dd>{summary.peak_active_participants ?? "—"}</dd>
+                </div>
+              </dl>
+            </section>
+
+            <section className={`app-panel mt-6 ${styles.section}`} aria-labelledby="moments-title">
+              <h2 id="moments-title" className="text-xl font-bold">{t("summary.moments")}</h2>
+              {tooFew ? (
+                <p className="mt-3 max-w-3xl leading-7 text-muted">{t("results.fewBody")}</p>
+              ) : moments.length === 0 ? (
+                <p className="mt-3 max-w-3xl leading-7 text-muted">{t("results.noMoments")}</p>
+              ) : (
+                <ul className="mt-4 divide-y divide-border">
+                  {moments.map((moment) => (
+                    <li key={moment.cluster_id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
+                      <button
+                        type="button"
+                        aria-pressed={highlight === moment.cluster_id}
+                        aria-controls="signals-chart"
+                        onClick={() => showMoment(moment.cluster_id)}
+                        className="app-moment-pill min-h-11 gap-1.5 tabular-nums hover:bg-moment/20 aria-pressed:ring-2 aria-pressed:ring-moment aria-pressed:ring-offset-2 aria-pressed:ring-offset-surface"
+                      >
+                        <ChartLine aria-hidden className="size-4" />
+                        {formatOffset(moment.start_ms)}–{moment.end_ms ? formatOffset(moment.end_ms) : t("student.live")}
+                        <span className="sr-only">. {t("results.showOnChart")}</span>
+                      </button>
+                      <span className="text-sm text-muted">
+                        {t("results.momentLine", {
+                          unique: moment.unique_tokens,
+                          strength: t(`results.strength.${strengthOf(moment.peak_intensity)}`),
+                        })}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {!tooFew && moments.length > 0 ? (
+                <p className="mt-3 max-w-3xl text-xs leading-5 text-muted">{t("results.strengthNote")}</p>
+              ) : null}
+            </section>
+
+            <section className={`app-panel mt-6 ${styles.section}`} aria-labelledby="chart-title">
+              <h2 id="chart-title" className="text-xl font-bold">{t("results.chartTitle")}</h2>
+              {summary.timeline.length === 0 ? (
+                <p className="mt-3 text-muted">{t("summary.noBuckets")}</p>
+              ) : (
+                <div id="signals-chart" className="mt-4">
+                  <SignalsChart summary={summary} highlight={highlight} />
+                </div>
+              )}
+              <p className="mt-4 flex items-start gap-2 text-xs leading-5 text-muted">
+                <Info aria-hidden className="mt-0.5 size-4 shrink-0" />
+                <span>
+                  {t("summary.note")} {t("results.chartNote")}
+                </span>
+              </p>
+            </section>
+
+            {moments.length === 0 ? (
+              <p className="mt-6 max-w-3xl text-sm leading-6 text-muted">
+                {t("results.nextEmpty")}{" "}
+                {summary.status === "ended" ? (
+                  <Link href={`/brief/${lectureId}`} className="font-semibold text-primary underline underline-offset-4">
+                    {t("results.goRecs")}
+                  </Link>
+                ) : null}
+              </p>
+            ) : (
+            <section className={styles.brief} aria-labelledby="next-class">
+              <div className={styles.briefIcon}>
+                <ListChecks aria-hidden className="size-5" />
               </div>
-              <h1>{summary.title}</h1>
-              <p className="mt-4 text-muted">{t("summary.title")}</p>
-              <div className={styles.actions}>
-                <Link href={`/settings/autonomy/${lectureId}`} className="inline-flex min-h-11 items-center rounded-xl border border-border px-4 text-sm font-semibold">
+              <div className="min-w-0 flex-1">
+                <h2 id="next-class" className="text-xl font-bold">{t("results.nextTitle")}</h2>
+                <p className="mt-1.5 max-w-2xl text-sm leading-6">{t("results.nextBody")}</p>
+              </div>
+              <div className={styles.briefActions}>
+                {summary.status === "ended" ? (
+                  <Link href={`/brief/${lectureId}`} className={styles.briefPrimary}>
+                    {t("results.goRecs")}
+                  </Link>
+                ) : null}
+                <Link href={`/courses/${summary.course_id}/autonomy`} className={styles.briefSecondary}>
                   {t("teaching.autonomy")}
                 </Link>
               </div>
             </section>
-
-            <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <Stat
-                icon={<Clock3 aria-hidden className="size-4" />}
-                label={t("summary.duration")}
-                value={formatDuration(summary.duration_ms)}
-              />
-              <div data-testid="accepted-signals">
-                <Stat
-                  icon={<Radio aria-hidden className="size-4" />}
-                  label={t("summary.signals")}
-                  value={String(summary.accepted_signals)}
-                />
-              </div>
-              <Stat
-                icon={<Users aria-hidden className="size-4" />}
-                label={t("summary.participants")}
-                value={summary.unique_participants === null ? "—" : String(summary.unique_participants)}
-              />
-              <Stat
-                icon={<Waves aria-hidden className="size-4" />}
-                label={t("summary.clusters")}
-                value={String(summary.clusters.length)}
-              />
-            </div>
-
-            <div className="app-panel app-panel-mint mt-6 flex items-start gap-3 p-5 text-sm leading-6">
-              <Info aria-hidden className="mt-0.5 size-5 shrink-0 text-primary" />
-              <p>{t("summary.note")}</p>
-            </div>
-
-            <section className={`app-panel mt-8 ${styles.timeline}`}>
-              <div className="flex items-center gap-2">
-                <BarChart3 aria-hidden className="size-5 text-primary" />
-                <h2 className="text-xl font-semibold">{t("summary.timeline")}</h2>
-              </div>
-              {summary.timeline.length === 0 ? (
-                <div className="mt-5">
-                  <EmptyState
-                    icon={<BarChart3 aria-hidden className="size-6" />}
-                    title={t("summary.noBuckets")}
-                    body={t("summary.note")}
-                  />
-                </div>
-              ) : (
-                <div className={styles.chart}>
-                  <div
-                    className="relative flex h-48 items-end gap-2 overflow-x-auto px-1 pb-7 pt-6"
-                    role="img"
-                    aria-label={`${t("summary.timeline")}: ${summary.timeline
-                      .map((item) => `minute ${item.minute}: ${item.signals} signals`)
-                      .join(", ")}`}
-                  >
-                    <div
-                      aria-hidden
-                      className="pointer-events-none absolute inset-x-4 bottom-7 top-6 flex flex-col justify-between"
-                    >
-                      {[0, 1, 2, 3].map((line) => (
-                        <span key={line} className="block border-t border-border/60" />
-                      ))}
-                    </div>
-                    <div
-                      className={cn(
-                        "relative flex h-full w-full items-end gap-2",
-                        summary.timeline.length < 8 && "justify-center",
-                      )}
-                    >
-                      {summary.timeline.map((item) => (
-                        <div
-                          key={item.minute_start_ms}
-                          className="group relative flex h-full min-w-10 max-w-16 flex-1 flex-col items-center justify-end"
-                        >
-                          <span className="mb-1 font-mono text-[10px] font-semibold text-muted">
-                            {item.signals}
-                          </span>
-                          <div
-                            className={styles.bar}
-                            style={{
-                              height: `${Math.max(8, (item.signals / maxSignals) * 150)}px`,
-                            }}
-                          />
-                          <span className="absolute -bottom-6 text-[10px] text-muted">
-                            {item.minute}
-                          </span>
-                          <span className="pointer-events-none absolute -top-6 hidden whitespace-nowrap rounded bg-foreground px-2 py-1 text-[10px] text-background group-hover:block">
-                            {item.signals} · {item.unique} {t("summary.unique")}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              )}
-              <p className="mt-4 text-xs text-muted">{t("summary.timelineNote")}</p>
-            </section>
-
-            <section className="mt-6 grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
-              <div className={`app-panel ${styles.moments}`}>
-                <div className="flex items-center gap-2">
-                  <Waves aria-hidden className="size-5 text-ripple-warm" />
-                  <h2 className="text-xl font-semibold">{t("summary.moments")}</h2>
-                </div>
-                {summary.clarification_moments.length === 0 ? (
-                  <p className="mt-4 text-sm leading-6 text-muted">
-                    {t("summary.noMoments")}
-                  </p>
-                ) : (
-                  <ul className="mt-5 space-y-3">
-                    {summary.clarification_moments.map((cluster) => (
-                      <li
-                        key={cluster.cluster_id}
-                        className="app-panel-mint rounded-2xl border border-border p-4"
-                      >
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <p className="font-mono text-lg font-semibold tabular-nums">
-                            {formatOffset(cluster.start_ms)} –{" "}
-                            {cluster.end_ms ? formatOffset(cluster.end_ms) : t("student.live")}
-                          </p>
-                          <Badge tone="attention">
-                            {cluster.unique_tokens} {t("summary.unique")}
-                          </Badge>
-                        </div>
-                        <p className="mt-2 text-xs text-muted">
-                          {t("summary.peakIntensity")}{" "}
-                          <span className="font-mono font-semibold">
-                            {(cluster.peak_intensity * 100).toFixed(0)}%
-                          </span>{" "}
-                          · aggregate only
-                        </p>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-
-              <div className={styles.brief}>
-                <div className={styles.briefIcon}>
-                  <Sparkles aria-hidden className="size-5" />
-                </div>
-                <h2 className="mt-5 text-xl font-semibold">{t("brief.title")}</h2>
-                <p className="mt-2 text-sm leading-6 text-muted">
-                  {t("brief.subtitle")}
-                </p>
-                <div className="mt-6 flex flex-wrap gap-2">
-                  <Link
-                    href={`/brief/${lectureId}`}
-                    className="inline-flex min-h-11 items-center rounded-xl px-4 text-sm font-semibold"
-                  >
-                    {t("brief.open")}
-                  </Link>
-                  <Link
-                    href={`/p/${lectureId}`}
-                    className="inline-flex min-h-10 items-center rounded-xl border border-border px-3 text-sm font-semibold hover:bg-primary-soft/60"
-                  >
-                    {t("summary.back")}
-                  </Link>
-                  <Link
-                    href="/professor"
-                    className="inline-flex min-h-11 items-center rounded-xl border border-border px-3 text-sm font-semibold hover:bg-primary-soft/60"
-                  >
-                    {t("prof.home.recent")}
-                  </Link>
-                </div>
-              </div>
-            </section>
+            )}
           </>
         )}
       </main>

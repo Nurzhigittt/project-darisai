@@ -6,7 +6,7 @@ const dot: Record<State, string> = {
   ready: "bg-ripple-low",
   connecting: "bg-ripple-attention animate-pulse",
   offline: "bg-muted",
-  error: "bg-ripple-warm",
+  error: "bg-danger",
   neutral: "bg-muted/60",
 };
 

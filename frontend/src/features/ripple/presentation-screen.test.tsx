@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PresentationScreen } from "@/features/ripple/presentation-screen";
@@ -10,7 +10,7 @@ import { ThemeProvider } from "@/lib/theme";
 import { apiFailure, authorizationOf, json, professorToken, signInProfessor, stubFetch } from "@/test/api-mocks";
 
 const navigation = vi.hoisted(() => ({ replace: vi.fn(), push: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => navigation }));
+vi.mock("next/navigation", () => ({ useRouter: () => navigation, usePathname: () => "/p/lecture" }));
 
 const lectureId = "11111111-1111-4111-8111-111111111111";
 const label = (key: string) => dictionaries.en[key] ?? key;
@@ -47,8 +47,24 @@ describe("PresentationScreen", () => {
     render(ui());
     expect(await screen.findByRole("heading", { name: "Bernoulli's principle" })).toBeInTheDocument();
     expect(screen.getByText("ABC123")).toBeInTheDocument();
+    expect(screen.getByTestId("join-host")).toHaveTextContent("Open daris.example and enter this code");
     expect(authorizationOf(transport.mock.calls[0])).toBe(`Bearer ${professorToken}`);
     expect(navigation.replace).not.toHaveBeenCalled();
+  });
+
+  it("follows the app theme and lets the lecturer switch it for the room", async () => {
+    signInProfessor();
+    window.localStorage.setItem("daris.theme", "light");
+    stubFetch(() => json(lecture()));
+    const { container } = render(ui());
+    await screen.findByRole("heading", { name: "Bernoulli's principle" });
+    // No forced dark island: the page paints in the theme the app is in.
+    expect(container.querySelector("[data-theme]")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: label("prof.live.darkScreen") }));
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(window.localStorage.getItem("daris.theme")).toBe("dark");
+    fireEvent.click(screen.getByRole("button", { name: label("prof.live.lightScreen") }));
+    expect(document.documentElement.dataset.theme).toBe("light");
   });
 
   it("moves to the summary when the lecture has ended", async () => {

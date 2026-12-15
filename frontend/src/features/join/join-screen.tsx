@@ -1,25 +1,32 @@
 "use client";
 
-import { ArrowLeft, Check, Clock3, LockKeyhole, ShieldCheck, WifiOff } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Clock3, LockKeyhole, ShieldCheck, WifiOff } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
+import { AppHeader } from "@/components/app-header";
 import { Badge } from "@/components/ui/badge";
 import { Banner } from "@/components/ui/banner";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClasses } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/error-state";
-import { Logo } from "@/components/ui/logo";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Input } from "@/components/ui/input";
 import { StatusIndicator } from "@/components/ui/status-indicator";
-import { ThemeSwitcher } from "@/components/ui/theme-switcher";
+import { Skeleton } from "@/components/ui/skeleton";
 import { api, ApiError, type JoinPreview } from "@/lib/api/client";
 import { isBrowserOnline, useOnlineStatus } from "@/lib/hooks/use-online-status";
 import { useI18n } from "@/lib/i18n";
-import { saveSession } from "@/lib/storage/db";
-import { normalizeJoinCode } from "@/lib/utils";
+import { listSessions, saveSession, type LocalSession } from "@/lib/storage/db";
+import { isJoinCodeComplete, normalizeJoinCode } from "@/lib/utils";
 
-type ScreenState = "checking" | "ready" | "invalid" | "ended" | "offline";
+type ScreenState = "checking" | "ready" | "invalid" | "ended" | "offline" | "unavailable";
+
+/** This device's own session for the lecture, when the student joined it here before. */
+async function savedSessionFor(lectureId: string | null, code: string): Promise<LocalSession | null> {
+  const sessions = await listSessions();
+  const matches = sessions.filter((session) => (lectureId ? session.lectureId === lectureId : session.joinCode === code));
+  return matches.sort((a, b) => b.joinedAt.localeCompare(a.joinedAt))[0] ?? null;
+}
 
 export function JoinScreen({ code }: { code: string }) {
   const { t } = useI18n();
@@ -29,7 +36,18 @@ export function JoinScreen({ code }: { code: string }) {
   const [preview, setPreview] = useState<JoinPreview | null>(null);
   const [joining, setJoining] = useState(false);
   const [joinError, setJoinError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const online = useOnlineStatus();
+  const [saved, setSaved] = useState<LocalSession | null>(null);
+  const previewLectureId = preview?.lecture.id ?? null;
+
+  // An ended lecture is a dead end only for a stranger: a student who joined it here gets its review.
+  useEffect(() => {
+    if (state !== "ended") return;
+    let active = true;
+    void savedSessionFor(previewLectureId, normalized).then((session) => { if (active) setSaved(session); });
+    return () => { active = false; };
+  }, [state, previewLectureId, normalized]);
 
   useEffect(() => {
     let active = true;
@@ -42,6 +60,7 @@ export function JoinScreen({ code }: { code: string }) {
         setState("offline");
         return;
       }
+      setState("checking");
       try {
         const result = await api.previewJoin(normalized);
         if (!active) return;
@@ -49,16 +68,18 @@ export function JoinScreen({ code }: { code: string }) {
         setState(result.joinable ? "ready" : "ended");
       } catch (caught) {
         if (!active) return;
-        if (caught instanceof ApiError && caught.status === 404) setState("invalid");
-        else if (caught instanceof ApiError && caught.status === 409) setState("ended");
-        else setState("offline");
+        // Only an unreachable server is "offline"; a refusal or a server fault is said as such.
+        if (!(caught instanceof ApiError) || caught.status === 0) setState("offline");
+        else if (caught.status === 404) setState("invalid");
+        else if (caught.status === 409) setState("ended");
+        else setState("unavailable");
       }
     }
     void load();
     return () => {
       active = false;
     };
-  }, [normalized]);
+  }, [normalized, attempt]);
 
   async function join() {
     if (!preview?.joinable) return;
@@ -86,24 +107,18 @@ export function JoinScreen({ code }: { code: string }) {
       }
       router.replace(`/s/${response.lecture.id}`);
     } catch (caught) {
-      if (caught instanceof ApiError) {
-        if (caught.code === "LECTURE_NOT_LIVE") setState("ended");
-        else setJoinError(caught.message);
-      } else {
-        setJoinError(t("errors.network"));
-      }
+      // Server messages are English and technical; say what happened in the reader's language.
+      if (caught instanceof ApiError && caught.code === "LECTURE_NOT_LIVE") setState("ended");
+      else if (caught instanceof ApiError && caught.status === 0) setJoinError(t("errors.network"));
+      else if (caught instanceof ApiError && caught.status === 429) setJoinError(t("join.rateLimited"));
+      else setJoinError(t("join.failed"));
       setJoining(false);
     }
   }
 
   return (
     <div className="app-page">
-      <header className="app-header">
-        <div className="container-page flex items-center justify-between gap-3">
-          <Logo />
-          <ThemeSwitcher />
-        </div>
-      </header>
+      <AppHeader variant="minimal" />
       <main id="main" className="container-page grid min-h-[calc(100dvh-5.5rem)] place-items-center py-8 sm:py-12">
         <div className="w-full min-w-0 max-w-xl">
           <Link
@@ -114,15 +129,13 @@ export function JoinScreen({ code }: { code: string }) {
             {t("common.back")}
           </Link>
           <div className="app-panel app-panel-rose p-5 sm:p-9">
+            {/* Being online is the normal case and goes unsaid; only a lost connection shows its pill. */}
             <div className="flex flex-wrap items-center justify-between gap-3">
               <Badge tone="primary">
                 <LockKeyhole aria-hidden className="size-3.5" />
                 {t("join.title")}
               </Badge>
-              <StatusIndicator
-                state={online ? "ready" : "offline"}
-                label={online ? t("common.online") : t("common.offline")}
-              />
+              {!online ? <StatusIndicator state="offline" label={t("common.offline")} /> : null}
             </div>
 
             {!online ? (
@@ -144,16 +157,11 @@ export function JoinScreen({ code }: { code: string }) {
             {state === "invalid" ? (
               <div className="mt-8">
                 <ErrorState
+                  framed={false}
+                  headingLevel={1}
                   title={t("join.invalid.title")}
                   body={t("join.invalid.body")}
-                  action={
-                    <Link
-                      href="/#join"
-                      className="inline-flex min-h-11 items-center app-primary-button rounded-xl px-5 py-2.5 font-semibold text-primary-foreground"
-                    >
-                      {t("common.retry")}
-                    </Link>
-                  }
+                  action={<RetryCode initial={normalized} onSameCode={() => setAttempt((value) => value + 1)} />}
                 />
               </div>
             ) : null}
@@ -161,16 +169,24 @@ export function JoinScreen({ code }: { code: string }) {
             {state === "ended" ? (
               <div className="mt-8">
                 <ErrorState
+                  framed={false}
+                  headingLevel={1}
                   title={t("join.expired.title")}
-                  body={t("join.expired.body")}
-                  action={
+                  body={t(saved ? "join.expired.savedBody" : "join.expired.body")}
+                  action={saved ? (
+                    // The page's own back link stays above; the one action here is the review.
+                    <Link href={`/replay/${saved.lectureId}`} className={buttonClasses()}>
+                      {t("learning.replay")}
+                      <ArrowRight aria-hidden className="size-4" />
+                    </Link>
+                  ) : (
                     <Link
                       href="/"
                       className="inline-flex min-h-11 items-center app-primary-button rounded-xl px-5 py-2.5 font-semibold text-primary-foreground"
                     >
                       {t("common.back")}
                     </Link>
-                  }
+                  )}
                 />
               </div>
             ) : null}
@@ -178,10 +194,28 @@ export function JoinScreen({ code }: { code: string }) {
             {state === "offline" ? (
               <div className="mt-8">
                 <ErrorState
+                  framed={false}
+                  headingLevel={1}
                   title={t("join.offline.title")}
                   body={t("join.offline.body")}
                   action={
-                    <Button onClick={() => window.location.reload()}>
+                    <Button onClick={() => setAttempt((value) => value + 1)}>
+                      {t("common.retry")}
+                    </Button>
+                  }
+                />
+              </div>
+            ) : null}
+
+            {state === "unavailable" ? (
+              <div className="mt-8">
+                <ErrorState
+                  framed={false}
+                  headingLevel={1}
+                  title={t("join.unavailable.title")}
+                  body={t("join.unavailable.body")}
+                  action={
+                    <Button onClick={() => setAttempt((value) => value + 1)}>
                       {t("common.retry")}
                     </Button>
                   }
@@ -192,19 +226,16 @@ export function JoinScreen({ code }: { code: string }) {
             {state === "ready" && preview ? (
               <>
                 <div className="mt-7 border-b border-border/70 pb-6">
-                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted">
-                    {t("join.course")}
-                  </p>
-                  <p className="mt-1 text-sm text-muted">
-                    {preview.lecture.course_title ?? t("join.lectureFallback")}
-                  </p>
                   <h1
                     data-testid="lecture-title"
-                    className="mt-3 break-words text-[clamp(2rem,5vw,3rem)] font-bold leading-[1.1]"
+                    className="type-page-title"
                   >
                     {preview.lecture.title}
                   </h1>
-                  <p className="mt-4 inline-flex rounded-xl border border-primary/15 bg-surface/80 px-3 py-2 font-mono text-sm font-semibold tracking-[0.22em] text-primary-strong">
+                  {preview.lecture.course_title ? (
+                    <p className="mt-2 text-muted">{preview.lecture.course_title}</p>
+                  ) : null}
+                  <p className="mt-4 inline-flex rounded-xl border border-primary/15 bg-surface/80 px-3 py-2 font-display text-sm font-semibold tabular-nums tracking-[0.22em] text-primary-strong">
                     {normalized}
                   </p>
                 </div>
@@ -244,7 +275,7 @@ export function JoinScreen({ code }: { code: string }) {
                   {joining ? t("join.joining") : t("join.cta")}
                 </Button>
                 <p className="mt-3 text-center text-xs text-muted">
-                  {t("join.waitForStart")}{" "}
+                  {preview.lecture.status === "scheduled" ? <>{t("join.waitForStart")}{" "}</> : null}
                   <Link href="/privacy" className="font-semibold text-primary underline">
                     {t("join.privacy")}
                   </Link>
@@ -262,5 +293,53 @@ export function JoinScreen({ code }: { code: string }) {
         </div>
       </main>
     </div>
+  );
+}
+
+/** Re-enter the code right where the mismatch was reported, instead of starting over on the home page. */
+function RetryCode({ initial, onSameCode }: { initial: string; onSameCode: () => void }) {
+  const { t } = useI18n();
+  const router = useRouter();
+  const [value, setValue] = useState(initial);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const input = document.getElementById("retry-code");
+    if (input instanceof HTMLInputElement) {
+      input.focus();
+      input.select();
+    }
+  }, []);
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const next = normalizeJoinCode(value);
+    if (!isJoinCodeComplete(next)) {
+      setError(t("join.invalid.body"));
+      return;
+    }
+    if (next === initial) onSameCode();
+    else router.push(`/join/${next}`);
+  }
+
+  return (
+    <form onSubmit={submit} noValidate className="mx-auto grid w-full max-w-xs gap-3 text-left">
+      <Input
+        id="retry-code"
+        label={t("join.codeLabel")}
+        value={value}
+        onChange={(event) => {
+          setValue(normalizeJoinCode(event.target.value));
+          setError(null);
+        }}
+        error={error}
+        autoComplete="off"
+        autoCapitalize="characters"
+        spellCheck={false}
+        maxLength={6}
+        className="font-display text-lg uppercase tracking-[0.2em] tabular-nums"
+      />
+      <Button type="submit">{t("common.retry")}</Button>
+    </form>
   );
 }

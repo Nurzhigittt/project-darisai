@@ -2,7 +2,20 @@
 
 import { useEffect } from "react";
 
+import { useI18n } from "@/lib/i18n";
+
 export function ServiceWorkerRegister() {
+  const { locale } = useI18n();
+
+  // Tell the worker the reader's language: its offline page is built without the app.
+  useEffect(() => {
+    if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
+    if (process.env.NODE_ENV !== "production") return;
+    void navigator.serviceWorker.ready
+      .then((registration) => registration.active?.postMessage({ type: "LOCALE", locale }))
+      .catch(() => {});
+  }, [locale]);
+
   useEffect(() => {
     if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
     if (process.env.NODE_ENV !== "production") return;

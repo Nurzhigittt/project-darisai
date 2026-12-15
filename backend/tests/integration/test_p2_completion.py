@@ -295,6 +295,58 @@ def test_autonomy_requires_observation_and_explicit_eligibility(client: TestClie
     assert allowed.json()["eligible"] is True
 
 
+def test_course_autonomy_lists_each_concept_once_and_keeps_the_rules(
+    client: TestClient,
+) -> None:
+    token = _login(client)
+    course_id = _new_course(client, token)
+    first, _ = _prepare(client, token, course_id)
+    second, _ = _prepare(client, token, course_id)
+    headers = {"Authorization": f"Bearer {token}"}
+    by_lecture = {
+        item["concept_canonical_id"]
+        for lecture in (first, second)
+        for item in client.get(
+            f"/api/v1/lectures/{lecture['lecture_id']}/concept-autonomy", headers=headers
+        ).json()
+    }
+    listed = client.get(f"/api/v1/courses/{course_id}/concept-autonomy", headers=headers)
+    assert listed.status_code == 200, listed.text
+    concepts = listed.json()
+    ids = [item["concept_canonical_id"] for item in concepts]
+    # Course-wide: the union of the lectures' concepts, each canonical concept once.
+    assert ids and len(ids) == len(set(ids)) and set(ids) == by_lecture
+    assert {item["course_id"] for item in concepts} == {course_id}
+    assert all(
+        item["lecture_id"] in {first["lecture_id"], second["lecture_id"]} for item in concepts
+    )
+    titles = [item["concept_title"].casefold() for item in concepts]
+    assert titles == sorted(titles)
+
+    target = concepts[0]["concept_canonical_id"]
+    denied = client.put(
+        f"/api/v1/courses/{course_id}/concept-autonomy/{target}",
+        headers=headers,
+        json={"mode": "whitelisted"},
+    )
+    assert denied.status_code == 409
+    assert denied.json()["error"]["code"] == "AUTONOMY_NOT_ELIGIBLE"
+    locked = client.put(
+        f"/api/v1/courses/{course_id}/concept-autonomy/{target}",
+        headers=headers,
+        json={"mode": "locked"},
+    )
+    assert locked.status_code == 200, locked.text
+    assert locked.json()["mode"] == "locked"
+    assert locked.json()["course_id"] == course_id
+    missing = client.put(
+        f"/api/v1/courses/{course_id}/concept-autonomy/{uuid.uuid4()}",
+        headers=headers,
+        json={"mode": "locked"},
+    )
+    assert missing.status_code == 404
+
+
 def test_demo_backend_is_isolated_and_resettable(client: TestClient) -> None:
     token = _login(client)
     headers = {"Authorization": f"Bearer {token}"}

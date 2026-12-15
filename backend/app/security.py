@@ -18,6 +18,14 @@ from app.errors import AppError
 
 TokenScope = Literal["signal", "replay"]
 JOIN_CODE_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
+# The alphabet leaves out I, L, O and U, so these letters typed from a projector
+# can only be the digits they resemble.
+_JOIN_CODE_LOOKALIKES = str.maketrans({"O": "0", "I": "1", "L": "1"})
+
+
+def normalize_join_code(value: str) -> str:
+    """Upper-case a typed join code, drop separators and read lookalike letters as digits."""
+    return value.strip().upper().replace("-", "").replace(" ", "").translate(_JOIN_CODE_LOOKALIKES)
 
 
 class TokenError(ValueError):

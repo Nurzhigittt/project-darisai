@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import uuid
 
+import pytest
+from app.axiom.engine import AxiomEngine
 from fastapi.testclient import TestClient
 
 
@@ -250,6 +252,9 @@ def test_teacher_intelligence_enters_pending_approval(client: TestClient) -> Non
     assert response.status_code == 200, response.text
     body = response.json()
     assert body["source"] == "live"
+    # The draft records which provider wrote it; the fake client has no model name.
+    assert body["insight"]["generator_provider"] == "fake"
+    assert body["insight"]["generator_model"] is None
     assert body["insight"]["status"] == "pending_approval"
     assert body["insight"]["content"]["concepts"]
     assert body["insight"]["content"]["concepts"][0]["citations"]
@@ -262,3 +267,40 @@ def test_teacher_intelligence_enters_pending_approval(client: TestClient) -> Non
     assert handoff.status_code == 200, handoff.text
     assert handoff.json()["insight"]["status"] == "pending_approval"
     assert handoff.json()["insight"]["content"]["task"]
+
+
+def test_template_draft_is_a_plain_checklist_per_moment(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Outside the test suite the stand-in client marks its output as a template.
+    monkeypatch.setattr(AxiomEngine, "output_source", property(lambda self: "template"))
+    professor = _login(client)
+    lecture, _ = _ready_lecture(client, professor)
+    ctx = client.app.state.ctx  # type: ignore[attr-defined]
+    client.portal.call(
+        ctx.db.execute,
+        """
+        INSERT INTO confusion_clusters
+            (lecture_id, start_ms, end_ms, peak_intensity, unique_tokens)
+        VALUES ($1, 10000, 20000, 0.8, 6)
+        """,
+        uuid.UUID(lecture["lecture_id"]),
+    )
+    response = client.post(
+        f"/api/v1/lectures/{lecture['lecture_id']}/insights/generate",
+        headers={"Authorization": f"Bearer {professor}"},
+        json={"kind": "brief_next", "max_concepts": 3},
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["source"] == "template"
+    content = body["insight"]["content"]
+    assert content["headline"] == "1 moment worth revisiting"
+    concept = content["concepts"][0]
+    # Not the canned model prose: a checklist, with the moment and quote as their own fields.
+    assert concept["title"] != "Key concept"
+    assert concept["detail"].startswith("1. Say the excerpt again in other words.")
+    assert "Based on the lecture excerpt" not in concept["detail"]
+    assert (concept["window_start_ms"], concept["window_end_ms"]) == (10000, 20000)
+    assert concept["unique_signals"] == 6
+    assert concept["citations"][0]["quote"]

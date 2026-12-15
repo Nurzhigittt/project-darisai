@@ -229,6 +229,149 @@
         }
       }
     },
+    "/api/v1/courses/{course_id}/concept-autonomy": {
+      "get": {
+        "tags": [
+          "autonomy"
+        ],
+        "summary": "List Course Concept Autonomy",
+        "description": "The course-wide list: every concept taught in the course, once.",
+        "operationId": "list_course_concept_autonomy_api_v1_courses__course_id__concept_autonomy_get",
+        "parameters": [
+          {
+            "name": "course_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Course Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AutonomyOut"
+                  },
+                  "title": "Response List Course Concept Autonomy Api V1 Courses  Course Id  Concept Autonomy Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/courses/{course_id}/concept-autonomy/{concept_canonical_id}": {
+      "put": {
+        "tags": [
+          "autonomy"
+        ],
+        "summary": "Update Course Concept Autonomy",
+        "operationId": "update_course_concept_autonomy_api_v1_courses__course_id__concept_autonomy__concept_canonical_id__put",
+        "parameters": [
+          {
+            "name": "course_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Course Id"
+            }
+          },
+          {
+            "name": "concept_canonical_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Concept Canonical Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AutonomyUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutonomyOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/courses/{course_id}/cohort-memory": {
       "get": {
         "tags": [
@@ -2944,6 +3087,19 @@
             "format": "uuid",
             "title": "Concept Canonical Id"
           },
+          "concept_title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Concept Title"
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -4421,6 +4577,28 @@
             ],
             "title": "Source"
           },
+          "generator_provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Generator Provider"
+          },
+          "generator_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Generator Model"
+          },
           "content": {
             "$ref": "#/components/schemas/InsightContent-Output"
           },
@@ -4889,6 +5067,22 @@
             "type": "string",
             "title": "Title"
           },
+          "course_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Course Id"
+          },
+          "course_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Course Title"
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -4975,6 +5169,7 @@
         "required": [
           "lecture_id",
           "title",
+          "course_id",
           "status",
           "language",
           "duration_ms",

@@ -9,12 +9,9 @@
   margin-top: 28px;
 }
 
+/* The recap is a column of the panel, not a card inside it. */
 .recap {
   min-width: 0;
-  padding: 24px;
-  border: 1px solid rgb(var(--border-rgb) / 0.8);
-  border-radius: 24px;
-  background: linear-gradient(145deg, rgb(var(--positive-rgb) / 0.16), transparent 85%), var(--surface);
 }
 
 .conversation {
@@ -49,21 +46,26 @@
   line-height: 1.8;
 }
 
+/* Sources open in place under the text they support: a disclosure, not another box. */
 .citation {
-  margin-top: 20px;
-  padding: 14px 16px;
-  border: 1px solid rgb(var(--border-rgb) / 0.8);
-  border-radius: 18px;
-  background: rgb(var(--surface-rgb) / 0.75);
+  margin-top: 12px;
 }
 
 .citation summary {
-  min-height: 28px;
-  padding-block: 3px;
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
   color: var(--primary-strong);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: rgb(var(--primary-rgb) / 0.35);
+  text-underline-offset: 4px;
   cursor: pointer;
+}
+
+.citation summary:hover {
+  text-decoration-color: currentColor;
 }
 
 .choice {
@@ -127,7 +129,6 @@
     margin-top: 24px;
   }
 
-  .recap,
   .message {
     padding: 18px;
     border-radius: 20px;
@@ -137,7 +138,4 @@
     margin-left: 12px;
   }
 
-  .citation {
-    padding: 12px;
-  }
 }

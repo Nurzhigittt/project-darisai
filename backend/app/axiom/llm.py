@@ -166,6 +166,62 @@ class OpenAICompatibleLLMClient:
         return parsed
 
 
+# The fake client's canned wording, in the lecture's language: a Russian or Kazakh
+# lecture should not show students English scaffolding even in local test mode.
+_FAKE_TEXT: dict[str, dict[str, str]] = {
+    "en": {
+        "excerpt": "Lecture excerpt.",
+        "concept": "Key concept",
+        "card_front": "How does this lecture idea apply?",
+        "headline": "Lecture review",
+        "detail": "Based on the lecture excerpt: {quote}",
+        "task_title": "Seminar discussion",
+        "task_instructions": "Discuss the excerpt: {quote}",
+        "mcq": "Which statement best matches this lecture excerpt?",
+        "option_a": "It follows directly from the example.",
+        "option_b": "It contradicts the lecture.",
+        "reflection": "What changed in your understanding after reviewing this excerpt?",
+        "question": "How would you explain this in your own words?",
+    },
+    "ru": {
+        "excerpt": "Фрагмент лекции.",
+        "concept": "Ключевая идея",
+        "card_front": "Как применить эту идею из лекции?",
+        "headline": "Разбор лекции",
+        "detail": "По фрагменту лекции: {quote}",
+        "task_title": "Обсуждение на семинаре",
+        "task_instructions": "Обсудите фрагмент: {quote}",
+        "mcq": "Какое утверждение лучше всего соответствует этому фрагменту лекции?",
+        "option_a": "Оно прямо следует из примера.",
+        "option_b": "Оно противоречит лекции.",
+        "reflection": "Что изменилось в вашем понимании после разбора этого фрагмента?",
+        "question": "Как бы вы объяснили это своими словами?",
+    },
+    "kk": {
+        "excerpt": "Дәріс үзіндісі.",
+        "concept": "Негізгі ұғым",
+        "card_front": "Дәрістегі бұл идея қалай қолданылады?",
+        "headline": "Дәріске шолу",
+        "detail": "Дәріс үзіндісі бойынша: {quote}",
+        "task_title": "Семинардағы талқылау",
+        "task_instructions": "Үзіндіні талқылаңыз: {quote}",
+        "mcq": "Дәріс үзіндісіне қай тұжырым ең жақсы сәйкес келеді?",
+        "option_a": "Ол мысалдан тікелей шығады.",
+        "option_b": "Ол дәріске қайшы келеді.",
+        "reflection": "Осы үзіндіні талдағаннан кейін түсінігіңізде не өзгерді?",
+        "question": "Мұны өз сөзіңізбен қалай түсіндірер едіңіз?",
+    },
+}
+
+
+def _fake_text(user_prompt: str) -> dict[str, str]:
+    """Pick the canned wording for the language the prompt's task input names."""
+    import re
+
+    match = re.search(r'"language"\s*:\s*"([a-z]{2})"', user_prompt)
+    return _FAKE_TEXT.get(match.group(1) if match else "en", _FAKE_TEXT["en"])
+
+
 class FakeLLMClient:
     """Test-only deterministic client. Never selected by production configuration.
 
@@ -195,6 +251,7 @@ class FakeLLMClient:
             return {"score": 1.0, "supported": [], "unsupported": []}
         if "answer-leakage judge" in system_prompt:
             return {"leak": False, "reasons": []}
+        text = _fake_text(user_prompt)
 
         document = re.search(
             r'<document_page id="([^"]+)" material_id="([^"]+)" page="(\d+)">'
@@ -221,7 +278,7 @@ class FakeLLMClient:
             segment_id = match.group(1) if match else "00000000-0000-0000-0000-000000000000"
             start_ms = int(match.group(2)) if match else 0
             end_ms = int(match.group(3)) if match else 1000
-            quote = html.unescape(match.group(4)).strip()[:180] if match else "Lecture excerpt."
+            quote = html.unescape(match.group(4)).strip()[:180] if match else text["excerpt"]
             citation = {
                 "segment_id": segment_id,
                 "start_ms": start_ms,
@@ -240,8 +297,8 @@ class FakeLLMClient:
                 "cards": [
                     {
                         "moment_id": moment_id,
-                        "concept_title": "Key concept",
-                        "front": "How does this lecture idea apply?",
+                        "concept_title": text["concept"],
+                        "front": text["card_front"],
                         **citation,
                         "difficulty": 1,
                     }
@@ -249,18 +306,18 @@ class FakeLLMClient:
             }
         if "brief" in lower_sys or "handoff" in lower_sys:
             return {
-                "headline": "Lecture review",
+                "headline": text["headline"],
                 "read_time_sec": 45,
                 "concepts": [
                     {
-                        "title": "Key concept",
-                        "detail": f"Based on the lecture excerpt: {quote}",
+                        "title": text["concept"],
+                        "detail": text["detail"].format(quote=quote),
                         "citations": [citation],
                     }
                 ],
                 "task": {
-                    "title": "Seminar discussion",
-                    "instructions": f"Discuss the excerpt: {quote}",
+                    "title": text["task_title"],
+                    "instructions": text["task_instructions"].format(quote=quote),
                     "duration_minutes": 15,
                     "grounded_in": [citation],
                 },
@@ -268,11 +325,11 @@ class FakeLLMClient:
         if "mcq_generation" in user_prompt or '"stage": "mcq"' in user_prompt:
             return {
                 "kind": "mcq",
-                "text": "Which statement best matches this lecture excerpt?",
+                "text": text["mcq"],
                 "citations": [citation],
                 "options": [
-                    {"id": "a", "text": "It follows directly from the example."},
-                    {"id": "b", "text": "It contradicts the lecture."},
+                    {"id": "a", "text": text["option_a"]},
+                    {"id": "b", "text": text["option_b"]},
                 ],
                 "stage_complete": False,
             }
@@ -280,14 +337,14 @@ class FakeLLMClient:
         if self._socratic_calls >= 2:
             return {
                 "kind": "reflection",
-                "text": "What changed in your understanding after reviewing this excerpt?",
+                "text": text["reflection"],
                 "citations": [citation],
                 "options": [],
                 "stage_complete": True,
             }
         return {
             "kind": "question",
-            "text": "How would you explain this in your own words?",
+            "text": text["question"],
             "citations": [citation],
             "options": [],
             "stage_complete": False,

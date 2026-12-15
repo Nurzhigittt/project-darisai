@@ -18,6 +18,12 @@ const insightPath = `${lecturePath}/insights/${insightId}`;
 const accessToken = "test-professor-access-token";
 const label = (key: string) => dictionaries.en[key] ?? key;
 
+/** Publishing asks for confirmation over a preview of what students will see. */
+async function confirmPublish() {
+  const dialog = await screen.findByRole("dialog");
+  fireEvent.click(within(dialog).getByRole("button", { name: new RegExp(`^(${label("brief.confirmPublish")}|${label("brief.confirmCreateLink")})$`) }));
+}
+
 function lectureFixture(): Lecture {
   const earlier = new Date(Date.now() - 3_600_000).toISOString();
   return {
@@ -85,7 +91,7 @@ function generatedFixture(kind: Insight["kind"] = "brief_next", source: Insight[
   };
 }
 
-const generateLabel = (kind = "brief_next") => label("brief.generate").replace("{kind}", label(`insight.kind.${kind}`));
+const generateLabel = (kind = "brief_next") => label(`brief.generate.${kind}`);
 
 function linkFixture(): HandoffLink {
   return {
@@ -199,12 +205,15 @@ describe("BriefScreen", () => {
     await screen.findByRole("button", { name: label("brief.new") });
     if (kind === "handoff") selectHandoff();
     const button = screen.getByRole("button", { name: generateLabel(kind) });
+    expect(button).toHaveClass("app-primary-button");
     fireEvent.click(button);
     fireEvent.click(button);
     expect(button).toBeDisabled();
     expect(screen.getByRole("button", { name: label("brief.new") })).toBeDisabled();
     await act(async () => pending.resolve(json({ insight: generated, source, selection: "persisted_clusters=1; selected=1" })));
     expect(await screen.findByText(label("brief.generated"))).toBeInTheDocument();
+    // With a draft to review, generating another is no longer the page's main action.
+    expect(screen.getByRole("button", { name: generateLabel(kind) })).not.toHaveClass("app-primary-button");
     expect(card().getByText(label(`insight.source.${source}`))).toBeInTheDocument();
     expect(card().getByText(label("insight.status.pending_approval"))).toBeInTheDocument();
     expect(card().getByRole("button", { name: label("insight.approve") })).toBeEnabled();
@@ -240,6 +249,15 @@ describe("BriefScreen", () => {
     fireEvent.click(screen.getByRole("button", { name: label("brief.new") }));
     expect(screen.getByRole("dialog", { name: label("insight.createTitle") })).toBeInTheDocument();
     expect(transport.mock.calls.filter(([, options]) => options?.method === "POST")).toHaveLength(1);
+  });
+
+  it("names the model on a live draft, so a template can never pass for it", async () => {
+    signIn();
+    const live = { ...generatedFixture("brief_next", "live"), generator_provider: "ollama", generator_model: "qwen2.5:1.5b" };
+    mockApi(() => [live]);
+    renderBrief();
+    expect(await screen.findByText(label("insight.source.liveModel").replace("{model}", "qwen2.5:1.5b"))).toBeInTheDocument();
+    expect(screen.queryByText(label("insight.source.live"))).not.toBeInTheDocument();
   });
 
   it("waits for the lecture to end before generation while allowing a manual draft", async () => {
@@ -279,7 +297,7 @@ describe("BriefScreen", () => {
       }
     });
     renderBrief();
-    await screen.findByText("Forces and motion");
+    await screen.findByRole("heading", { level: 1, name: "Forces and motion" });
     selectHandoff();
     fireEvent.click(card().getByRole("button", { name: label("insight.edit") }));
     const editor = within(screen.getByRole("dialog", { name: label("insight.editTitle") }));
@@ -331,9 +349,10 @@ describe("BriefScreen", () => {
     renderBrief();
     if (phase === "create") await submitDraft();
     if (phase === "publish") {
-      await screen.findByText("Forces and motion");
+      await screen.findByRole("heading", { level: 1, name: "Forces and motion" });
       selectHandoff();
       fireEvent.click(card().getByRole("button", { name: label("insight.publish") }));
+      await confirmPublish();
     }
     signIn("new-account-token");
     await act(async () => pending.resolve(json(phase === "read" ? [oldMaterial] : phase === "publish" ? linkFixture() : oldMaterial)));
@@ -370,9 +389,10 @@ describe("BriefScreen", () => {
       if (options.method === "POST" && url.pathname.endsWith("/edit")) return pending.promise;
     });
     renderBrief();
-    await screen.findByText("Forces and motion");
+    await screen.findByRole("heading", { level: 1, name: "Forces and motion" });
     selectHandoff();
     fireEvent.click(card().getByRole("button", { name: label("brief.createLink") }));
+    await confirmPublish();
     expect(await screen.findByRole("textbox", { name: label("brief.link") })).toHaveValue(linkFixture().handoff_url);
     fireEvent.click(card().getByRole("button", { name: label("insight.edit") }));
     const editor = within(screen.getByRole("dialog", { name: label("insight.editTitle") }));
@@ -441,10 +461,10 @@ describe("BriefScreen", () => {
     if (phase === "write") await submitDraft();
     const oldSignal = transport.mock.calls.find(([url, options]) => phase === "write" ? options?.method === "POST" : new URL(String(url)).pathname.endsWith("/insights"))?.[1]?.signal;
     rendered.rerender(view(newId));
-    expect(await screen.findByText("New lecture")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "New lecture" })).toBeInTheDocument();
     expect(oldSignal?.aborted).toBe(true);
     await act(async () => pending.resolve(phase === "read" ? json([insightFixture()]) : failure(401, "UNAUTHORIZED")));
-    expect(screen.getByText("New lecture")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "New lecture" })).toBeInTheDocument();
     expect(screen.queryByText("Review the force diagram")).not.toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(navigation.replace).not.toHaveBeenCalled();
@@ -523,9 +543,10 @@ describe("BriefScreen", () => {
       }
     });
     renderBrief();
-    await screen.findByText("Forces and motion");
+    await screen.findByRole("heading", { level: 1, name: "Forces and motion" });
     selectHandoff();
     fireEvent.click(card().getByRole("button", { name: label("insight.publish") }));
+    await confirmPublish();
     const retry = await screen.findByRole("button", { name: label("brief.retry") });
     await waitFor(() => expect(retry).toBeEnabled());
     expect(within(screen.getByRole("main")).getByText(label("brief.uncertain"))).toBeInTheDocument();
@@ -624,6 +645,17 @@ describe("BriefScreen", () => {
     });
   });
 
+  it("gives an unknown lecture one heading and a way back instead of a retry", async () => {
+    signIn();
+    mockApi(() => [], (url) => (url.pathname === lecturePath ? failure(404, "NOT_FOUND") : undefined));
+    renderBrief();
+
+    expect(await screen.findByRole("heading", { level: 2, name: label("prof.live.notFoundTitle") })).toBeInTheDocument();
+    expect(screen.getAllByRole("heading", { name: label("brief.title") })).toHaveLength(1);
+    expect(screen.getByRole("link", { name: label("prof.live.backToLectures") })).toHaveAttribute("href", "/professor");
+    expect(screen.queryByRole("button", { name: label("brief.retry") })).not.toBeInTheDocument();
+  });
+
   it("labels manual BriefNext content and never offers publication even after approval", async () => {
     signIn();
     mockApi(() => [insightFixture({ status: "approved" })]);
@@ -649,11 +681,12 @@ describe("BriefScreen", () => {
       if (options.method === "POST" && url.pathname === `${insightPath}/publish`) return json(link);
     });
     renderBrief();
-    await screen.findByText("Forces and motion");
+    await screen.findByRole("heading", { level: 1, name: "Forces and motion" });
     selectHandoff();
     expect(card().queryByRole("button", { name: label("insight.publish") })).not.toBeInTheDocument();
     fireEvent.click(card().getByRole("button", { name: label("insight.approve") }));
     fireEvent.click(await screen.findByRole("button", { name: label("insight.publish") }));
+    await confirmPublish();
 
     expect(await screen.findByRole("textbox", { name: label("brief.link") })).toHaveValue(link.handoff_url);
     expect(card().getByText(label("insight.status.published"))).toBeInTheDocument();
@@ -681,9 +714,10 @@ describe("BriefScreen", () => {
       }
     });
     renderBrief();
-    await screen.findByText("Forces and motion");
+    await screen.findByRole("heading", { level: 1, name: "Forces and motion" });
     selectHandoff();
     fireEvent.click(card().getByRole("button", { name: label("brief.createLink") }));
+    await confirmPublish();
     await screen.findByRole("textbox", { name: label("brief.link") });
     fireEvent.click(card().getByRole("button", { name: label("insight.edit") }));
     const dialog = within(screen.getByRole("dialog", { name: label("insight.editTitle") }));
@@ -714,9 +748,10 @@ describe("BriefScreen", () => {
       if (options.method === "POST" && url.pathname === `${insightPath}/publish`) return json(link);
     });
     renderBrief();
-    await screen.findByText("Forces and motion");
+    await screen.findByRole("heading", { level: 1, name: "Forces and motion" });
     selectHandoff();
     fireEvent.click(card().getByRole("button", { name: label("insight.publish") }));
+    await confirmPublish();
     expect(await screen.findByRole("textbox", { name: label("brief.link") })).toHaveValue(link.handoff_url);
 
     // Another tab edited the content (revoking the old capability), then approved
@@ -768,7 +803,8 @@ describe("BriefScreen", () => {
     expect(creates).toHaveLength(1);
     expect(JSON.parse(String(creates[0]?.[1]?.body))).toEqual({
       kind: "brief_next",
-      content: { headline: "A clearer opening", read_time_sec: 20, concepts: [], task: null },
+      // Reading time is counted from the words, not asked for: three words read in the 10-second floor.
+      content: { headline: "A clearer opening", read_time_sec: 10, concepts: [], task: null },
     });
 
     fireEvent.click(card().getByRole("button", { name: label("insight.reject") }));
@@ -810,7 +846,7 @@ describe("BriefScreen", () => {
       if (options.method === "POST" && url.pathname === `${insightPath}/approve`) return pending.promise;
     });
     renderBrief();
-    await screen.findByText("Forces and motion");
+    await screen.findByRole("heading", { level: 1, name: "Forces and motion" });
     selectHandoff();
     const approve = card().getByRole("button", { name: label("insight.approve") });
     fireEvent.click(approve);
@@ -863,6 +899,7 @@ describe("BriefScreen", () => {
     const closeButtons = historyDialog.getAllByRole("button", { name: label("common.close") });
     fireEvent.click(closeButtons[closeButtons.length - 1]!);
     fireEvent.click(await screen.findByRole("button", { name: label("brief.createLink") }));
+    await confirmPublish();
     expect(await screen.findByText(label("brief.published"))).toBeInTheDocument();
     fireEvent.click(await screen.findByRole("button", { name: label("brief.revokeLink") }));
     const revokeDialog = within(await screen.findByRole("dialog", { name: label("brief.revokeLinkTitle") }));

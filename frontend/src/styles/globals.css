@@ -27,8 +27,6 @@
     background: var(--background);
     color: var(--foreground);
     @apply font-sans font-normal;
-    font-feature-settings: "ss01" 1;
-    font-variation-settings: "SHRP" 0, "slnt" 0;
     font-size: 16px;
     line-height: 1.6;
     -webkit-font-smoothing: antialiased;
@@ -41,9 +39,11 @@
   h4,
   h5,
   h6 {
-    @apply font-sans font-bold;
+    @apply font-display font-semibold;
+    font-feature-settings: "ss01" 1;
+    font-variation-settings: "SHRP" 0, "slnt" 0;
     text-wrap: balance;
-    letter-spacing: -0.04em;
+    letter-spacing: -0.02em;
   }
 
   b,
@@ -52,12 +52,23 @@
   }
 
   button,
-  [role="button"],
-  nav {
+  [role="button"] {
     @apply font-sans font-medium;
   }
 
-  p {
+  nav {
+    @apply font-display font-medium;
+  }
+
+  /* Geologica is a variable face: keep it upright and unsharpened wherever it is used. */
+  .font-display {
+    font-feature-settings: "ss01" 1;
+    font-variation-settings: "SHRP" 0, "slnt" 0;
+  }
+
+  p,
+  li,
+  dd {
     text-wrap: pretty;
   }
 
@@ -89,23 +100,105 @@
 }
 
 @layer components {
+  /* One page-title role for every product screen: Geologica, the same face as every heading. */
+  .type-page-title {
+    font-family: theme("fontFamily.display");
+    font-size: clamp(2rem, 4.2vw, 3rem);
+    font-weight: 700;
+    line-height: 1.08;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+
   .app-page {
     min-height: 100dvh;
     background:
-      radial-gradient(ellipse 75% 620px at 100% 0, rgb(var(--wash-rose) / 0.32), transparent 80%),
+      radial-gradient(ellipse 75% 620px at 100% 0, rgb(var(--wash-accent) / 0.32), transparent 80%),
       radial-gradient(ellipse 85% 780px at 0 8%, rgb(var(--wash-mint) / 0.38), transparent 76%),
       var(--surface);
   }
 
+  /* One plain header on every screen; the page wash below it carries the colour. */
+  /* One height for every variant (public, professor, minimal): the segmented sections set it. */
   .app-header {
+    position: relative;
+    z-index: 40;
+    padding-top: env(safe-area-inset-top);
     border-bottom: 1px solid var(--border);
-    background: linear-gradient(105deg, rgb(var(--wash-mint) / 0.12), rgb(var(--wash-rose) / 0.1)), var(--surface);
+    background: var(--surface);
   }
 
   .app-header > .container-page {
-    min-height: 88px;
+    min-height: 76px;
     height: auto;
-    padding-block: 16px;
+    padding-block: 12px;
+  }
+
+  /* The mint plaque that holds the sections of the header. */
+  .app-segmented {
+    display: inline-flex;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 14px;
+    background: var(--background);
+  }
+
+  .app-segmented > a {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    gap: 8px;
+    padding: 0 14px;
+    border-radius: 10px;
+    color: var(--muted-strong);
+    font-weight: 500;
+    text-decoration: none;
+    transition: background-color 150ms, color 150ms;
+  }
+
+  .app-segmented > a:hover {
+    color: var(--foreground);
+  }
+
+  .app-segmented > a[aria-current="page"] {
+    background: var(--surface);
+    color: var(--foreground);
+    font-weight: 600;
+    box-shadow: 0 1px 3px rgb(var(--shadow-color) / 0.14);
+  }
+
+  .app-segmented > a[aria-current="page"] svg {
+    color: var(--primary);
+  }
+
+  /* A dotted zero for join codes (see components/ui/join-code.tsx). The dot is an inline box
+     with no advance of its own, drawn back over the 0 (1ch wide, then its tracking), and raised
+     to half the cap height: the figure's optical centre in any face. Nothing here is
+     block-level, so the code copies, and reads as innerText, as one unbroken line. */
+  .join-code-zero::after {
+    content: "";
+    display: inline-block;
+    width: 0.15em;
+    height: 0.15em;
+    margin-inline: calc(-0.5ch - var(--join-tracking, 0em) - 0.075em) calc(0.5ch + var(--join-tracking, 0em) - 0.075em);
+    border-radius: 999px;
+    background: currentColor;
+    vertical-align: 0.28em;
+    vertical-align: calc(0.5cap - 0.075em);
+  }
+
+  /* A time range on the lecture timeline that may need an explanation. */
+  .app-moment-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: var(--moment-soft);
+    color: var(--moment-ink);
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
   }
 
   .app-hero {
@@ -114,13 +207,13 @@
     border: 1px solid var(--border);
     border-radius: 28px;
     background:
-      radial-gradient(ellipse at 100% 0, rgb(var(--wash-rose) / 0.22), transparent 70%),
+      radial-gradient(ellipse at 100% 0, rgb(var(--wash-accent) / 0.22), transparent 70%),
       linear-gradient(120deg, rgb(var(--wash-mint) / 0.22), rgb(var(--surface-rgb) / 0.92));
   }
 
   .app-hero h1 {
     font-weight: 700;
-    letter-spacing: -0.045em;
+    letter-spacing: -0.02em;
     overflow-wrap: anywhere;
   }
 
@@ -135,8 +228,21 @@
     background: linear-gradient(135deg, rgb(var(--wash-mint) / 0.26), rgb(var(--surface-rgb) / 0.92));
   }
 
+  /* On dark the mint wash is a bright green: at full strength Rose Kiss links on it drop to 4.2:1. */
+  [data-theme="dark"] .app-panel-mint {
+    background: linear-gradient(135deg, rgb(var(--wash-mint) / 0.12), rgb(var(--surface-rgb) / 0.92));
+  }
+
+  /* Even on the softened wash Rose Kiss text stays at 4.4:1; the lighter primary-strong
+     reads at 5.8:1. Light theme keeps Vintage Berry, which already passes. */
+  [data-theme="dark"] .app-panel-mint .text-primary {
+    color: rgb(var(--primary-strong-rgb));
+  }
+
+  /* The seminar task: a berry tint in light. In dark, berry-soft over the teal surface mixes
+     to a violet (#32313E), so the task takes a Yale Blue tint there instead. */
   .app-panel-rose {
-    background: linear-gradient(135deg, rgb(var(--wash-rose) / 0.18), rgb(var(--surface-rgb) / 0.96));
+    background: linear-gradient(135deg, rgb(var(--wash-accent) / 0.18), rgb(var(--surface-rgb) / 0.96));
   }
 
   .app-primary-button {
@@ -149,7 +255,7 @@
   }
 
   .app-dialog-heading {
-    background: linear-gradient(115deg, rgb(var(--wash-mint) / 0.2), rgb(var(--wash-rose) / 0.16));
+    background: linear-gradient(115deg, rgb(var(--wash-mint) / 0.2), rgb(var(--wash-accent) / 0.16));
   }
 
   .app-page input[type="file"]::file-selector-button {
@@ -169,6 +275,33 @@
     background: var(--surface);
   }
 
+  /* Toasts sit above any control bar fixed to the bottom of a phone, never on top of it. */
+  .toast-region {
+    bottom: calc(1rem + env(safe-area-inset-bottom) + var(--toast-offset, 0px));
+  }
+
+  @media (min-width: 640px) {
+    .toast-region {
+      bottom: calc(1.5rem + var(--toast-offset, 0px));
+    }
+  }
+
+  @media (max-width: 700px) {
+    :root:has([data-fixed-bottom-bar]) {
+      --toast-offset: 5rem;
+    }
+  }
+
+  /* Pages with a reading that must stay visible (the live orb) take notices at the top right on a laptop. */
+  @media (min-width: 1024px) {
+    :root:has([data-toast-top]) .toast-region {
+      top: 5.5rem;
+      bottom: auto;
+      align-items: flex-end;
+      padding-inline: 1.5rem;
+    }
+  }
+
   .app-footer a {
     text-decoration-thickness: 1px;
   }
@@ -181,7 +314,7 @@
   @media (max-width: 639px) {
     .app-header > .container-page {
       min-height: 72px;
-      padding-block: 12px;
+      padding-block: 10px;
     }
 
     .app-hero {
@@ -203,10 +336,6 @@
 
   .safe-bottom {
     padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
-  }
-
-  .safe-top {
-    padding-top: max(1rem, env(safe-area-inset-top));
   }
 
   .grain {
@@ -244,5 +373,11 @@
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
     transition-duration: 0.001ms !important;
+  }
+
+  /* A frozen spinner looks like a broken icon: loading keeps a slow, steady turn. */
+  .animate-spin {
+    animation-duration: 2.4s !important;
+    animation-iteration-count: infinite !important;
   }
 }

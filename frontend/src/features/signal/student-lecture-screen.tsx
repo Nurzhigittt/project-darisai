@@ -1,31 +1,19 @@
 "use client";
 
-import {
-  ArrowLeft,
-  BookmarkCheck,
-  CheckCircle2,
-  Clock3,
-  History,
-  LockKeyhole,
-  Radio,
-  ShieldCheck,
-  Sparkles,
-  WifiOff,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, Clock3, History, LockKeyhole, ShieldCheck, WifiOff } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { AppHeader } from "@/components/app-header";
+import { MomentPills } from "@/components/shell/moment-pills";
 import { Banner } from "@/components/ui/banner";
-import { Button } from "@/components/ui/button";
+import { buttonClasses } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
-import { LanguageSwitcher } from "@/components/ui/language-switcher";
-import { Logo } from "@/components/ui/logo";
 import { Sheet } from "@/components/ui/sheet";
 import { SignalButton, type SignalVisualState } from "@/components/ui/signal-button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusIndicator } from "@/components/ui/status-indicator";
-import { ThemeSwitcher } from "@/components/ui/theme-switcher";
 import { useI18n } from "@/lib/i18n";
 import { isSignalTokenExpired } from "@/lib/storage/access";
 import {
@@ -41,6 +29,7 @@ import {
   type LocalSession,
 } from "@/lib/storage/db";
 import { formatOffset } from "@/lib/utils";
+import { formatTime } from "@/lib/format-date";
 import {
   DarisSocket,
   type HelloOkPayload,
@@ -56,7 +45,7 @@ type Phase = "idle" | "sending" | "accepted" | "error";
 type LectureStatus = "scheduled" | "live" | "paused" | "ended";
 
 export function StudentLectureScreen({ lectureId }: { lectureId: string }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [session, setSession] = useState<LocalSession | null>(null);
   const [loadingSession, setLoadingSession] = useState(true);
   const [wsStatus, setWsStatus] = useState<WsStatus>("idle");
@@ -99,7 +88,7 @@ export function StudentLectureScreen({ lectureId }: { lectureId: string }) {
         setCooldown(stored.cooldownUntil || 0);
         cooldownUntilRef.current = stored.cooldownUntil || 0;
         if (isSignalTokenExpired(stored)) {
-          setFeedback(t("prof.login.expired"));
+          setFeedback(t("student.passExpired"));
           setPhase("error");
         }
       }
@@ -176,6 +165,9 @@ export function StudentLectureScreen({ lectureId }: { lectureId: string }) {
         if (payload.status === "ended") {
           setPhase("idle");
           setFeedback(t("student.endedBody"));
+        } else {
+          // "Your lecturer can see the room's signal" belongs to the state it was said in.
+          setFeedback(null);
         }
       } else if (event.type === "error") {
         const payload = event.payload as { code?: string; message?: string };
@@ -252,6 +244,11 @@ export function StudentLectureScreen({ lectureId }: { lectureId: string }) {
     const nowMs = Date.now();
     if (!socketRef.current?.sendStudentSignal(seq, nowMs)) {
       currentSeqRef.current = null;
+      // One waiting signal is enough: a second tap while offline does not stack another.
+      if ((await listPendingSignals(lectureId)).length > 0) {
+        setFeedback(t("student.signalSaved"));
+        return;
+      }
       await addPendingSignal({
         id: `${lectureId}:${seq}`,
         lectureId,
@@ -274,8 +271,9 @@ export function StudentLectureScreen({ lectureId }: { lectureId: string }) {
   else if (phase === "error") visualState = "error";
   else if (lectureStatus === "ended") visualState = "ended";
   else if (lectureStatus === "paused") visualState = "paused";
-  else if (wsStatus === "offline" || wsStatus === "closed") visualState = "offline";
-  else if (wsStatus === "connecting" || wsStatus === "reconnecting" || wsStatus === "idle")
+  // A dropped connection still takes the tap (it is queued); only the first connect waits.
+  else if (wsStatus === "offline" || wsStatus === "closed" || wsStatus === "reconnecting") visualState = "offline";
+  else if (wsStatus === "connecting" || wsStatus === "idle")
     visualState = "connecting";
   else if (cooldownRemaining > 0) visualState = "cooldown";
 
@@ -291,12 +289,7 @@ export function StudentLectureScreen({ lectureId }: { lectureId: string }) {
   if (loadingSession) {
     return (
       <div className="app-page min-h-dvh">
-        <header className="app-header">
-          <div className="container-page flex items-center justify-between">
-            <Logo />
-            <ThemeSwitcher />
-          </div>
-        </header>
+        <AppHeader variant="minimal" />
         <main className="container-page py-12">
           <Skeleton className="h-8 w-40" />
           <Skeleton className="mt-6 h-16 w-3/4" />
@@ -309,16 +302,12 @@ export function StudentLectureScreen({ lectureId }: { lectureId: string }) {
   if (!session) {
     return (
       <div className="app-page min-h-dvh">
-        <header className="app-header">
-          <div className="container-page flex items-center justify-between">
-            <Logo />
-            <ThemeSwitcher />
-          </div>
-        </header>
+        <AppHeader variant="minimal" />
         <main id="main" className="container-page py-12">
           <ErrorState
-            title={t("student.rejoin")}
-            body={t("join.invalid.body")}
+            headingLevel={1}
+            title={t("student.noPass.title")}
+            body={t("student.noPass.body")}
             action={
               <Link
                 href="/#join"
@@ -335,28 +324,26 @@ export function StudentLectureScreen({ lectureId }: { lectureId: string }) {
 
   return (
     <div className="app-page min-h-dvh">
-      <header className="app-header">
-        <div className="container-page flex flex-wrap items-center justify-between gap-2">
-          <Logo />
-          <div className="flex items-center gap-1.5">
-            <LanguageSwitcher />
-            <ThemeSwitcher />
-          </div>
-        </div>
-      </header>
+      <AppHeader variant="minimal" />
       <main id="main" className={`container-page ${styles.main}`}>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <Link
-            href="/"
-            className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-muted hover:text-foreground"
-          >
-            <ArrowLeft aria-hidden className="size-4" />
-            {t("common.back")}
-          </Link>
+          {/* No way out mid-lecture: a stray tap on "Back" would drop the student out of the room. */}
+          {waiting || ended ? (
+            <Link
+              href="/"
+              className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-muted hover:text-foreground"
+            >
+              <ArrowLeft aria-hidden className="size-4" />
+              {t("common.back")}
+            </Link>
+          ) : null}
           <StatusIndicator
-            state={connectionState}
+            className="ml-auto"
+            state={ended ? "offline" : connectionState}
             label={
-              wsStatus === "ready"
+              ended
+                ? t("ws.ended")
+                : wsStatus === "ready"
                 ? t("ws.ready")
                 : wsStatus === "reconnecting"
                   ? t("ws.reconnecting")
@@ -368,14 +355,15 @@ export function StudentLectureScreen({ lectureId }: { lectureId: string }) {
         </div>
 
         <div className={styles.lectureHeader}>
-          <p className={styles.eyebrow}>
-            {ended ? t("student.ended") : waiting ? t("join.waiting") : t("student.live")}
-          </p>
           <h1>
             {session.lecture.title || t("student.titleFallback")}
           </h1>
-          <p className="mt-2 text-sm text-muted">
-            {session.lecture.course_title ?? "Lecture"}
+          {/* Course and status stack instead of sharing a separator that strands at a line end in longer locales. */}
+          <p className="mt-2 flex flex-col items-center gap-1 text-sm text-muted">
+            {session.lecture.course_title ? <span>{session.lecture.course_title}</span> : null}
+            <span className="font-semibold text-foreground">
+              {ended ? t("student.ended") : waiting ? t("join.waiting") : lectureStatus === "paused" ? t("student.paused") : t("student.live")}
+            </span>
           </p>
         </div>
 
@@ -407,42 +395,30 @@ export function StudentLectureScreen({ lectureId }: { lectureId: string }) {
               <p className="mx-auto mt-3 max-w-md leading-7 text-muted">
                 {t("student.endedBody")}
               </p>
-              <div className="mt-7 rounded-2xl border border-border bg-background p-4 text-left">
-                <div className="flex items-center justify-between gap-3">
-                  <h3 className="font-semibold">{t("student.history")}</h3>
-                  <BookmarkCheck aria-hidden className="size-5 text-primary" />
-                </div>
+              {/* The moments sit in the panel itself, under a plain heading: no box inside the box. */}
+              <div className="mt-7 border-t border-border pt-6">
+                <h3 className="font-semibold">{t("student.history")}</h3>
                 {history.length === 0 ? (
                   <p className="mt-2 text-sm text-muted">{t("student.historyEmpty")}</p>
                 ) : (
-                  <ul className="mt-3 flex flex-wrap gap-2">
-                    {history.map((item) => (
-                      <li
-                        key={item.id}
-                        className="rounded-full bg-primary-soft px-3 py-1 text-sm font-semibold tabular-nums"
-                      >
-                        {formatOffset(item.offsetMs)}
-                      </li>
-                    ))}
-                  </ul>
+                  <MomentPills
+                    className="mt-3 justify-center tabular-nums"
+                    label={t("student.myMarks", { count: history.length })}
+                    times={history.map((item) => formatOffset(item.offsetMs))}
+                  />
                 )}
               </div>
-              <nav className="mt-7 flex flex-wrap justify-center gap-3" aria-label={t("materials.title")}>
-                <Link href={`/replay/${lectureId}`} className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-primary px-5 font-semibold text-primary-foreground"><Sparkles aria-hidden className="size-4" />{t("learning.replay")}</Link>
-                <Link href={`/materials/${lectureId}`} className="inline-flex min-h-12 items-center rounded-xl border border-border px-5 font-semibold">{t("learning.cards")}</Link>
+              {/* One next step; the moments are already listed above, so no separate history button. */}
+              <nav className="mt-7 flex flex-col items-center gap-3" aria-label={t("materials.title")}>
+                <Link href={`/replay/${lectureId}`} className={buttonClasses({ size: "lg" })}>{t("learning.replay")}<ArrowRight aria-hidden className="size-4" /></Link>
+                <div className="flex flex-wrap justify-center gap-x-5 gap-y-1 text-sm font-semibold">
+                  <Link href={`/materials/${lectureId}`} className="inline-flex min-h-11 items-center text-primary underline-offset-4 hover:underline">{t("learning.cards")}</Link>
+                  {/* No "join again": an ended lecture's code only leads back to "this lecture has ended". */}
+                  <Link href="/materials" className="inline-flex min-h-11 items-center text-muted underline-offset-4 hover:text-foreground hover:underline">
+                    {t("materials.title")}
+                  </Link>
+                </div>
               </nav>
-              <div className="mt-6 flex flex-wrap justify-center gap-2">
-                <Button variant="secondary" onClick={() => setHistoryOpen(true)}>
-                  <History aria-hidden className="size-4" />
-                  {t("student.history")}
-                </Button>
-                <Link
-                  href={session.joinCode ? `/join/${session.joinCode}` : "/#join"}
-                  className="inline-flex min-h-11 items-center rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground"
-                >
-                  {t("student.rejoin")}
-                </Link>
-              </div>
             </div>
           ) : (
             <div className={`app-panel ${styles.signalStage}`}>
@@ -453,14 +429,20 @@ export function StudentLectureScreen({ lectureId }: { lectureId: string }) {
                 onClick={submitSignal}
               />
               <p className={styles.support}>
-                {t("student.signalSupport")}
+                {lectureStatus === "paused" ? t("student.pausedBody") : t("student.signalSupport")}
+              </p>
+              {/* The one privacy line on this screen, next to the action it is about. The tap's
+                  confirmation and the list of signals below do not repeat it. */}
+              <p className="mt-2 inline-flex items-center gap-2 text-xs text-muted">
+                <ShieldCheck aria-hidden className="size-4 shrink-0 text-good" />
+                {t("student.privacy")}
               </p>
               <div aria-live="polite" className="mt-3 min-h-8 max-w-md text-center">
                 {feedback ? (
                   <p
                     className={
                       phase === "error"
-                        ? "text-sm font-semibold text-ripple-warm"
+                        ? "text-sm font-semibold text-danger"
                         : "text-sm font-semibold text-foreground"
                     }
                   >
@@ -470,34 +452,42 @@ export function StudentLectureScreen({ lectureId }: { lectureId: string }) {
                   <p className="text-sm text-muted">{t("student.cooldown")}</p>
                 ) : null}
               </div>
+              {history.length > 0 ? (
+                <div className="mt-4 flex max-w-md flex-col items-center gap-2 text-center">
+                  <p className="text-sm font-semibold">{t("student.myMarks", { count: history.length })}</p>
+                  <MomentPills
+                    className="justify-center tabular-nums"
+                    label={t("student.myMarks", { count: history.length })}
+                    times={history.map((item) => formatOffset(item.offsetMs))}
+                  />
+                </div>
+              ) : null}
             </div>
           )}
         </div>
 
         <div className={styles.footer}>
-          <p className="flex items-center gap-2 text-xs text-muted">
-            <ShieldCheck aria-hidden className="size-4 text-positive" />
-            {t("student.privacy")}
-          </p>
           <div className="flex flex-wrap justify-center gap-3 text-xs font-semibold">
-            <button
-              type="button"
-              onClick={() => setHistoryOpen(true)}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2 text-primary hover:bg-primary-soft"
-            >
-              <History aria-hidden className="size-4" />
-              {t("student.history")}
-            </button>
+            {!ended ? (
+              <button
+                type="button"
+                onClick={() => setHistoryOpen(true)}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-primary hover:bg-primary-soft"
+              >
+                <History aria-hidden className="size-4" />
+                {t("student.history")}
+              </button>
+            ) : null}
             <Link
               href="/privacy"
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2 text-primary hover:bg-primary-soft"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-primary hover:bg-primary-soft"
             >
               <LockKeyhole aria-hidden className="size-4" />
               {t("nav.privacy")}
             </Link>
           </div>
           {wsStatus === "closed" && !ended ? (
-            <p className="text-xs text-muted">{t("prof.login.expired")}</p>
+            <p className="text-xs text-muted">{t("student.passExpired")}</p>
           ) : null}
           {wsStatus === "offline" && !ended ? (
             <p className="inline-flex items-center gap-1.5 text-xs text-muted">
@@ -505,10 +495,6 @@ export function StudentLectureScreen({ lectureId }: { lectureId: string }) {
               {t("ws.offline")}
             </p>
           ) : null}
-          <p className="inline-flex items-center gap-1.5 text-xs text-muted">
-            <Radio aria-hidden className="size-4" />
-            {t("landing.footerNote")}
-          </p>
         </div>
       </main>
 
@@ -522,6 +508,8 @@ export function StudentLectureScreen({ lectureId }: { lectureId: string }) {
             icon={<History aria-hidden className="size-6" />}
             title={t("student.historyEmpty")}
             body={t("student.historyLocalNote")}
+            headingLevel={3}
+            framed={false}
           />
         ) : (
           <>
@@ -535,7 +523,7 @@ export function StudentLectureScreen({ lectureId }: { lectureId: string }) {
                     {t("student.historyEntry", { time: formatOffset(item.offsetMs) })}
                   </span>
                   <span className="text-xs text-muted">
-                    {new Date(item.acceptedAt).toLocaleTimeString()}
+                    {formatTime(item.acceptedAt, locale)}
                   </span>
                 </li>
               ))}

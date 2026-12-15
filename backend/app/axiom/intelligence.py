@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+from collections.abc import Sequence
 from uuid import UUID
 
 from app.axiom.concepts import concept_title
@@ -18,14 +19,45 @@ from app.schemas.insights import (
     InsightContent,
     InsightTask,
 )
+from app.schemas.lectures import ClusterOut
 from app.services.analytics import AnalyticsService
 from app.services.concepts import ConceptCatalogService
 from app.services.insights import InsightService
 
+# What to do with one moment, for a draft no language model wrote.
+_CHECKLIST: dict[str, str] = {
+    "en": (
+        "1. Say the excerpt again in other words.\n"
+        "2. Add one example or a quick sketch.\n"
+        "3. Ask the room one check question."
+    ),
+    "ru": (
+        "1. Перескажите фрагмент другими словами.\n"
+        "2. Добавьте один пример или быстрый рисунок.\n"
+        "3. Задайте аудитории один проверочный вопрос."
+    ),
+    "kk": (
+        "1. Үзіндіні басқа сөзбен қайта айтыңыз.\n"
+        "2. Бір мысал немесе жылдам сызба қосыңыз.\n"
+        "3. Аудиторияға бір тексеру сұрағын қойыңыз."
+    ),
+}
 
-def _time(ms: int) -> str:
-    seconds = max(0, ms // 1000)
-    return f"{seconds // 60:02d}:{seconds % 60:02d}"
+
+def _moments_headline(count: int, language: str) -> str:
+    if language == "ru":
+        tail, tens = count % 10, count % 100
+        word = (
+            "момент"
+            if tail == 1 and tens != 11
+            else "момента"
+            if 2 <= tail <= 4 and not 12 <= tens <= 14
+            else "моментов"
+        )
+        return f"{count} {word}, к которым стоит вернуться"
+    if language == "kk":
+        return f"Қайта оралуға тұрарлық {count} сәт бар"
+    return f"{count} {'moment' if count == 1 else 'moments'} worth revisiting"
 
 
 def _clip(text: str, limit: int) -> str:
@@ -137,23 +169,9 @@ class IntelligenceService:
             if any(item.title == concept for item in concepts):
                 continue
             window_end = cluster.end_ms if cluster.end_ms is not None else cluster.start_ms
-            detail = {
-                "ru": (
-                    f"Сигналы участия в окне {_time(cluster.start_ms)}–{_time(window_end)}: "
-                    f"{cluster.unique_tokens} уникальных. Это наблюдение, не измерение понимания. "
-                    f"Подтверждающий фрагмент: «{quote}»."
-                ),
-                "kk": (
-                    f"{_time(cluster.start_ms)}–{_time(window_end)} аралығындағы қатысу сигналдары: "
-                    f"{cluster.unique_tokens} бірегей. Бұл түсінуді өлшеу емес, бақылау. "
-                    f"Растайтын үзінді: «{quote}»."
-                ),
-                "en": (
-                    f"Participation signals at {_time(cluster.start_ms)}–{_time(window_end)}: "
-                    f"{cluster.unique_tokens} unique. This is an observation, not a measure of "
-                    f"comprehension. Supporting excerpt: “{quote}”."
-                ),
-            }.get(language, f"Supporting excerpt: “{quote}”.")
+            # A plain checklist for one moment. The window, the count of distinct signals and
+            # the quoted excerpt travel as their own fields, so the text does not repeat them.
+            detail = _CHECKLIST.get(language, _CHECKLIST["en"])
             concepts.append(
                 InsightConcept(
                     title=concept,
@@ -180,11 +198,7 @@ class IntelligenceService:
             "clusters": len(clusters),
             "concepts_selected": len(concepts),
         }
-        headline = {
-            "ru": f"Есть {len(concepts)} момент(а), к которым стоит вернуться",
-            "kk": f"Қайта оралуға тұрарлық {len(concepts)} сәт бар",
-            "en": f"{len(concepts)} moment(s) worth revisiting",
-        }.get(language, f"{len(concepts)} moment(s) worth revisiting")
+        headline = _moments_headline(len(concepts), language)
         words = sum(len(item.detail.split()) + len(item.title.split()) for item in concepts)
         read_time = max(20, min(60, words // 3 + 10))
         task = None
@@ -244,8 +258,37 @@ class IntelligenceService:
         )
         if live is None:
             raise AppError(503, "AI_UNAVAILABLE", "AI service is currently unavailable.")
-        content, live_validation = live
-        source = "live"
+        source = self._axiom.output_source
+        if source == "template":
+            # No language model wrote anything: the stand-in client's canned prose would read
+            # as advice. Keep the per-moment checklist built above from the persisted moments
+            # and their verbatim transcript quotes.
+            live_validation = live[1].model_copy(
+                update={
+                    "details": [
+                        "Template: one checklist per persisted moment with its verbatim "
+                        "transcript quote; no language model wrote this text."
+                    ]
+                }
+            )
+        else:
+            content, live_validation = live
+            # "Signal window" must name the same persisted moment the lecture summary shows,
+            # not the span of the quoted transcript, so both screens agree.
+            content = content.model_copy(
+                update={
+                    "concepts": [
+                        attach_signal_window(
+                            concept,
+                            clusters,
+                            before_ms=self._settings.axiom_before_ms,
+                            after_ms=self._settings.axiom_after_ms,
+                        )
+                        for concept in content.concepts
+                    ]
+                }
+            )
+        generator_provider, generator_model = self._axiom.generator
         validation: dict[str, object] = {
             **live_validation.model_dump(),
             "statistics": stats,
@@ -269,9 +312,50 @@ class IntelligenceService:
             validation=validation,
             concept_canonical_id=concept_canonical_id,
             generation_key=generation_key,
+            generator_provider=generator_provider,
+            generator_model=generator_model,
         )
         return IntelligenceGenerateResponse(
             insight=insight,
             selection=f"persisted_clusters={len(clusters)}; selected={len(concepts)}",
             source=insight.source,
         )
+
+
+def attach_signal_window(
+    concept: InsightConcept,
+    clusters: Sequence[ClusterOut],
+    *,
+    before_ms: int,
+    after_ms: int,
+) -> InsightConcept:
+    """Bind a generated concept to the persisted cluster its evidence was retrieved for.
+
+    Evidence is retrieved from ``[cluster.start - before_ms, cluster.start + after_ms]``,
+    so a citation inside that range belongs to that cluster. Without a match the
+    window is cleared rather than presenting the quote's time as a signal window.
+    """
+    if not concept.citations:
+        return concept.model_copy(
+            update={"window_start_ms": None, "window_end_ms": None, "unique_signals": None}
+        )
+    quote_start = min(citation.start_ms for citation in concept.citations)
+    quote_end = max(citation.end_ms for citation in concept.citations)
+    candidates = [
+        cluster
+        for cluster in clusters
+        if quote_end >= cluster.start_ms - before_ms
+        and quote_start <= (cluster.end_ms or cluster.start_ms) + after_ms
+    ]
+    if not candidates:
+        return concept.model_copy(
+            update={"window_start_ms": None, "window_end_ms": None, "unique_signals": None}
+        )
+    match = min(candidates, key=lambda cluster: (abs(cluster.start_ms - quote_start), cluster.start_ms))
+    return concept.model_copy(
+        update={
+            "window_start_ms": match.start_ms,
+            "window_end_ms": match.end_ms if match.end_ms is not None else match.start_ms,
+            "unique_signals": match.unique_tokens,
+        }
+    )

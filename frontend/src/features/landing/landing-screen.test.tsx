@@ -43,51 +43,57 @@ describe("landing interactions", () => {
     expect(navigation.push).toHaveBeenCalledWith("/join/ABC123");
   });
 
-  it("preserves I, L, O and U while typing and submits the complete code unchanged", async () => {
+  it("reads I, L and O as the digits codes use, keeps U, and submits the complete code", async () => {
     const user = userEvent.setup();
     renderLanding();
     const input = screen.getByLabelText(landingCopy.en.join.label);
 
+    // Codes never contain I, L or O, so a student copying 1 or 0 from the board means a digit.
     await user.type(input, "l");
-    expect(input).toHaveValue("L");
+    expect(input).toHaveValue("1");
     await user.type(input, "iou1{Enter}");
-    expect(input).toHaveValue("LIOU1");
+    expect(input).toHaveValue("110U1");
     expect(input).toHaveAttribute("aria-invalid", "true");
     expect(navigation.push).not.toHaveBeenCalled();
 
     await user.type(input, "2{Enter}");
-    expect(input).toHaveValue("LIOU12");
-    expect(navigation.push).toHaveBeenCalledWith("/join/LIOU12");
+    expect(input).toHaveValue("110U12");
+    expect(navigation.push).toHaveBeenCalledWith("/join/110U12");
   });
 
-  it("keeps the student example local and does not change the audience chart", () => {
+  it("keeps the student example local while its tap moves the example orb, and says so", () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch");
     const { container } = renderLanding();
-    const chart = container.querySelector("figure svg[data-signal-chart] path:last-child");
-    const pathBefore = chart?.getAttribute("d");
+    const orb = () => container.querySelector("figure [data-orb-state]");
+    const status = () => container.querySelector("figure p[aria-live]");
+    expect(orb()).toHaveAttribute("data-orb-state", "rising");
+    expect(status()).toHaveTextContent(dictionaries.en["ripple.rising"]!);
     fireEvent.click(screen.getByRole("button", { name: landingCopy.en.demo.signal }));
     const selected = screen.getByRole("button", { name: landingCopy.en.demo.signalSent });
     expect(selected).toHaveAttribute("aria-pressed", "true");
+    // The caption keeps the example honest: a real room signal is many taps, never one person.
     expect(selected).toHaveAccessibleDescription(landingCopy.en.demo.caption);
-    expect(chart?.getAttribute("d")).toBe(pathBefore);
+    expect(orb()).toHaveAttribute("data-orb-state", "cluster");
+    expect(status()).toHaveTextContent(landingCopy.en.demo.after);
     expect(fetchSpy).not.toHaveBeenCalled();
     fireEvent.click(selected);
     expect(screen.getByRole("button", { name: landingCopy.en.demo.signal })).toHaveAttribute("aria-pressed", "false");
+    expect(orb()).toHaveAttribute("data-orb-state", "rising");
   });
 
   it.each(["trigger", "navigation link"])("closes mobile navigation with Escape from the %s and returns focus", (focusTarget) => {
     renderLanding();
-    const menu = screen.getByRole("button", { name: landingCopy.en.nav.menu });
+    const menu = screen.getByRole("button", { name: dictionaries.en["nav.menu"] });
     fireEvent.click(menu);
-    const panel = document.getElementById("landing-navigation");
+    const panel = document.getElementById("mobile-navigation");
     expect(panel).toBeInTheDocument();
     const target = focusTarget === "trigger"
       ? menu
-      : within(panel!).getByRole("link", { name: landingCopy.en.nav.how });
+      : within(panel!).getByRole("link", { name: dictionaries.en["materials.title"] });
     target.focus();
     expect(target).toHaveFocus();
     fireEvent.keyDown(target, { key: "Escape" });
-    expect(document.getElementById("landing-navigation")).not.toBeInTheDocument();
+    expect(document.getElementById("mobile-navigation")).not.toBeInTheDocument();
     expect(menu).toHaveFocus();
   });
 
@@ -98,5 +104,9 @@ describe("landing interactions", () => {
     expect(links.filter((href) => href.includes("/api/v1/") || href.includes("/status"))).toEqual([]);
     expect(links).toContain("/privacy");
     expect(links).toContain("/materials");
+  });
+
+  it.each(["en", "ru", "kk"] as const)("promises the same button label the student sees (%s)", (locale) => {
+    expect(landingCopy[locale].demo.signal).toBe(dictionaries[locale]["student.signal"]);
   });
 });

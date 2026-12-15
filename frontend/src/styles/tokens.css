@@ -1,5 +1,12 @@
 :root {
   color-scheme: light;
+  /* BRAND.md palette. Never overridden by a theme: use these only where a surface
+     must look the same in light and dark; everything else takes the semantic tokens. */
+  --palette-mint-cream: #EAF2EF;
+  --palette-vintage-berry: #912F56;
+  --palette-jet-black: #122C34;
+  --palette-yale-blue: #224870;
+  --palette-rose-kiss: #FF70A6;
   --background: #EAF2EF;
   --surface: #FFFFFF;
   --surface-raised: #F5F9F7;
@@ -15,12 +22,30 @@
   --border: #C8D8D5;
   --ripple-low: #4CAF7D;
   --ripple-attention: #FF70A6;
-  --ripple-warm: #912F56;
   --focus: #912F56;
+  --signal: #2F5F94;
+  --moment: #E0407C;
+  --moment-soft: #FFE3EE;
+  --moment-ink: #742444;
+  --state-rising: #EB79A2;
+  --state-cluster: #E0407C;
+  --good: #2E9E62;
+  --good-soft: #E1F2E8;
+  --good-ink: #1F5C3C;
+  --neutral-soft: #DCE6E3;
+  --muted-strong: #3F575E;
+  --control-border: #7D9798;
+  /* Errors and destructive actions: a true red, kept apart from the berry of ordinary actions. */
+  --danger: #B3261E;
+  --danger-foreground: #FFFFFF;
+  --danger-soft: #FDECEA;
+  /* The student's signal button at rest: a calm green fill with dark green text. */
+  --good-fill: #A7D9BC;
+  --good-fill-hi: #DDF1E5;
   --scrim: rgba(18, 44, 52, 0.48);
   --shadow-color: 18 44 52;
   --wash-mint: 165 219 191;
-  --wash-rose: 229 161 187;
+  --wash-accent: 229 161 187;
 
   --background-rgb: 234 242 239;
   --surface-rgb: 255 255 255;
@@ -37,7 +62,21 @@
   --border-rgb: 200 216 213;
   --ripple-low-rgb: 76 175 125;
   --ripple-attention-rgb: 255 112 166;
-  --ripple-warm-rgb: 145 47 86;
+
+  --signal-rgb: 47 95 148;
+  --moment-rgb: 224 64 124;
+  --moment-soft-rgb: 255 227 238;
+  --moment-ink-rgb: 116 36 68;
+  --good-rgb: 46 158 98;
+  --good-soft-rgb: 225 242 232;
+  --good-ink-rgb: 31 92 60;
+  --neutral-soft-rgb: 220 230 227;
+  --muted-strong-rgb: 63 87 94;
+  --control-border-rgb: 125 151 152;
+  --danger-rgb: 179 38 30;
+  --danger-foreground-rgb: 255 255 255;
+  --danger-soft-rgb: 253 236 234;
+  --good-fill-rgb: 167 217 188;
 
   --radius-sm: 0.75rem;
   --radius-md: 1.125rem;
@@ -58,16 +97,33 @@
   --secondary: #224870;
   --accent: #FF70A6;
   --positive: #8DC3A7;
-  --muted: #ACC4C5;
+  --muted: #B0CBC2; /* mint-leaning, so secondary text on the mint panels is tinted, not gray */
   --border: #3D5B64;
   --ripple-low: #5BC58E;
   --ripple-attention: #FF70A6;
-  --ripple-warm: #912F56;
   --focus: #FF70A6;
+  --signal: #86AEDD;
+  --moment: #FF70A6;
+  --moment-soft: #4A2638;
+  --moment-ink: #FF99BF;
+  --state-rising: #B8577E;
+  --state-cluster: #FF70A6;
+  --good: #5BC58E;
+  --good-soft: #1E4536;
+  --good-ink: #A8DEC0;
+  --neutral-soft: #2C5059;
+  --muted-strong: #C3D5D4;
+  --control-border: #7F9DA2;
+  --danger: #FF9494;
+  --danger-foreground: #122C34;
+  --danger-soft: #4A2427;
+  --good-fill: #24533F;
+  --good-fill-hi: #2B5E48;
   --scrim: rgba(0, 0, 0, 0.72);
   --shadow-color: 0 0 0;
   --wash-mint: 37 116 85;
-  --wash-rose: 139 53 95;
+  /* Dark surfaces take a Yale Blue light, not a plum one. */
+  --wash-accent: 46 88 134;
 
   --background-rgb: 18 44 52;
   --surface-rgb: 27 56 66;
@@ -80,9 +136,23 @@
   --secondary-rgb: 34 72 112;
   --accent-rgb: 255 112 166;
   --positive-rgb: 141 195 167;
-  --muted-rgb: 172 196 197;
+  --muted-rgb: 176 203 194;
   --border-rgb: 61 91 100;
   --ripple-low-rgb: 91 197 142;
   --ripple-attention-rgb: 255 112 166;
-  --ripple-warm-rgb: 145 47 86;
+
+  --signal-rgb: 134 174 221;
+  --moment-rgb: 255 112 166;
+  --moment-soft-rgb: 74 38 56;
+  --moment-ink-rgb: 255 153 191;
+  --good-rgb: 91 197 142;
+  --good-soft-rgb: 30 69 54;
+  --good-ink-rgb: 168 222 192;
+  --neutral-soft-rgb: 44 80 89;
+  --muted-strong-rgb: 195 213 212;
+  --control-border-rgb: 127 157 162;
+  --danger-rgb: 255 148 148;
+  --danger-foreground-rgb: 18 44 52;
+  --danger-soft-rgb: 74 36 39;
+  --good-fill-rgb: 36 83 63;
 }

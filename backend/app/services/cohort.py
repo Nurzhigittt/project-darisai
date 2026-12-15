@@ -96,7 +96,8 @@ class CohortMemoryService:
                       )
                 ) AS cluster_summary ON TRUE
             )
-            SELECT concept_canonical_id,
+            SELECT per_lecture.concept_canonical_id,
+                   canonical.title AS concept_title,
                    COUNT(*)::integer AS observed_lectures,
                    COUNT(*) FILTER (WHERE signal_events > 0)::integer AS signal_lectures,
                    COALESCE(SUM(signal_events), 0)::bigint AS total_signal_events,
@@ -104,8 +105,10 @@ class CohortMemoryService:
                        AS clustered_lectures,
                    AVG(peak_intensity)::double precision AS mean_cluster_peak_intensity
             FROM per_lecture
-            GROUP BY concept_canonical_id
-            ORDER BY concept_canonical_id
+            LEFT JOIN canonical_concepts AS canonical
+              ON canonical.id = per_lecture.concept_canonical_id
+            GROUP BY per_lecture.concept_canonical_id, canonical.title
+            ORDER BY canonical.title NULLS LAST, per_lecture.concept_canonical_id
             LIMIT $4
             """,
             course_id,
@@ -192,9 +195,12 @@ class CohortMemoryService:
     def _public_metric(row: dict[str, Any]) -> CohortConceptMetric:
         observed = int(row["observed_lectures"])
         concept_id = row["concept_canonical_id"]
+        raw_title = row.get("concept_title")
+        title = str(raw_title).strip()[:200] if raw_title else None
         if observed < MIN_COHORT_LECTURES:
             return CohortConceptMetric(
                 concept_canonical_id=concept_id,
+                concept_title=title or None,
                 status="insufficient_history",
             )
 
@@ -204,6 +210,7 @@ class CohortMemoryService:
         mean_cluster_peak = row["mean_cluster_peak_intensity"]
         return CohortConceptMetric(
             concept_canonical_id=concept_id,
+            concept_title=title or None,
             status="ready",
             observed_lectures=observed,
             mean_signal_events_per_lecture=round(mean_signal_events, 4),

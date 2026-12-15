@@ -14,6 +14,9 @@ function subscribe(onChange: () => void): () => void {
 const readBrowser = () => navigator.onLine;
 // Server render and hydration assume a connection until the browser says otherwise.
 const readServer = () => true;
+// The offline fallback page is served from cache when there is no network, so its
+// pre-rendered HTML must start from "offline" instead.
+const readServerOffline = () => false;
 
 /** One-off check for code that runs outside React (effects, handlers). */
 export function isBrowserOnline(): boolean {
@@ -25,6 +28,6 @@ export function isBrowserOnline(): boolean {
  * Re-renders on the `online` / `offline` events, so a screen can disable
  * network actions when the connection is lost and resume when it returns.
  */
-export function useOnlineStatus(): boolean {
-  return useSyncExternalStore(subscribe, readBrowser, readServer);
+export function useOnlineStatus({ assumeOffline = false }: { assumeOffline?: boolean } = {}): boolean {
+  return useSyncExternalStore(subscribe, readBrowser, assumeOffline ? readServerOffline : readServer);
 }

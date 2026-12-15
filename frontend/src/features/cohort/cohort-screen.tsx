@@ -1,18 +1,17 @@
 "use client";
 
-import { ArrowLeft, ChartNoAxesCombined, Info, LogOut, RefreshCw, WifiOff } from "lucide-react";
-import Link from "next/link";
+import { ChartNoAxesCombined, Info, RefreshCw, WifiOff } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
+import { AppHeader } from "@/components/app-header";
+import { CourseTabs } from "@/components/shell/course-tabs";
+import { PageHeader } from "@/components/shell/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
-import { LanguageSwitcher } from "@/components/ui/language-switcher";
-import { Logo } from "@/components/ui/logo";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ThemeSwitcher } from "@/components/ui/theme-switcher";
 import { api, ApiError, type CohortMemory } from "@/lib/api/client";
 import { isUnauthorized } from "@/lib/api/errors";
 import { getProfessorSession, PROFESSOR_SESSION_KEY } from "@/lib/auth/professor";
@@ -20,6 +19,7 @@ import { useOnlineStatus } from "@/lib/hooks/use-online-status";
 import { useProfessorSession } from "@/lib/hooks/use-professor-session";
 import { useRequestLifecycle } from "@/lib/hooks/use-request-lifecycle";
 import { useI18n } from "@/lib/i18n";
+import { formatDate } from "@/lib/format-date";
 
 function errorKey(error: unknown): string {
   if (error instanceof ApiError) {
@@ -30,7 +30,7 @@ function errorKey(error: unknown): string {
   return "cohort.genericError";
 }
 
-function MetricCell({ value, percent = false, shade = false }: { value?: number | null; percent?: boolean; shade?: boolean }) {
+function MetricCell({ label, value, percent = false, shade = false }: { label: string; value?: number | null; percent?: boolean; shade?: boolean }) {
   const { locale, t } = useI18n();
   const present = typeof value === "number" && Number.isFinite(value);
   const number = present ? new Intl.NumberFormat(locale, {
@@ -38,8 +38,10 @@ function MetricCell({ value, percent = false, shade = false }: { value?: number 
   }).format(value) : null;
   const tint = present && shade ? Math.min(1, Math.max(0, value)) * 0.22 : 0;
 
-  return <td className="border-t border-border p-4 text-center tabular-nums text-foreground" style={{ backgroundColor: `rgb(var(--primary-rgb) / ${tint})` }}>
-    {number ?? <><span aria-hidden>—</span><span className="sr-only">{t("cohort.noValue")}</span></>}
+  // Under 1024 px the cell is a labelled tile; the visible label repeats the column header, so it stays out of the cell's name.
+  return <td role="cell" className="border-t border-border p-4 text-center tabular-nums text-foreground max-lg:flex max-lg:flex-col max-lg:justify-between max-lg:gap-1 max-lg:rounded-xl max-lg:border-0 max-lg:px-3 max-lg:py-2.5 max-lg:text-left" style={{ backgroundColor: `rgb(var(--primary-rgb) / ${tint})` }}>
+    <span aria-hidden className="text-xs leading-5 text-muted lg:hidden">{label}</span>
+    <span className="max-lg:text-base max-lg:font-semibold">{number ?? <><span aria-hidden>—</span><span className="sr-only">{t("cohort.noValue")}</span></>}</span>
   </td>;
 }
 
@@ -58,7 +60,6 @@ function StructuralGaps({ memory }: { memory: CohortMemory }) {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <h3 className="break-words text-xl font-bold leading-7">{gap.concept_title}</h3>
-            <code className="mt-2 block break-all font-mono text-xs leading-5 text-muted">{gap.concept_canonical_id}</code>
           </div>
           <Badge tone="positive">{t("cohort.provenance.observed")}</Badge>
         </div>
@@ -72,37 +73,58 @@ function StructuralGaps({ memory }: { memory: CohortMemory }) {
 
 function CohortTable({ memory }: { memory: CohortMemory }) {
   const { t } = useI18n();
-  const titles = new Map((memory.structural_gaps ?? []).filter((gap) => gap.provenance === "observed").map((gap) => [gap.concept_canonical_id, gap.concept_title]));
+  // Older backends only named concepts through structural gaps; keep that as a fallback.
+  const gapTitles = new Map((memory.structural_gaps ?? []).filter((gap) => gap.provenance === "observed").map((gap) => [gap.concept_canonical_id, gap.concept_title]));
+  const titleOf = (concept: CohortMemory["concepts"][number]) =>
+    concept.concept_title?.trim() || gapTitles.get(concept.concept_canonical_id) || t("cohort.untitled");
+  // When every concept has the same number of lectures, a column repeating it adds nothing; say it once above.
+  const shown = memory.concepts.filter((concept) => concept.status !== "insufficient_history");
+  const lectureCounts = new Set(shown.map((concept) => concept.observed_lectures));
+  const sharedLectures = shown.length > 1 && lectureCounts.size === 1 ? shown[0]?.observed_lectures ?? null : null;
+  const columns = ["concept", ...(sharedLectures === null ? ["lectures"] : []), "events", "signalShare", "clusterShare", "peak"];
+  const scroller = useRef<HTMLDivElement>(null);
+  const [overflowing, setOverflowing] = useState(false);
+  useEffect(() => {
+    const element = scroller.current;
+    if (!element) return;
+    const measure = () => setOverflowing(element.scrollWidth > element.clientWidth + 1);
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
   return <section className="app-panel mt-7 p-5 sm:p-8" aria-labelledby="cohort-table-title">
     <h2 id="cohort-table-title" className="text-2xl font-bold">{t("cohort.tableTitle")}</h2>
-    <p className="mt-2 text-sm leading-6 text-muted">{t("cohort.identifiers")}</p>
-    <p id="cohort-scroll-hint" className="mt-1 text-sm leading-6 text-muted">{t("cohort.scroll")}</p>
-    <div role="region" aria-label={t("cohort.tableRegion")} aria-describedby="cohort-scroll-hint" tabIndex={0}
-      className="relative mt-6 max-w-full overflow-x-auto rounded-2xl border border-border bg-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus">
-      <table className="w-full min-w-[960px] border-collapse text-sm">
+    <p className="mt-2 text-sm leading-6 text-muted">{t("cohort.identifiers")}{sharedLectures !== null ? ` ${t("cohort.lecturesAll", { count: sharedLectures })}` : ""}</p>
+    {overflowing ? <p id="cohort-scroll-hint" className="mt-1 text-sm leading-6 text-muted">{t("cohort.scroll")}</p> : null}
+    {/* Focusable only when it scrolls, so a keyboard can reach the hidden columns. */}
+    <div ref={scroller} role="region" aria-label={t("cohort.tableRegion")} aria-describedby={overflowing ? "cohort-scroll-hint" : undefined} tabIndex={overflowing ? 0 : undefined}
+      className="relative mt-6 max-w-full overflow-x-auto border-y border-border focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus">
+      {/* Explicit roles keep the table announced as one when narrow screens restyle it into stacked rows. */}
+      <table role="table" className="w-full border-collapse text-sm max-lg:block">
         <caption className="sr-only">{t("cohort.tableTitle")}. {t("cohort.denominator")}</caption>
-        <thead>
-          <tr className="bg-primary-soft/45 text-left align-bottom">
-            {["concept", "lectures", "events", "signalShare", "clusterShare", "peak"].map((column, index) =>
-              <th key={column} scope="col" className={`px-4 py-5 font-semibold leading-5 ${index === 0 ? "w-64" : "text-center"}`}>{t(`cohort.${column}`)}</th>)}
+        <thead role="rowgroup" className="max-lg:sr-only">
+          <tr role="row" className="bg-primary-soft/45 text-left align-bottom">
+            {columns.map((column, index) =>
+              <th key={column} scope="col" role="columnheader" className={`px-4 py-5 font-semibold leading-5 ${index === 0 ? "w-64" : "text-center"}`}>{t(`cohort.${column}`)}</th>)}
           </tr>
         </thead>
-        <tbody>
-          {memory.concepts.map((concept) => <tr key={concept.concept_canonical_id}>
-            <th scope="row" className="border-t border-border p-4 text-left align-top font-normal">
-              {titles.get(concept.concept_canonical_id) ? <span className="mb-1 block break-words text-sm font-semibold">{titles.get(concept.concept_canonical_id)}</span> : null}
-              <code className="break-all font-mono text-xs leading-5">{concept.concept_canonical_id}</code>
+        <tbody role="rowgroup" className="max-lg:block">
+          {memory.concepts.map((concept) => <tr key={concept.concept_canonical_id} role="row" className="max-lg:grid max-lg:grid-cols-2 max-lg:gap-2 sm:max-lg:grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] max-lg:border-t max-lg:border-border max-lg:py-4 max-lg:first:border-t-0">
+            <th scope="row" role="rowheader" className="border-t border-border p-4 text-left align-top font-normal max-lg:col-span-full max-lg:border-0 max-lg:p-0 max-lg:pb-1">
+              <span className="block break-words text-sm font-semibold leading-6 max-lg:text-base">{titleOf(concept)}</span>
               {concept.status === "insufficient_history" ? <span className="mt-2 block text-xs font-semibold text-muted">{t("cohort.insufficient")}</span> : null}
             </th>
             {concept.status === "insufficient_history"
               // Status takes precedence even if a malformed response contains forbidden values.
-              ? <td colSpan={5} className="border-t border-border bg-background/60 p-4 text-center text-muted">{t("cohort.suppressed")}</td>
+              ? <td role="cell" colSpan={columns.length - 1} className="border-t border-border bg-background/60 p-4 text-center text-muted max-lg:col-span-full max-lg:block max-lg:rounded-xl max-lg:border-0 max-lg:px-3 max-lg:py-2.5 max-lg:text-left">{t("cohort.suppressed")}</td>
               : <>
-                <MetricCell value={concept.observed_lectures} />
-                <MetricCell value={concept.mean_signal_events_per_lecture} />
-                <MetricCell value={concept.signal_observed_lecture_share} percent shade />
-                <MetricCell value={concept.cluster_observed_lecture_share} percent shade />
-                <MetricCell value={concept.mean_cluster_peak_intensity} shade />
+                {sharedLectures === null ? <MetricCell label={t("cohort.lectures")} value={concept.observed_lectures} /> : null}
+                <MetricCell label={t("cohort.events")} value={concept.mean_signal_events_per_lecture} />
+                <MetricCell label={t("cohort.signalShare")} value={concept.signal_observed_lecture_share} percent shade />
+                <MetricCell label={t("cohort.clusterShare")} value={concept.cluster_observed_lecture_share} percent shade />
+                <MetricCell label={t("cohort.peak")} value={concept.mean_cluster_peak_intensity} shade />
               </>}
           </tr>)}
         </tbody>
@@ -201,30 +223,18 @@ export function CohortScreen({ courseId }: { courseId: string }) {
 
   const generated = memory ? new Date(memory.generated_at) : null;
   const generatedLabel = generated && Number.isFinite(generated.getTime())
-    ? new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(generated) : null;
+    ? formatDate(generated, locale, { year: true, time: true }) : null;
 
   return <div className="app-page">
-    <header className="app-header">
-      <div className="container-page flex flex-wrap items-center justify-between gap-3">
-        <Logo />
-        <div className="flex items-center gap-1">
-          <LanguageSwitcher /><ThemeSwitcher />
-          <Button variant="ghost" className="px-3" aria-label={t("cohort.logout")} onClick={expireSession}><LogOut aria-hidden className="size-4" /></Button>
-        </div>
-      </div>
-    </header>
+    <AppHeader variant="professor" current="courses" onSignOut={expireSession} />
     <main id="main" className="container-page py-7 sm:py-10">
-      <Link href="/professor" className="inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-semibold text-muted hover:text-foreground">
-        <ArrowLeft aria-hidden className="size-4" />{t("cohort.back")}
-      </Link>
-      <div className="app-hero mt-5 flex flex-wrap items-start justify-between gap-6">
-        <div className="min-w-0 max-w-3xl">
-          {courseTitle ? <p className="mb-3 break-words text-sm font-semibold text-primary-strong">{courseTitle}</p> : null}
-          <h1 className="text-[clamp(2rem,4.6vw,3.5rem)] font-bold leading-[1.08]">{t("cohort.title")}</h1>
-          <p className="mt-4 max-w-2xl text-lg leading-8 text-muted">{t("cohort.subtitle")}</p>
-        </div>
-        <Button variant="secondary" disabled={loading || offline} onClick={() => void load()}><RefreshCw aria-hidden className="size-4" />{t("cohort.refresh")}</Button>
-      </div>
+      <PageHeader
+        crumbs={[{ label: t("courses.title"), href: "/courses" }, { label: courseTitle ?? "…", href: `/courses/${courseId}` }, { label: t("course.tabs.history") }]}
+        title={courseTitle ?? t("cohort.title")}
+        description={t("cohort.subtitle")}
+        actions={<Button variant="secondary" disabled={loading || offline} onClick={() => void load()}><RefreshCw aria-hidden className="size-4" />{t("cohort.refresh")}</Button>}
+        tabs={<CourseTabs courseId={courseId} current="history" />}
+      />
       {offline ? <p role="status" className="app-panel mt-5 flex items-center gap-3 p-5 text-sm leading-6"><WifiOff aria-hidden className="size-5 shrink-0" />{t("cohort.offline")}</p> : null}
       {loading ? <div role="status" aria-label={t("cohort.loading")} className="mt-8 space-y-4">
         <Skeleton className="h-24 w-full" /><Skeleton className="h-72 w-full" /><span className="sr-only">{t("cohort.loading")}</span>
