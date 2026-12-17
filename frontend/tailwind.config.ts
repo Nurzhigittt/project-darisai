@@ -62,11 +62,17 @@ const config: Config = {
           "0%": { transform: "translateY(8px)", opacity: "0" },
           "100%": { transform: "translateY(0)", opacity: "1" },
         },
+        // A state's symbol arriving after a tap: the check after a signal, the question mark when ready again.
+        pop: {
+          "0%": { transform: "scale(0.6)", opacity: "0" },
+          "100%": { transform: "scale(1)", opacity: "1" },
+        },
       },
       animation: {
         breathe: "breathe 4.5s ease-in-out infinite",
         ripple: "ripple 2.4s ease-out infinite",
         "fade-up": "fade-up 450ms ease-out both",
+        pop: "pop 260ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both",
       },
     },
   },

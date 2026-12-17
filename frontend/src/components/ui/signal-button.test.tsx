@@ -44,6 +44,25 @@ describe("SignalButton", () => {
     expect(onClick).not.toHaveBeenCalled();
   });
 
+  it("counts the cooldown down inside the circle and drains a ring by the time left", () => {
+    const { rerender } = renderButton({ state: "cooldown", cooldownRemainingMs: 7_200, cooldownTotalMs: 15_000 });
+    const count = screen.getByTestId("signal-countdown");
+    expect(count).toHaveTextContent("8");
+    expect(count).toHaveAttribute("aria-hidden", "true");
+    const ring = screen.getByTestId("signal-cooldown-ring");
+    // 7.2 s of 15 s left: 48 % of the ring remains, so 52 of 100 path units are hidden.
+    expect(ring).toHaveAttribute("stroke-dashoffset", "52");
+    rerender(<I18nProvider><SignalButton state="cooldown" cooldownRemainingMs={1_000} cooldownTotalMs={15_000} onClick={() => {}} /></I18nProvider>);
+    expect(screen.getByTestId("signal-countdown")).toHaveTextContent("1");
+    expect(screen.getByTestId("signal-cooldown-ring").getAttribute("stroke-dashoffset")).toBe(String(100 - (1_000 / 15_000) * 100));
+  });
+
+  it("stays in the green family while sending, so the colour does not jump", () => {
+    renderButton({ state: "sending" });
+    expect(screen.getByTestId("signal-button").className).toMatch(/bg-good-soft/);
+    expect(screen.getByTestId("signal-button").className).not.toMatch(/bg-primary\b/);
+  });
+
   it("keeps keyboard focus while it is sending and cooling down", () => {
     const { rerender } = renderButton({ state: "ready" });
     const button = screen.getByTestId("signal-button");

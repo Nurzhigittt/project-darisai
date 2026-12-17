@@ -33,12 +33,8 @@ export interface LandingCopy {
     student: string;
     teacher: string;
     timer: string;
-    signal: string;
-    signalSent: string;
-    before: string;
     after: string;
     caption: string;
-    reset: string;
   };
   statement: { title: string; body: string };
   roles: {
@@ -97,12 +93,8 @@ export const landingCopy: Record<"en" | "ru" | "kk", LandingCopy> = {
       student: "Your screen",
       teacher: "Lecturer’s screen",
       timer: "During the lecture",
-      signal: "I don’t understand",
-      signalSent: "That was an example",
-      before: "Few signals",
       after: "An explanation may help",
-      caption: "You can try the button. This is an example, not a live lecture. In a real lecture the room signal is built from many students' taps together, and it never shows who tapped.",
-      reset: "Try again"
+      caption: "You can try the button. This is an example, not a live lecture. In a real lecture the room signal is built from many students' taps together, and it never shows who tapped."
     },
     statement: {
       title: "Asking can be harder than it looks",
@@ -208,12 +200,8 @@ export const landingCopy: Record<"en" | "ru" | "kk", LandingCopy> = {
       student: "Ваш экран",
       teacher: "Экран преподавателя",
       timer: "Во время лекции",
-      signal: "Я не понимаю",
-      signalSent: "Это был пример",
-      before: "Мало сигналов",
       after: "Пояснение может помочь",
-      caption: "Кнопку можно нажать. Это пример, а не настоящая лекция. В настоящей лекции сигнал аудитории складывается из нажатий многих студентов и никогда не показывает, кто нажал.",
-      reset: "Попробовать ещё раз"
+      caption: "Кнопку можно нажать. Это пример, а не настоящая лекция. В настоящей лекции сигнал аудитории складывается из нажатий многих студентов и никогда не показывает, кто нажал."
     },
     statement: {
       title: "Спросить бывает сложнее, чем кажется",
@@ -319,12 +307,8 @@ export const landingCopy: Record<"en" | "ru" | "kk", LandingCopy> = {
       student: "Сіздің экраныңыз",
       teacher: "Оқытушы экраны",
       timer: "Дәріс кезінде",
-      signal: "Түсінбедім",
-      signalSent: "Бұл мысал еді",
-      before: "Белгілер аз",
       after: "Түсіндіру көмектесуі мүмкін",
-      caption: "Батырманы басып көруге болады. Бұл — мысал, нақты дәріс емес. Нақты дәрісте аудитория белгісі көп студенттің басуларынан құралады және кім басқанын ешқашан көрсетпейді.",
-      reset: "Қайта көру"
+      caption: "Батырманы басып көруге болады. Бұл — мысал, нақты дәріс емес. Нақты дәрісте аудитория белгісі көп студенттің басуларынан құралады және кім басқанын ешқашан көрсетпейді."
     },
     statement: {
       title: "Сұрақ қою әрдайым оңай емес",

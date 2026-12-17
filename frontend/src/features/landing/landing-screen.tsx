@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, CircleQuestionMark, Plus } from "lucide-react";
+import { Check, CircleQuestionMark, Plus, Pointer } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
@@ -12,20 +12,18 @@ import { useI18n } from "@/lib/i18n";
 import { isJoinCodeComplete, normalizeJoinCode } from "@/lib/utils";
 
 import { landingCopy } from "./landing-copy";
+import { StudentScreenPreview } from "./student-screen-preview";
 import styles from "./landing.module.css";
 
-function SignalChart({ active = false }: { active?: boolean }) {
+/** Step two: the real signal button in miniature, a finger on it, and the signal leaving as rings. */
+function TapVisual() {
   return (
-    <svg data-signal-chart className={styles.signalChart} viewBox="0 0 400 130" fill="none" aria-hidden="true">
-      <path d="M0 28H400M0 68H400M0 108H400" className={styles.chartGrid} />
-      <path d="M276 6V118" className={styles.chartMarker} />
-      <path
-        d={active
-          ? "M0 106L22 106L30 102L39 106L74 106L84 94L93 103L110 103L122 88L132 96L150 96L163 77L174 92L190 90L204 70L216 82L231 65L244 45L256 56L267 29L278 42L289 18L300 35L313 24L325 40L340 36L353 55L368 60L385 68L400 68"
-          : "M0 106L22 106L30 102L39 106L74 106L84 94L93 103L110 103L122 98L132 103L150 103L163 89L174 103L190 103L204 97L216 103L231 101L244 93L256 103L267 96L278 103L289 88L300 103L313 101L325 103L340 103L353 98L368 103L385 103L400 103"}
-        stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round"
-      />
-    </svg>
+    <div className={styles.tapVisual}>
+      <span className={styles.tapRing} />
+      <span className={styles.tapRing} />
+      <span className={styles.tapDisc}><CircleQuestionMark strokeWidth={1.9} /></span>
+      <Pointer className={styles.tapFinger} strokeWidth={1.8} />
+    </div>
   );
 }
 
@@ -148,20 +146,13 @@ export function LandingScreen() {
                 </p>
               </div>
             </div>
-            <div className={styles.studentWindow}>
-              <div><span className={styles.studentLabel}>{copy.demo.student}</span><span className={styles.studentDevice}>DärisAI</span></div>
-              <p>{copy.demo.topic}</p>
-              <button
-                type="button" onClick={() => setDemoActive(!demoActive)}
-                aria-pressed={demoActive}
-                aria-describedby="demo-caption"
-                title={demoActive ? copy.demo.reset : undefined}
-                className={styles.signalButton}
-              >
-                {demoActive ? <Check size={20} aria-hidden="true" /> : <CircleQuestionMark size={20} aria-hidden="true" />}
-                {demoActive ? copy.demo.signalSent : copy.demo.signal}
-              </button>
-            </div>
+            <StudentScreenPreview
+              course={copy.demo.course}
+              topic={copy.demo.topic}
+              label={copy.demo.student}
+              describedBy="demo-caption"
+              onActiveChange={setDemoActive}
+            />
             <figcaption id="demo-caption">{copy.demo.caption}</figcaption>
           </figure>
         </section>
@@ -174,8 +165,9 @@ export function LandingScreen() {
               <article key={step.title}>
                 <div className={styles.stepVisual} aria-hidden="true">
                   {index === 0 ? <div className={styles.codeVisual}>{"ABC123".split("").map((char) => <span key={char}>{char}</span>)}</div>
-                    : index === 1 ? <div className={styles.signalVisual}><span>?</span><span className={styles.visualLine} /><span>✓</span></div>
-                      : <SignalChart active />}
+                    : index === 1 ? <TapVisual />
+                      // Step three: the lecturer's real Ripple orb, the one on the live screen, shown small.
+                      : <div className={styles.orbVisual}><RippleOrb state="cluster" availability="ok" intensity={0.75} statusLabel="cluster" size="md" showLabel={false} /></div>}
                 </div>
                 <h3>{step.title}</h3><p>{step.body}</p>
               </article>

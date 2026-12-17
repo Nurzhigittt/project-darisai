@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, CheckCircle2, Clock3, History, ShieldCheck, WifiOff } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, Clock3, ShieldCheck, WifiOff } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -8,9 +8,7 @@ import { AppHeader } from "@/components/app-header";
 import { MomentPills } from "@/components/shell/moment-pills";
 import { Banner } from "@/components/ui/banner";
 import { buttonClasses } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
-import { Sheet } from "@/components/ui/sheet";
 import { SignalButton, type SignalVisualState } from "@/components/ui/signal-button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusIndicator } from "@/components/ui/status-indicator";
@@ -56,7 +54,6 @@ export function StudentLectureScreen({ lectureId }: { lectureId: string }) {
   const [now, setNow] = useState(() => Date.now());
   const [feedback, setFeedback] = useState<string | null>(null);
   const [history, setHistory] = useState<ConfirmedSignal[]>([]);
-  const [historyOpen, setHistoryOpen] = useState(false);
   const socketRef = useRef<DarisSocket | null>(null);
   const currentSeqRef = useRef<number | null>(null);
   const cooldownUntilRef = useRef(0);
@@ -452,33 +449,37 @@ export function StudentLectureScreen({ lectureId }: { lectureId: string }) {
                   <p className="text-sm text-muted">{t("student.cooldown")}</p>
                 ) : null}
               </div>
-              {history.length > 0 ? (
-                <div className="mt-4 flex max-w-md flex-col items-center gap-2 text-center">
-                  <p className="text-sm font-semibold">{t("student.myMarks", { count: history.length })}</p>
-                  <MomentPills
-                    className="justify-center tabular-nums"
-                    label={t("student.myMarks", { count: history.length })}
-                    times={history.map((item) => formatOffset(item.offsetMs))}
-                  />
-                </div>
-              ) : null}
             </div>
           )}
         </div>
 
+        {/* My signals sit on the page itself, newest first: no button, no sheet to open. */}
+        {!waiting && !ended ? (
+          <section aria-labelledby="my-signals-heading" className={styles.mySignals} data-testid="my-signals">
+            <h2 id="my-signals-heading" className="flex items-baseline justify-between gap-3">
+              <span className="text-base font-semibold">{t("student.history")}</span>
+              {history.length > 0 ? <span className="text-sm tabular-nums text-muted">{history.length}</span> : null}
+            </h2>
+            {history.length === 0 ? (
+              <p className="mt-2 text-sm leading-6 text-muted">{t("student.historyEmpty")}</p>
+            ) : (
+              <ol className="mt-3 divide-y divide-border/70">
+                {[...history].reverse().map((item) => (
+                  <li key={item.id} className="flex items-baseline justify-between gap-4 py-2.5 motion-safe:animate-fade-up">
+                    <span className="font-medium tabular-nums">
+                      {t("student.historyEntry", { time: formatOffset(item.offsetMs) })}
+                    </span>
+                    <time dateTime={item.acceptedAt} className="text-xs tabular-nums text-muted">
+                      {formatTime(item.acceptedAt, locale)}
+                    </time>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
+        ) : null}
+
         <div className={styles.footer}>
-          <div className="flex flex-wrap justify-center gap-3 text-xs font-semibold">
-            {!ended ? (
-              <button
-                type="button"
-                onClick={() => setHistoryOpen(true)}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-primary hover:bg-primary-soft"
-              >
-                <History aria-hidden className="size-4" />
-                {t("student.history")}
-              </button>
-            ) : null}
-          </div>
           {wsStatus === "closed" && !ended ? (
             <p className="text-xs text-muted">{t("student.passExpired")}</p>
           ) : null}
@@ -491,41 +492,6 @@ export function StudentLectureScreen({ lectureId }: { lectureId: string }) {
         </div>
       </main>
 
-      <Sheet
-        open={historyOpen}
-        onClose={() => setHistoryOpen(false)}
-        title={t("student.history")}
-      >
-        {history.length === 0 ? (
-          <EmptyState
-            icon={<History aria-hidden className="size-6" />}
-            title={t("student.historyEmpty")}
-            headingLevel={3}
-            framed={false}
-          />
-        ) : (
-          <>
-            <ul className="space-y-2">
-              {history.map((item) => (
-                <li
-                  key={item.id}
-                  className="flex items-center justify-between rounded-2xl border border-border bg-background px-4 py-3"
-                >
-                  <span className="font-semibold">
-                    {t("student.historyEntry", { time: formatOffset(item.offsetMs) })}
-                  </span>
-                  <span className="text-xs text-muted">
-                    {formatTime(item.acceptedAt, locale)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-        <div className="mt-5 rounded-2xl border border-accent/40 bg-accent/10 p-4 text-sm leading-6">
-          {t("student.historyClearWarning")}
-        </div>
-      </Sheet>
     </div>
   );
 }

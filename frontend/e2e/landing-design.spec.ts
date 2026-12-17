@@ -108,9 +108,9 @@ test("landing: Kazakh dark theme fits 320px with accessible menu and form states
   if (!silenceFaq) throw new Error("The Kazakh silence FAQ must be present");
   await page.locator("summary").filter({ hasText: silenceFaq.question }).click();
   await expect(page.getByText(silenceFaq.answer, { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: copy.demo.signal, exact: true }).click();
-  await expect(page.getByRole("button", { name: copy.demo.signalSent, exact: true }))
-    .toHaveAttribute("aria-pressed", "true");
+  const example = page.locator("figure").getByTestId("signal-button");
+  await example.click();
+  await expect(example).toHaveAttribute("data-state", "accepted");
   await assertAccessibleAndFits(page);
 });
 

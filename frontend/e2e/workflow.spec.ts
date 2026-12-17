@@ -54,6 +54,14 @@ test("professor and student complete the Signal to Ripple workflow", async ({
   await expect(student.getByText("Signal received").first()).toBeVisible({
     timeout: 15_000,
   });
+  // My signals are listed on the page itself, with no button to open them.
+  const mySignals = student.getByTestId("my-signals");
+  await expect(mySignals.getByRole("heading", { name: /My signals/ })).toBeVisible();
+  await expect(mySignals.getByRole("listitem")).toHaveCount(1, { timeout: 15_000 });
+  await expect(student.getByRole("button", { name: "My signals" })).toHaveCount(0);
+  // Then the button counts down inside the circle while a ring drains.
+  await expect(student.getByTestId("signal-button")).toHaveAttribute("data-state", "cooldown", { timeout: 15_000 });
+  await expect(student.getByTestId("signal-countdown")).toHaveText(/^\d+/);
   await expect(professor.getByTestId("ripple-unique")).toHaveText("1", {
     timeout: 15_000,
   });
