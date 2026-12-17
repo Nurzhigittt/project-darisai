@@ -18,7 +18,7 @@ All participants and signals in this report are **synthetic**. The load generato
 
 ## Methodology
 
-Tool: [`scripts/loadtest.py`](../scripts/loadtest.py).
+Tool: [`scripts/loadtest.py`](../../scripts/loadtest.py).
 
 1. Authenticate a professor.
 2. Create one or more lectures and start them.
@@ -36,7 +36,7 @@ Signal-to-Ripple is measured from each synthetic participant's **first accepted 
 
 ## Result 1 — 300 concurrent students, one lecture
 
-Raw report: [`artifacts/loadtest/loadtest-20261125T104041Z.json`](../artifacts/loadtest/loadtest-20261125T104041Z.json).
+Raw report: [`artifacts/loadtest/loadtest-20261125T104041Z.json`](../../artifacts/loadtest/loadtest-20261125T104041Z.json).
 
 | Metric | Result |
 | --- | --- |
@@ -58,7 +58,7 @@ Raw report: [`artifacts/loadtest/loadtest-20261125T104041Z.json`](../artifacts/l
 
 ## Result 2 — 60 students across three lectures
 
-Raw report: [`artifacts/loadtest/loadtest-20261125T103811Z.json`](../artifacts/loadtest/loadtest-20261125T103811Z.json).
+Raw report: [`artifacts/loadtest/loadtest-20261125T103811Z.json`](../../artifacts/loadtest/loadtest-20261125T103811Z.json).
 
 | Metric | Result |
 | --- | --- |

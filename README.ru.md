@@ -96,15 +96,15 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Откройте <http://localhost:3000>, используйте dev-код **`DARIS-TEACH-2026`** и создайте лекцию. Полный путь — в [онбординге](docs/ONBOARDING.md).
+Откройте <http://localhost:3000>, используйте dev-код **`DARIS-TEACH-2026`** и создайте лекцию. Полный путь — в [онбординге](docs/guides/ONBOARDING.md).
 
 ## Документация
 
-- [Архитектура](ARCHITECTURE.md) · [API](docs/API_CONTRACTS.md) · [База данных](docs/DB_SCHEMA.md)
-- [Безопасность и приватность](docs/SECURITY_PRIVACY.md)
-- [P1 frontend](docs/handover/P1.md) · [P2 backend](docs/P2_HANDOVER.md) · [P3 Axiom](docs/P3_HANDOVER.md)
-- [Онбординг](docs/ONBOARDING.md) · [Локальный AI](docs/LOCAL_AI.md) · [Настройка провайдеров](docs/AI_PROVIDER_SETUP.md)
-- [Бренд](docs/BRAND.md) · [Build log](docs/BUILD_LOG.md)
+- [Архитектура](ARCHITECTURE.md) · [API](docs/architecture/API_CONTRACTS.md) · [База данных](docs/architecture/DB_SCHEMA.md)
+- [Безопасность и приватность](docs/architecture/SECURITY_PRIVACY.md)
+- [P1 frontend](docs/handover/P1.md) · [P2 backend](docs/handover/P2.md) · [P3 Axiom](docs/handover/P3.md)
+- [Онбординг](docs/guides/ONBOARDING.md) · [Локальный AI](docs/guides/LOCAL_AI.md) · [Настройка провайдеров](docs/guides/AI_PROVIDER_SETUP.md)
+- [Бренд](docs/design/BRAND.md) · [Build log](docs/BUILD_LOG.md)
 
 ## Приватность
 

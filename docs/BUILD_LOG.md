@@ -111,7 +111,7 @@ signal-to-Ripple p95: 487.41 ms
 errors: 0
 ```
 
-The 300-client p95 is below the 500 ms target by 6.75 ms. This is a narrow margin; p99 is above target. See `docs/PERFORMANCE_REPORT.md` for limits.
+The 300-client p95 is below the 500 ms target by 6.75 ms. This is a narrow margin; p99 is above target. See `docs/reports/PERFORMANCE_REPORT.md` for limits.
 
 ### 6.5 Visual refresh for the new repository
 
@@ -192,7 +192,7 @@ Inspected the login screen in the built-in browser at desktop and 390×844 in bo
 
 ## User-supplied application icon — 2026-11-26
 
-Replaced the active header, browser and installed-app icon references with exports of the supplied PNG. The canonical `docs/assets/app-icon.png` is byte-identical to the user's original; 64/180/192/512-pixel exports preserve the image composition and background. Removed the old SVG favicon, added `src/app/icon.png`, and updated the exporter to derive future icons from the checked-in artwork. New asset filenames avoid the previous Next image-optimizer cache; service-worker cache version v5 refreshes the manifest and app-shell assets.
+Replaced the active header, browser and installed-app icon references with exports of the supplied PNG. The canonical `brand/source/app-icon.png` is byte-identical to the user's original; 64/180/192/512-pixel exports preserve the image composition and background. Removed the old SVG favicon, added `src/app/icon.png`, and updated the exporter to derive future icons from the checked-in artwork. New asset filenames avoid the previous Next image-optimizer cache; service-worker cache version v5 refreshes the manifest and app-shell assets.
 
 Verification: `pnpm lint`, `pnpm typecheck`, all 31 frontend tests (7 files), and `pnpm build --webpack` passed. The build includes `/icon.png`. Verified PNG dimensions, manifest targets, canonical-source hash equality and exporter Python syntax. The browser loaded the new header image and metadata links; inspected the mark in light/dark themes and saved a header screenshot as a session deliverable. No push or deployment was performed.
 
@@ -324,9 +324,9 @@ Merged the V3 frontend design (`eea9de8`) into the official brand branch manuall
 
 Regenerated framed README screenshots from the final V3 build with baked rounded corners, borders, shadows and consistent spacing (`scripts/render_readme_assets.py`). Added login, join, transcript, local learning library, public Handoff and Replay captures plus a desktop/mobile composite.
 
-Added an Ollama local LLM provider (`AXIOM_LLM_PROVIDER=ollama`) that uses `http://127.0.0.1:11434/v1`, no cloud API key and no silent cloud fallback. Actual integrated generation with `qwen2.5:1.5b` returned `source=live`, a validated cited concept and one citation in **33.69 s**. Evidence: `artifacts/evals/local/ollama-smoke.json`; limitations: `docs/LOCAL_AI.md`. Local Faster-Whisper `small` CPU INT8 was subsequently installed and verified through the audio API.
+Added an Ollama local LLM provider (`AXIOM_LLM_PROVIDER=ollama`) that uses `http://127.0.0.1:11434/v1`, no cloud API key and no silent cloud fallback. Actual integrated generation with `qwen2.5:1.5b` returned `source=live`, a validated cited concept and one citation in **33.69 s**. Evidence: `artifacts/evals/local/ollama-smoke.json`; limitations: `docs/guides/LOCAL_AI.md`. Local Faster-Whisper `small` CPU INT8 was subsequently installed and verified through the audio API.
 
-Final local checks after integration: backend **127 tests**, Ruff/mypy clean; frontend **188 tests**, ESLint/TypeScript clean; production build passed; Playwright **16/16** including real API Signal → Ripple and axe light/dark. Docker is not installed and no cloud/billing authorization is available, so no container or public deployment was run. Physical smartphone testing remains blocked on a public HTTPS URL; the manual checklist is in `docs/SMARTPHONE_ACCEPTANCE.md`.
+Final local checks after integration: backend **127 tests**, Ruff/mypy clean; frontend **188 tests**, ESLint/TypeScript clean; production build passed; Playwright **16/16** including real API Signal → Ripple and axe light/dark. Docker is not installed and no cloud/billing authorization is available, so no container or public deployment was run. Physical smartphone testing remains blocked on a public HTTPS URL; the manual checklist is in `docs/guides/SMARTPHONE_ACCEPTANCE.md`.
 
 ## Local STT and judge demo — 2026-11-26
 
@@ -348,7 +348,7 @@ The 40-student template demonstration passed in 85.55 s, including 40 accepted s
 
 Pre-publication local checks: Ruff 0.14.5 passed (the newer host Ruff 0.15.20 reports two ASYNC240 findings; the repository-pinned binary was used); mypy passed for 84 source files; pytest 127 passed in 27.38 s; frontend ESLint/TypeScript passed, 188 tests passed, production webpack build passed. Reused external node_modules caused standalone tracing warnings; the verified deployment uses next start with installed dependencies, not the standalone export.
 
-Description/topics updates returned HTTP 404 for the push-only account. Social preview requires an administrator. Permanent hosting and Docker remain unverified. See `docs/FINAL_PUBLICATION.md` for the publication boundary.
+Description/topics updates returned HTTP 404 for the push-only account. Social preview requires an administrator. Permanent hosting and Docker remain unverified. See `docs/reports/FINAL_PUBLICATION.md` for the publication boundary.
 
 ## Roadmap Stage 1 — UI/UX improvements (branch `feat/stage-1-ui-ux`)
 
@@ -368,7 +368,7 @@ Verification (local, this run):
 
 ## Roadmap Stage 1.5 — frontend refactoring (branch `refactor/frontend-hooks`)
 
-Stacked on `feat/stage-1-ui-ux`. No backend, contract or AI pipeline change. Audit, hook API, what stayed local and why: [FRONTEND_REFACTORING.md](FRONTEND_REFACTORING.md).
+Stacked on `feat/stage-1-ui-ux`. No backend, contract or AI pipeline change. Audit, hook API, what stayed local and why: [FRONTEND_REFACTORING.md](architecture/FRONTEND_REFACTORING.md).
 
 - **Session management:** `useProfessorSession` (require / expire / sign out / 401) and `useProtectedProfessorSession` (binds loaded data to one account, reconciles a new login in this or another tab). The account-binding code that existed twice in BriefNext and Autonomy now exists once.
 - **Request management:** `useRequestLifecycle` (named `AbortController` slots, mounted flag, abort on unmount) and `useApiResource` (loading / error / data, stale-result protection, reload) replace the copied mounted / controller / `cancelled` logic.
@@ -960,7 +960,7 @@ Task 13 of the part-1 plan (materials HTTP endpoints, embedded worker, CORS `DEL
 
 ### Not verified here
 
-- **PDFs beyond the LibreOffice fixtures (risk R1 in `docs/MATERIALS_PIPELINE.md` §15).** No real RU/KK lecture PDFs or other producers were tested; only the four LibreOffice-generated fixtures were used.
+- **PDFs beyond the LibreOffice fixtures (risk R1 in `docs/architecture/MATERIALS_PIPELINE.md` §15).** No real RU/KK lecture PDFs or other producers were tested; only the four LibreOffice-generated fixtures were used.
 - **Playwright end-to-end:** not run.
 - **Prometheus scraping of the external worker process (F8):** not scraped in Stage 2, by design; not run.
 - **Compose stop with an attempt in flight:** not run (see E.6); the 10 s default stop timeout is shorter than the 60 s grace.

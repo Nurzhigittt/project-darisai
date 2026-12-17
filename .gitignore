@@ -49,6 +49,9 @@ logs/
 *.log
 redis.zip
 
+# Local design-tool state (critique and audit snapshots, motion captures)
+.impeccable/
+
 # OS / editors
 .DS_Store
 Thumbs.db

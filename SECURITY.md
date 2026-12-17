@@ -33,4 +33,4 @@ Phase 1 is a locally-run educational application. No production deployment or ex
 - Do not claim absolute anonymity, GDPR certification or hallucination-proof AI.
 - Do not commit `.env`, real credentials or production secrets.
 
-See [docs/SECURITY_PRIVACY.md](docs/SECURITY_PRIVACY.md) for the threat model, credential lifecycle and residual risks.
+See [docs/architecture/SECURITY_PRIVACY.md](docs/architecture/SECURITY_PRIVACY.md) for the threat model, credential lifecycle and residual risks.

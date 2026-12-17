@@ -116,7 +116,7 @@ The order mattered: tests first, then the migration.
 5. The production build was served and **all 18 page routes** were rendered in headless Chromium with
    the API mocked at the network layer, together with real offline / online transitions on seven
    screens, a 401 on six professor screens and the cross-tab account switch and sign-out on BriefNext.
-   Exact results are in [BUILD_LOG.md](BUILD_LOG.md).
+   Exact results are in [BUILD_LOG.md](../BUILD_LOG.md).
 
 ## The "13 screens" count
 

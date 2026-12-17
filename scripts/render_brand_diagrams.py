@@ -7,7 +7,6 @@ OUT = ROOT / "brand" / "diagrams"
 OUT.mkdir(parents=True, exist_ok=True)
 
 COMMON = """
-@font-face{font-family:Serif;src:url("../fonts/serif.woff2") format("woff2");font-weight:600}
 @font-face{font-family:Plex;src:url("../fonts/plex.woff2") format("woff2");font-weight:400}
 @font-face{font-family:Plex;src:url("../fonts/plex-medium.woff2") format("woff2");font-weight:500}
 @font-face{font-family:Geo;src:url("../fonts/geologica.woff2") format("woff2");font-weight:100 900}
@@ -20,7 +19,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:20px}
 .brand{display:flex;align-items:center;gap:12px;font-family:Geo;font-weight:650;font-size:23px;letter-spacing:-.04em}
 .brand img{width:38px;height:38px;border-radius:10px;background:#EAF2EF;padding:3px}
 .eyebrow{font-family:Geo;font-size:11px;font-weight:650;letter-spacing:.17em;text-transform:uppercase;color:#912F56}
-h1{font-family:Serif,Georgia,serif;font-size:50px;line-height:1.02;letter-spacing:-.04em;margin:14px 0 10px;font-weight:600;max-width:1050px}
+h1{font-family:Geo,sans-serif;font-size:50px;line-height:1.02;letter-spacing:-.04em;margin:14px 0 10px;font-weight:600;max-width:1050px}
 .lede{font-size:17px;line-height:1.5;color:#3D5B64;max-width:850px;margin:0}
 footer{display:flex;justify-content:space-between;align-items:flex-end;margin-top:auto;padding-top:24px;font-size:12px;color:#4E6870;gap:24px}
 .footmark{display:flex;align-items:center;gap:9px;font-family:Geo;font-weight:600;color:#122C34}.footmark img{width:24px;height:24px;background:#EAF2EF;border-radius:7px;padding:2px}
@@ -39,7 +38,7 @@ footer{display:flex;justify-content:space-between;align-items:flex-end;margin-to
 .legend{display:flex;gap:18px;flex-wrap:wrap;font-size:12px;color:#4E6870;margin-top:6px}.swatch{display:inline-block;width:18px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle;background:#912F56}
 .side{padding:22px;display:flex;flex-direction:column;gap:10px}.side h2{font-family:Geo;font-size:18px;margin:0}.status{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #DCE8E4;padding:9px 0;font-size:13px}.status span{color:#4E6870}.status b{font-weight:500}.note{font-size:11px;line-height:1.45;color:#4E6870;margin-top:auto}
 .arch{grid-template-columns:1fr 1.2fr 1fr;margin-top:26px;align-items:stretch}.box{padding:20px;display:flex;flex-direction:column;gap:8px;justify-content:center}.box h2{font-family:Geo;font-size:17px;margin:0}.box p{font-size:12px;line-height:1.5;color:#4E6870;margin:0}.box.berry{background:#912F56;color:#fff;border-color:#912F56}.box.berry p{color:#F5E8ED}.box.berry .tag{color:#FFD6E5}.tag{font-family:Geo;font-size:10px;font-weight:650;letter-spacing:.12em;text-transform:uppercase;color:#912F56}.stack{display:grid;gap:12px}.mini{padding:14px;display:flex;flex-direction:column;gap:5px}.mini h3{font-family:Geo;font-size:13px;margin:0}.mini p{font-size:11px;line-height:1.4;margin:0;color:#4E6870}.dash{border-style:dashed;background:rgba(245,232,237,.5)}
-.metrics{grid-template-columns:repeat(3,1fr);margin-top:24px}.metric{padding:20px 22px}.metric .big{font-family:Serif,Georgia,serif;font-size:44px;line-height:1;letter-spacing:-.04em;color:#912F56}.metric .cap{font-family:Geo;font-size:11px;font-weight:650;letter-spacing:.1em;text-transform:uppercase;color:#122C34;margin-top:9px}.metric .sub{font-size:12px;line-height:1.4;color:#4E6870;margin-top:3px}.proof{font-size:11px;color:#4E6870;margin-top:18px;line-height:1.5}
+.metrics{grid-template-columns:repeat(3,1fr);margin-top:24px}.metric{padding:20px 22px}.metric .big{font-family:Geo,sans-serif;font-size:44px;line-height:1;letter-spacing:-.04em;color:#912F56}.metric .cap{font-family:Geo;font-size:11px;font-weight:650;letter-spacing:.1em;text-transform:uppercase;color:#122C34;margin-top:9px}.metric .sub{font-size:12px;line-height:1.4;color:#4E6870;margin-top:3px}.proof{font-size:11px;color:#4E6870;margin-top:18px;line-height:1.5}
 """
 
 
@@ -133,6 +132,6 @@ render(
       <div class="card metric"><div class="big">187</div><div class="cap">frontend unit tests</div><div class="sub">Vitest · IndexedDB · accessibility</div></div>
       <div class="card metric"><div class="big">16/16</div><div class="cap">Playwright E2E</div><div class="sub">Real API workflow · axe · landing</div></div>
     </div>
-    <p class="proof">Sources: <b>docs/BUILD_LOG.md</b>, <b>docs/PERFORMANCE_REPORT.md</b> and <b>artifacts/loadtest/loadtest-20261126T075720Z.json</b>. These are single-environment engineering measurements, not production SLAs.</p>
+    <p class="proof">Sources: <b>docs/BUILD_LOG.md</b>, <b>docs/reports/PERFORMANCE_REPORT.md</b> and <b>artifacts/loadtest/loadtest-20261126T075720Z.json</b>. These are single-environment engineering measurements, not production SLAs.</p>
     """,
 )

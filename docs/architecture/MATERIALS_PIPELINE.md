@@ -5,7 +5,7 @@
 | Status | **Accepted** on 10 December 2026. Implementation proceeds slice by slice (§13). |
 | Date | 10 December 2026 |
 | Roadmap | Stage 2 — Backend, Materials Pipeline & AI (items 2.1–2.13) |
-| Decision record | [ADR-010](adr/0010-materials-pipeline.md) |
+| Decision record | [ADR-010](../adr/0010-materials-pipeline.md) |
 | Branch | `feat/materials-pipeline` (stacked on `refactor/frontend-hooks`) |
 | Revision | **Revision 1**, 10 December 2026: mechanics refined while planning S1+S2; calls C1–C15 unchanged (see below) |
 
@@ -15,7 +15,7 @@ free-form "ask the materials" box in Stage 2). Calls C1–C15 stand as written i
 any of them is a deliberate design change and updates this document and ADR-010 first.
 
 **Revision 1 (10 December 2026).** While writing the implementation plan for S1 and S2
-([`plans/2026-12-10-materials-pipeline-part-1-pdf.md`](plans/2026-12-10-materials-pipeline-part-1-pdf.md))
+([`plans/2026-12-10-materials-pipeline-part-1-pdf.md`](../plans/2026-12-10-materials-pipeline-part-1-pdf.md))
 two unknowns were checked with throwaway spikes and several mechanics were refined. **None of the calls
 C1–C15 changes.** The sections below are corrected in place; this list says what moved and why:
 

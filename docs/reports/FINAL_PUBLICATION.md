@@ -25,7 +25,7 @@ is an ancestor of main; GitHub automatically marked PR #5 merged and closed.
   A separate 10-student integrated run completed in 30.00 s with live BriefNext
   and Handoff, template Replay start, three GapCards, and a successful reset.
 - Local Faster-Whisper and Ollama alternatives and their historical evidence
-  remain intact. Local LLM verification is partial; see [LOCAL_AI.md](LOCAL_AI.md).
+  remain intact. Local LLM verification is partial; see [LOCAL_AI.md](../guides/LOCAL_AI.md).
 
 The temporary address and live lecture QR are supplied in the operator handoff,
 not treated as a permanent repository URL. The tunnel requires the host and its
@@ -37,4 +37,4 @@ test outcomes were not reported, so no physical-device pass is claimed.
 
 Repository description and topics updates returned HTTP 404 using an account
 with push access but no admin/maintain permission. Social preview remains an
-admin task; the prepared asset is `brand/social/social-preview.png`.
+admin task; the prepared asset is `brand/social/social-preview-light.png`.

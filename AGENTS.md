@@ -28,19 +28,19 @@ Do not describe deferred features as complete. Do not replace real infrastructur
 - `backend/app/realtime/` — gateway, signal processor, Ripple engine/runtime, Pub/Sub.
 - `backend/app/services/` — auth, lectures, tokens, analytics, privacy.
 - `backend/app/axiom/` — interfaces/models only until Phase 2.
-- `backend/app/materials/` — Materials pipeline: upload facade (`service.py`), PostgreSQL queue claim/lease/fence (`claim.py`), worker loop, processor, PDF extractor, indexer and original-file store. Design: `docs/MATERIALS_PIPELINE.md`.
+- `backend/app/materials/` — Materials pipeline: upload facade (`service.py`), PostgreSQL queue claim/lease/fence (`claim.py`), worker loop, processor, PDF extractor, indexer and original-file store. Design: `docs/architecture/MATERIALS_PIPELINE.md`.
 - `backend/app/worker.py` — `python -m app.worker`, the standalone materials worker (Compose service `worker`); `MATERIALS_WORKER_MODE=embedded` runs it inside the API process for development.
 - `backend/migrations/` — raw SQL.
 - `frontend/src/app/` — App Router routes.
 - `frontend/src/features/` — product flows.
 - `frontend/src/components/ui/` — accessible design system.
-- `frontend/src/lib/` — API client, WS, IndexedDB, i18n, theme, shared hooks for session, requests and offline state (see `docs/FRONTEND_REFACTORING.md`; do not copy that logic into a screen).
+- `frontend/src/lib/` — API client, WS, IndexedDB, i18n, theme, shared hooks for session, requests and offline state (see `docs/architecture/FRONTEND_REFACTORING.md`; do not copy that logic into a screen).
 - `docs/` — audit, ADRs, contracts, reports and handover.
 - `scripts/` — export contracts, icons, smoke, load test.
 
 ## Before changing code
 
-1. Read `docs/HANDOVER.md`, `docs/SPEC_AUDIT.md` and relevant ADRs.
+1. Read `docs/handover/HANDOVER.md`, `docs/reports/SPEC_AUDIT.md` and relevant ADRs.
 2. Inspect the working tree and current branch. Do not overwrite uncommitted work.
 3. Preserve existing team commits and authorship. Never force-push or rewrite shared history.
 4. Confirm the change fits Phase 1/2 scope. Do not add unrelated features to inflate the project.
@@ -113,4 +113,4 @@ CI fails on committed contract drift. Add fixtures for every new event or endpoi
 
 ## Phase 2 starting point
 
-Read `docs/HANDOVER.md` §"Exact recommended next task". Implement Axiom provider interfaces and transcript-grounded retrieval behind feature flags, with deterministic fallbacks, before generating any student-visible AI output. Do not build the 90-second demo until Replay and BriefNext are real.
+Read `docs/handover/HANDOVER.md` §"Exact recommended next task". Implement Axiom provider interfaces and transcript-grounded retrieval behind feature flags, with deterministic fallbacks, before generating any student-visible AI output. Do not build the 90-second demo until Replay and BriefNext are real.

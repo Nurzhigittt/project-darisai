@@ -25,8 +25,8 @@ threads. The model loaded in 4.26 s after download. Through the integrated
 | Russian | 10.35 s | "Когда труба сужается, скорость потока увеличивается." | yes |
 | Kazakh | 9.13 s | "Кубортарылғанда ағын жылдандыға артат." (imperfect, recognizable) | yes |
 
-Evidence: [`artifacts/evals/local/local-stt-api.json`](../artifacts/evals/local/local-stt-api.json)
-and [`faster-whisper-smoke.json`](../artifacts/evals/local/faster-whisper-smoke.json).
+Evidence: [`artifacts/evals/local/local-stt-api.json`](../../artifacts/evals/local/local-stt-api.json)
+and [`faster-whisper-smoke.json`](../../artifacts/evals/local/faster-whisper-smoke.json).
 The audio fixtures are synthetic; they were generated for testing, not lecture
 content. No cloud provider or API key was configured for the local run, and the
 adapter has no HTTP client. The host remained network-enabled, so this is a
@@ -45,7 +45,7 @@ Actual integrated API result on 26 November 2026:
 | Endpoint tested | `POST /api/v1/lectures/{id}/insights/generate` |
 | Result | `source=live`, one cited concept, validation passed |
 | Latency | **33.69 s** on the local CPU |
-| Evidence | [`artifacts/evals/local/ollama-smoke.json`](../artifacts/evals/local/ollama-smoke.json) |
+| Evidence | [`artifacts/evals/local/ollama-smoke.json`](../../artifacts/evals/local/ollama-smoke.json) |
 
 The host had network access, but no cloud LLM credential was configured; this is
 a local-provider test, not a network-isolated benchmark. The model was installed
@@ -102,7 +102,7 @@ in this run; GapCards validation passed (`schema_ok`, `citations_ok`,
 `source=live` local generation. The claim is therefore partial, not "all AI is
 local".
 
-Evidence: [`artifacts/evals/local/local-replay-gapcards.json`](../artifacts/evals/local/local-replay-gapcards.json).
+Evidence: [`artifacts/evals/local/local-replay-gapcards.json`](../../artifacts/evals/local/local-replay-gapcards.json).
 
 ## Hardware and operational notes
 
@@ -111,7 +111,7 @@ Evidence: [`artifacts/evals/local/local-replay-gapcards.json`](../artifacts/eval
   bounded and displays an honest pending/error state. Measured: BriefNext 28.18 s
   (one concept), Handoff 91.10 s, Replay turn 147.92 s. Long-form local calls are
   not interactive. Tuning (`max_tokens=800`, `keep_alive=5m`, 60 s timeout) is
-  recorded in [`artifacts/evals/local/ollama-latency.json`](../artifacts/evals/local/ollama-latency.json).
+  recorded in [`artifacts/evals/local/ollama-latency.json`](../../artifacts/evals/local/ollama-latency.json).
 - Local STT uses CPU INT8 and is slower than Groq; it is suitable for uploaded
   chunks, not live streaming. The Kazakh small-model transcript is imperfect.
 - No claim of complete offline operation is made: the transcript-grounded

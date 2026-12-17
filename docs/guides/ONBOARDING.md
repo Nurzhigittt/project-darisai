@@ -85,10 +85,10 @@ Never hand-edit `frontend/src/lib/api/types.gen.ts`.
 | App Router screens | `frontend/src/app/` |
 | Product flows | `frontend/src/features/` |
 | API client and generated types | `frontend/src/lib/api/` |
-| Shared hooks: professor session, request lifecycle, offline state | `frontend/src/lib/hooks/`; guide: `docs/FRONTEND_REFACTORING.md` |
-| Brand assets | `brand/`; guide: `docs/BRAND.md` |
+| Shared hooks: professor session, request lifecycle, offline state | `frontend/src/lib/hooks/`; guide: `docs/architecture/FRONTEND_REFACTORING.md` |
+| Brand assets | `brand/`; guide: `docs/design/BRAND.md` |
 
-Read [ARCHITECTURE.md](../ARCHITECTURE.md), [SECURITY_PRIVACY.md](SECURITY_PRIVACY.md) and [API_CONTRACTS.md](API_CONTRACTS.md) before changing data boundaries.
+Read [ARCHITECTURE.md](../../ARCHITECTURE.md), [SECURITY_PRIVACY.md](../architecture/SECURITY_PRIVACY.md) and [API_CONTRACTS.md](../architecture/API_CONTRACTS.md) before changing data boundaries.
 
 ## 6. Privacy invariants
 
@@ -100,15 +100,15 @@ Do not add:
 - raw tokens in logs or PostgreSQL;
 - raw audio retention without an explicit product decision.
 
-Professor identity is the only persistent personal identity. Signal and Replay tokens are separate capabilities. See [SECURITY_PRIVACY.md](SECURITY_PRIVACY.md).
+Professor identity is the only persistent personal identity. Signal and Replay tokens are separate capabilities. See [SECURITY_PRIVACY.md](../architecture/SECURITY_PRIVACY.md).
 
 ## 7. Local AI
 
 The core Signal/Ripple loop never calls an LLM. To enable transcript-grounded generation, configure an OpenAI-compatible provider and/or Groq Whisper:
 
 - [AI provider setup](AI_PROVIDER_SETUP.md)
-- [AI production readiness](AI_PRODUCTION_READINESS.md)
-- [Guardrails](GUARDRAILS_REPORT.md)
+- [AI production readiness](../reports/AI_PRODUCTION_READINESS.md)
+- [Guardrails](../reports/GUARDRAILS_REPORT.md)
 
 Template fallback is a real supported path and is labelled `source=template`.
 

@@ -6,7 +6,6 @@ ROOT = Path(__file__).resolve().parents[1]
 BRAND = ROOT / "brand"
 TEMPLATE = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><style>
-@font-face{font-family:Serif;src:url("fonts/serif.woff2") format("woff2");font-weight:600}
 @font-face{font-family:Plex;src:url("fonts/plex.woff2") format("woff2");font-weight:400}
 @font-face{font-family:Plex;src:url("fonts/plex-medium.woff2") format("woff2");font-weight:500}
 @font-face{font-family:Geo;src:url("fonts/geologica.woff2") format("woff2");font-weight:100 900}
@@ -26,9 +25,9 @@ TEMPLATE = """<!doctype html>
 .dark .tag{border-color:rgba(255,112,166,.35);color:#FF70A6;background:rgba(255,255,255,.04)}
 .dot{width:6px;height:6px;border-radius:50%;background:#912F56;display:inline-block}.dark .dot{background:#FF70A6}
 .hero{position:relative;z-index:2;max-width:920px;margin:12px 0 0}
-.hero h1{font-family:Serif,Georgia,serif;font-size:96px;line-height:.97;letter-spacing:-.045em;margin:0;font-weight:600}
+.hero h1{font-family:Geo,sans-serif;font-size:96px;line-height:.97;letter-spacing:-.045em;margin:0;font-weight:600}
 .hero h1 em{font-style:normal;color:#912F56}.dark .hero h1 em{color:#FF70A6}
-.sub{font-family:Serif,Georgia,serif;font-size:30px;line-height:1.2;margin:28px 0 0;max-width:760px}
+.sub{font-family:Geo,sans-serif;font-size:30px;line-height:1.2;margin:28px 0 0;max-width:760px}
 .body{font-size:18px;line-height:1.6;max-width:610px;margin:18px 0 0;color:#3D5B64}.dark .body{color:#ACC4C5}
 .foot{font-size:13px;color:#4E6870;letter-spacing:.01em}.dark .foot{color:#ACC4C5}
 .art{position:absolute;right:-80px;top:90px;width:610px;height:610px;z-index:1;opacity:.96}

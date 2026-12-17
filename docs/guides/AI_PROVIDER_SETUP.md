@@ -49,7 +49,7 @@ The provider validates exactly 384 finite values and rejects zero-norm vectors. 
 `AXIOM_RETRIEVAL_MODE=hybrid` is the default. It combines exact filtered cosine,
 BM25 with a language-neutral prefix stemmer and lecture-grounded multilingual
 aliases, weighted RRF and a temporal preference. Dense mode remains available for
-baseline comparison. See [RETRIEVAL_BENCHMARK.md](RETRIEVAL_BENCHMARK.md).
+baseline comparison. See [RETRIEVAL_BENCHMARK.md](../reports/RETRIEVAL_BENCHMARK.md).
 
 ```dotenv
 AXIOM_RETRIEVAL_MODE=hybrid

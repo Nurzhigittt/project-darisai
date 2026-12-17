@@ -18,11 +18,11 @@ Do not introduce purple, violet, orange or neon gradients. Status colours for se
 
 The official mark is the stylized lowercase **ä** with two circular dots and a distinctive curved letterform, in Vintage Berry on Mint Cream.
 
-- [`brand/logo/daris-mark.svg`](../brand/logo/daris-mark.svg) — traced vector, transparent, official geometry.
-- [`brand/logo/daris-mark.png`](../brand/logo/daris-mark.png) — transparent raster derivative.
-- [`brand/logo/daris-logo-light.svg`](../brand/logo/daris-logo-light.svg) — mark + wordmark on Mint Cream.
-- [`brand/logo/daris-logo-dark.svg`](../brand/logo/daris-logo-dark.svg) — transparent dark-surface lockup: official berry mark on a Mint Cream tile, Mint Cream wordmark.
-- [`brand/logo/daris-wordmark.svg`](../brand/logo/daris-wordmark.svg) — outlined Geologica wordmark.
+- [`brand/logo/daris-mark.svg`](../../brand/logo/daris-mark.svg) — traced vector, transparent, official geometry.
+- [`brand/logo/daris-mark.png`](../../brand/logo/daris-mark.png) — transparent raster derivative.
+- [`brand/logo/daris-logo-light.svg`](../../brand/logo/daris-logo-light.svg) — mark + wordmark on Mint Cream.
+- [`brand/logo/daris-logo-dark.svg`](../../brand/logo/daris-logo-dark.svg) — transparent dark-surface lockup: official berry mark on a Mint Cream tile, Mint Cream wordmark.
+- [`brand/logo/daris-wordmark.svg`](../../brand/logo/daris-wordmark.svg) — outlined Geologica wordmark.
 
 Do not redraw the mark as a generic **D**, sparkle, book, brain, graduation cap or chatbot. Keep the two dots and the asymmetrical curved bowl. Preserve clear space of at least the height of one dot around the mark.
 
@@ -60,15 +60,15 @@ Tone: calm, human, precise, never patronising. Do not imply that a signal measur
 
 | Asset | Path |
 | --- | --- |
-| Hero light/dark | [`brand/readme/hero-light.png`](../brand/readme/hero-light.png), [`hero-dark.png`](../brand/readme/hero-dark.png) |
-| Social preview | [`brand/social/social-preview-light.png`](../brand/social/social-preview-light.png), [dark](../brand/social/social-preview-dark.png) |
-| Workflow | [`brand/diagrams/workflow.png`](../brand/diagrams/workflow.png) |
-| Signal → Ripple | [`brand/diagrams/signal-ripple.png`](../brand/diagrams/signal-ripple.png) |
-| Animated demo | [`brand/readme/signal-ripple-demo.gif`](../brand/readme/signal-ripple-demo.gif) |
-| Axiom architecture | [`brand/diagrams/axiom-architecture.png`](../brand/diagrams/axiom-architecture.png) |
-| Metrics | [`brand/diagrams/metrics.png`](../brand/diagrams/metrics.png) |
-| Product screenshots | [`brand/screenshots`](../brand/screenshots) |
-| PWA / favicon / Apple | [`brand/icons`](../brand/icons), [`frontend/public/icons`](../frontend/public/icons) |
+| Hero light/dark | [`brand/readme/hero-light.png`](../../brand/readme/hero-light.png), [`hero-dark.png`](../../brand/readme/hero-dark.png) |
+| Social preview | [`brand/social/social-preview-light.png`](../../brand/social/social-preview-light.png), [dark](../../brand/social/social-preview-dark.png) |
+| Workflow | [`brand/diagrams/workflow.png`](../../brand/diagrams/workflow.png) |
+| Signal → Ripple | [`brand/diagrams/signal-ripple.png`](../../brand/diagrams/signal-ripple.png) |
+| Animated demo | [`brand/readme/signal-ripple-demo.gif`](../../brand/readme/signal-ripple-demo.gif) |
+| Axiom architecture | [`brand/diagrams/axiom-architecture.png`](../../brand/diagrams/axiom-architecture.png) |
+| Metrics | [`brand/diagrams/metrics.png`](../../brand/diagrams/metrics.png) |
+| Product screenshots | [`brand/screenshots`](../../brand/screenshots) |
+| PWA / favicon / Apple | [`brand/icons`](../../brand/icons), [`frontend/public/icons`](../../frontend/public/icons) |
 
 ## Reproduce
 

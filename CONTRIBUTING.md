@@ -2,7 +2,7 @@
 
 DärisAI is a student-first classroom intelligence product. Small, focused
 changes are preferred over large rewrites. Read [AGENTS.md](AGENTS.md),
-[docs/ONBOARDING.md](docs/ONBOARDING.md) and [docs/SECURITY_PRIVACY.md](docs/SECURITY_PRIVACY.md)
+[docs/guides/ONBOARDING.md](docs/guides/ONBOARDING.md) and [docs/architecture/SECURITY_PRIVACY.md](docs/architecture/SECURITY_PRIVACY.md)
 before touching data boundaries or credentials.
 
 ## Setup
@@ -39,7 +39,7 @@ cd ../frontend && pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm
 - Keep one concern per pull request.
 - Regenerate contracts with `python scripts/export_schemas.py` and `pnpm contracts`; never hand-edit `types.gen.ts`.
 - Record actual verification and limitations in [docs/BUILD_LOG.md](docs/BUILD_LOG.md).
-- Use the existing **ä** mark and official mint/berry identity. Read [docs/BRAND.md](docs/BRAND.md) before adding visual assets.
+- Use the existing **ä** mark and official mint/berry identity. Read [docs/design/BRAND.md](docs/design/BRAND.md) before adding visual assets.
 
 ## Non-negotiables
 

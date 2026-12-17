@@ -1,6 +1,6 @@
 # Axiom guardrails
 
-Axiom is **not** hallucination-proof. It is a layered system that refuses or falls back when checks fail. This document records controls and limitations; measured results belong in [GUARDRAILS_REPORT.md](GUARDRAILS_REPORT.md).
+Axiom is **not** hallucination-proof. It is a layered system that refuses or falls back when checks fail. This document records controls and limitations; measured results belong in [GUARDRAILS_REPORT.md](../reports/GUARDRAILS_REPORT.md).
 
 ## Threat model
 

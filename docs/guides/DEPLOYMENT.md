@@ -80,5 +80,5 @@ development machine, and a PDF upload was processed through them
 A temporary Cloudflare HTTPS tunnel was verified on 26 November 2026 using the
 real locally running production application. It forwards only the application
 proxy; PostgreSQL, Redis and Ollama are not exposed through it. HTTP, WebSocket,
-CORS and generated public QR URLs passed checks. See [FINAL_PUBLICATION.md](FINAL_PUBLICATION.md).
+CORS and generated public QR URLs passed checks. See [FINAL_PUBLICATION.md](../reports/FINAL_PUBLICATION.md).
 Permanent hosting still requires an authorized host and credentials.

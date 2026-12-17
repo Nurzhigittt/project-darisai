@@ -2,7 +2,7 @@
 
 P4's separate simulator UI/branch is not present in the repository. To avoid a
 fake animation, the missing backend orchestration is implemented in
-[`scripts/judge_demo.py`](../scripts/judge_demo.py) and was run against the real
+[`scripts/judge_demo.py`](../../scripts/judge_demo.py) and was run against the real
 API, PostgreSQL, Redis and WebSocket gateway.
 
 ## What it does
@@ -34,7 +34,7 @@ Reset segments kept:   40
 Wall time:             87.53 s
 ```
 
-Evidence: [`artifacts/evals/local/judge-demo-90s.json`](../artifacts/evals/local/judge-demo-90s.json).
+Evidence: [`artifacts/evals/local/judge-demo-90s.json`](../../artifacts/evals/local/judge-demo-90s.json).
 
 The run used the real backend, not injected database state. AI generation used
 the deterministic template path; no cloud or local LLM call was needed for the

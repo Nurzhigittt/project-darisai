@@ -1,6 +1,6 @@
 # Database schema
 
-PostgreSQL 16+ with the `vector` extension (pgvector 0.8.1 verified locally on PostgreSQL 18.6). The canonical DDL is [`backend/migrations/001_initial_schema.sql`](../backend/migrations/001_initial_schema.sql).
+PostgreSQL 16+ with the `vector` extension (pgvector 0.8.1 verified locally on PostgreSQL 18.6). The canonical DDL is [`backend/migrations/001_initial_schema.sql`](../../backend/migrations/001_initial_schema.sql).
 
 ## Design rules
 
@@ -147,7 +147,7 @@ Numeric ordering for consecutive-semester structural-gap detection.
 
 ## Materials pipeline additions (migration 400)
 
-Source: [`backend/migrations/400_materials_pipeline.sql`](../backend/migrations/400_materials_pipeline.sql). Design: [`MATERIALS_PIPELINE.md`](MATERIALS_PIPELINE.md) §8.
+Source: [`backend/migrations/400_materials_pipeline.sql`](../../backend/migrations/400_materials_pipeline.sql). Design: [`MATERIALS_PIPELINE.md`](MATERIALS_PIPELINE.md) §8.
 
 ### `materials`
 

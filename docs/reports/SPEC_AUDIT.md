@@ -195,16 +195,16 @@ The 500 ms minimum spacing is a hard cap. The evaluator only sends on state chan
 - Existing files were preserved; both initial commits remain in history.
 - The competition's AI-assistance rules could not be verified from this environment. The execution is documented transparently in `docs/BUILD_LOG.md`; the team must confirm eligibility with organizers.
 - No real student, institutional or testimonial data is included. All demo/seed identities are labelled development fixtures.
-- No performance figure is a prediction; measured results are in `docs/PERFORMANCE_REPORT.md`.
+- No performance figure is a prediction; measured results are in `docs/reports/PERFORMANCE_REPORT.md`.
 
 ## 8. Architectural decisions
 
 Recorded as ADRs:
 
-- [ADR-001: Modular monolith and runtime boundaries](adr/0001-modular-monolith.md)
-- [ADR-002: Separate Signal and Replay token scopes](adr/0002-token-scopes.md)
-- [ADR-003: Deterministic Ripple and conservative small groups](adr/0003-ripple-semantics.md)
-- [ADR-004: Raw SQL migrations and aggregate-only durability](adr/0004-migrations-and-privacy.md)
-- [ADR-005: Redis Pub/Sub and single-worker evaluator](adr/0005-realtime-fanout.md)
-- [ADR-006: Privacy allowlists and pseudonymity](adr/0006-privacy-allowlist.md)
-- [ADR-007: Axiom interfaces and honest AI safety](adr/0007-axiom-safety.md)
+- [ADR-001: Modular monolith and runtime boundaries](../adr/0001-modular-monolith.md)
+- [ADR-002: Separate Signal and Replay token scopes](../adr/0002-token-scopes.md)
+- [ADR-003: Deterministic Ripple and conservative small groups](../adr/0003-ripple-semantics.md)
+- [ADR-004: Raw SQL migrations and aggregate-only durability](../adr/0004-migrations-and-privacy.md)
+- [ADR-005: Redis Pub/Sub and single-worker evaluator](../adr/0005-realtime-fanout.md)
+- [ADR-006: Privacy allowlists and pseudonymity](../adr/0006-privacy-allowlist.md)
+- [ADR-007: Axiom interfaces and honest AI safety](../adr/0007-axiom-safety.md)

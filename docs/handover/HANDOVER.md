@@ -71,7 +71,7 @@ The final new-repository HEAD after the documentation commit is reported in the 
 
 ## Current architecture
 
-FastAPI modular monolith + Next.js App Router; PostgreSQL 16+ with pgvector 0.8; Redis 7-compatible (verified on 5.0.14); Redis Pub/Sub lecture channels; one Uvicorn worker; WebSocket gateway with in-process connection registry; deterministic evaluator with Redis-mirrored state. Details and diagrams are in [`ARCHITECTURE.md`](../ARCHITECTURE.md).
+FastAPI modular monolith + Next.js App Router; PostgreSQL 16+ with pgvector 0.8; Redis 7-compatible (verified on 5.0.14); Redis Pub/Sub lecture channels; one Uvicorn worker; WebSocket gateway with in-process connection registry; deterministic evaluator with Redis-mirrored state. Details and diagrams are in [`ARCHITECTURE.md`](../../ARCHITECTURE.md).
 
 ## Important files
 
@@ -90,9 +90,9 @@ FastAPI modular monolith + Next.js App Router; PostgreSQL 16+ with pgvector 0.8;
 | `frontend/src/lib/ws/client.ts` | Reconnect/backoff, heartbeat, protocol envelope |
 | `frontend/src/lib/storage/db.ts` | Local sessions, sequence allocation, confirmed history |
 | `scripts/loadtest.py` | Real 300-client WebSocket load test |
-| `docs/SPEC_AUDIT.md` | Contract/spec interpretation and corrections |
-| `docs/API_CONTRACTS.md` | Endpoint and WS reference |
-| `docs/SECURITY_PRIVACY.md` | Threat model and limitations |
+| `docs/reports/SPEC_AUDIT.md` | Contract/spec interpretation and corrections |
+| `docs/architecture/API_CONTRACTS.md` | Endpoint and WS reference |
+| `docs/architecture/SECURITY_PRIVACY.md` | Threat model and limitations |
 
 ## Setup
 
@@ -137,7 +137,7 @@ Backend tests require real PostgreSQL and Redis. The conftest drops and recreate
 4. Service worker uses `skipWaiting` and cache versioning; there is no user-facing "update available" prompt. A live page may update on the next load.
 5. No rate-limit handling UI beyond generic errors for professor actions; repeated auth/join limits return `429`.
 6. The local Vue/Next dev HMR WebSocket failed in this DSH execution environment; production build and tests were unaffected. Do not confuse this with the app `/ws` gateway.
-7. `lecture_minutes` late-flush unique counts use `GREATEST`; they can conservatively under/over-state in a rare boundary race. See `docs/DB_SCHEMA.md`.
+7. `lecture_minutes` late-flush unique counts use `GREATEST`; they can conservatively under/over-state in a rare boundary race. See `docs/architecture/DB_SCHEMA.md`.
 8. If Redis is unavailable during a live lecture, new joins/signals fail safely; the professor may see a cached Ripple. No fabricated acknowledgements are returned.
 
 ## Security limitations
@@ -178,7 +178,7 @@ Start by reading:
 
 1. `backend/app/axiom/interfaces.py`
 2. `backend/app/axiom/models.py`
-3. `docs/SPEC_AUDIT.md` §2.5 and §5
+3. `docs/reports/SPEC_AUDIT.md` §2.5 and §5
 4. `backend/migrations/001_initial_schema.sql` (`transcript_segments`, `concepts`, `insights`)
 5. `docs/ROADMAP.md` Phase 2
 

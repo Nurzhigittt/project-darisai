@@ -2,10 +2,10 @@
 
 The primary source of truth is Pydantic. Committed artifacts:
 
-- [`contracts/openapi.json`](contracts/openapi.json)
-- [`contracts/ws-events.schema.json`](contracts/ws-events.schema.json)
-- [`contracts/fixtures/`](contracts/fixtures/)
-- [`../frontend/src/lib/api/types.gen.ts`](../frontend/src/lib/api/types.gen.ts)
+- [`contracts/openapi.json`](../contracts/openapi.json)
+- [`contracts/ws-events.schema.json`](../contracts/ws-events.schema.json)
+- [`contracts/fixtures/`](../contracts/fixtures/)
+- [`../frontend/src/lib/api/types.gen.ts`](../../frontend/src/lib/api/types.gen.ts)
 
 Regenerate with `make contracts`. CI fails if the committed generated files drift.
 
@@ -221,7 +221,7 @@ Fixtures contain placeholder credentials, not usable secrets.
 ## Axiom (P3)
 
 - Full source of truth: `backend/app/schemas/axiom.py`, plus `InsightOut` from P2.
-- Examples: [`contracts/fixtures/axiom/`](contracts/fixtures/axiom/).
+- Examples: [`contracts/fixtures/axiom/`](../contracts/fixtures/axiom/).
 - Transcript import: professor-only, 1..400 segments by runtime config, max 8,000 chars each, `end_ms >= start_ms`.
 - Audio: multipart `file`, `chunk_index`, `start_ms`, `mime_type`; max 25 MiB; `completed` means transcription and persistence finished.
 - Replay start: 1..20 offsets, 20 s dedupe, lecture must be ended with a transcript.
