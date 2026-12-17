@@ -11,20 +11,35 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { formatDate } from "@/lib/format-date";
 import { useI18n } from "@/lib/i18n";
+import { hasValidReplayAccess } from "@/lib/storage/access";
 import { forgetLecture, listSessions, listConfirmedSignals, listStoredGapCards, type LocalSession } from "@/lib/storage/db";
+import { cn } from "@/lib/utils";
 
 type Entry = { session: LocalSession; signals: number; cards: number };
+
+// On a phone each row stacks into a block; from `sm` up it is a plain table.
+const th = "px-3 pb-2.5 text-left text-xs font-medium text-muted first:pl-0 last:pr-0";
+const td = "align-top max-sm:block max-sm:px-0 sm:px-3 sm:py-4 sm:first:pl-0 sm:last:pr-0";
+
+/**
+ * My materials: the lectures this device joined, as a working table. A compact title,
+ * one row per lecture with its counts and whether its review is still open, and the
+ * actions at the end of the row.
+ */
 export function LearningLibrary() {
-  const { t, locale } = useI18n();
+  const { t, tn, locale } = useI18n();
   const { push } = useToast();
   const [entries, setEntries] = useState<Entry[]>([]);
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<LocalSession | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [now] = useState(() => Date.now());
   const load = useCallback(async () => {
     const sessions = await listSessions();
-    return Promise.all(sessions.map(async (session) => ({ session, signals: (await listConfirmedSignals(session.lectureId)).length, cards: (await listStoredGapCards(session.lectureId)).length })));
+    const rows = await Promise.all(sessions.map(async (session) => ({ session, signals: (await listConfirmedSignals(session.lectureId)).length, cards: (await listStoredGapCards(session.lectureId)).length })));
+    // Newest first: the lecture just attended is the one a student comes back for.
+    return rows.sort((a, b) => b.session.joinedAt.localeCompare(a.session.joinedAt));
   }, []);
   useEffect(() => { let active = true; void load().then((data) => { if (active) { setEntries(data); setLoading(false); } }); return () => { active = false; }; }, [load]);
   async function clear() {
@@ -42,14 +57,16 @@ export function LearningLibrary() {
   }
   return <div className="app-page">
     <SiteHeader current="materials" />
-    <main id="main" className="container-page py-8 sm:py-12">
-      <div className="app-hero">
-        <h1 className="type-page-title">{t("materials.title")}</h1>
+    <main id="main" className="container-page py-8 sm:py-10">
+      <div className="flex items-baseline justify-between gap-4 border-b border-border pb-4">
+        <h1 id="materials-title" className="font-display text-2xl font-semibold tracking-tight sm:text-[1.75rem]">{t("materials.title")}</h1>
+        {!loading && entries.length ? <p className="text-sm tabular-nums text-muted">{tn("shell.count.lectures", entries.length)}</p> : null}
       </div>
       {message ? <p className="app-panel app-panel-mint mt-6 p-5 text-sm leading-6" role="status">{t(message)}</p> : null}
-      {loading ? <div className="app-panel mt-8 space-y-5 p-6 sm:p-8" role="status">
-        <p className="text-sm text-muted">{t("library.loading")}</p>
-        <Skeleton className="h-8 w-2/3" /><Skeleton className="h-28 w-full" />
+      {loading ? <div className="mt-2" role="status" aria-label={t("library.loading")}>
+        {[0, 1, 2].map((row) => <div key={row} className="flex items-center gap-6 border-b border-border/70 py-5">
+          <Skeleton className="h-5 w-2/5" /><Skeleton className="ml-auto h-5 w-16" /><Skeleton className="h-5 w-24" />
+        </div>)}
       </div> : !entries.length ? <div className="mt-8">
         <EmptyState
           icon={<Layers3 aria-hidden className="size-6" />}
@@ -57,26 +74,64 @@ export function LearningLibrary() {
           body={t("library.emptyBody")}
           action={<Link href="/#join" className={buttonClasses()}>{t("nav.join")}<ArrowRight aria-hidden className="size-4" /></Link>}
         />
-      </div> : <ul className="mt-8 grid gap-6 md:grid-cols-2">
-        {entries.map(({ session, signals, cards }) => <li key={session.lectureId} className="app-panel flex min-w-0 flex-col p-6 sm:p-8">
-          <h2 className="break-words text-2xl font-semibold leading-snug">{session.lecture.title}</h2>
-          <p className="mt-2 text-sm font-medium leading-6 text-muted">
-            {session.lecture.course_title ? <>{session.lecture.course_title}<span aria-hidden> · </span></> : null}
-            <time dateTime={session.joinedAt}>{formatDate(session.joinedAt, locale, { year: true })}</time>
-          </p>
-          <p className="mb-7 mt-1 text-sm leading-6 text-muted">{t("library.counts", { signals, cards })}</p>
-          <div className="mt-auto flex flex-wrap items-center gap-3 border-t border-border/70 pt-6">
-            <Link href={`/replay/${session.lectureId}`} className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-gradient-to-br from-primary to-primary-strong px-5 py-3 text-sm font-medium text-primary-foreground shadow-soft hover:brightness-110">
-              {t("learning.replay")}<ArrowRight aria-hidden className="size-4" />
-            </Link>
-            <Link href={`/materials/${session.lectureId}`} className="inline-flex min-h-12 items-center rounded-2xl border border-border bg-surface/70 px-5 py-3 text-sm font-semibold hover:bg-primary-soft">{t("learning.cards")}</Link>
-          </div>
-          {/* Deleting is not a review action: it sits apart, in the danger colour, behind a confirmation. */}
-          <button type="button" onClick={() => setSelected(session)} className="mt-3 inline-flex min-h-11 items-center gap-2 self-start rounded-lg px-1 text-sm font-semibold text-danger underline-offset-4 hover:underline">
-            <Trash2 aria-hidden className="size-4" />{t("library.clear")}
-          </button>
-        </li>)}
-      </ul>}
+      </div> : <table aria-labelledby="materials-title" className="mt-2 w-full border-collapse text-sm">
+        <thead className="max-sm:sr-only">
+          <tr className="border-b border-border">
+            <th scope="col" className={cn(th, "pt-4")}>{t("library.colLecture")}</th>
+            <th scope="col" className={cn(th, "pt-4")}>{t("library.colJoined")}</th>
+            <th scope="col" className={cn(th, "pt-4 text-right")}>{t("library.colSignals")}</th>
+            <th scope="col" className={cn(th, "pt-4 text-right")}>{t("library.colCards")}</th>
+            <th scope="col" className={cn(th, "pt-4")}>{t("library.colReview")}</th>
+            <th scope="col" className={cn(th, "pt-4")}><span className="sr-only">{t("library.colActions")}</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {entries.map(({ session, signals, cards }) => {
+            const open = hasValidReplayAccess(session, now);
+            const title = session.lecture.title;
+            return <tr key={session.lectureId} className="border-b border-border/70 max-sm:relative max-sm:flex max-sm:flex-wrap max-sm:gap-x-5 max-sm:gap-y-1.5 max-sm:py-4">
+              <th scope="row" className={cn(td, "text-left font-normal max-sm:w-full max-sm:pr-12")}>
+                <span className="block break-words text-base font-semibold leading-snug">{title}</span>
+                {session.lecture.course_title ? <span className="mt-0.5 block text-muted">{session.lecture.course_title}</span> : null}
+              </th>
+              <td className={cn(td, "whitespace-nowrap text-muted max-sm:w-full")}>
+                <time dateTime={session.joinedAt}>{formatDate(session.joinedAt, locale, { year: true })}</time>
+              </td>
+              <td className={cn(td, "tabular-nums sm:text-right max-sm:inline")}>
+                <span className="text-muted sm:hidden">{t("library.colSignals")} </span>{signals}
+              </td>
+              <td className={cn(td, "tabular-nums sm:text-right max-sm:inline")}>
+                <span className="text-muted sm:hidden">{t("library.colCards")} </span>{cards}
+              </td>
+              <td className={cn(td, "max-sm:w-full")}>
+                <span className="inline-flex items-center gap-2 whitespace-nowrap">
+                  <span aria-hidden className={cn("size-2 rounded-full", open ? "bg-good" : "bg-muted/50")} />
+                  {open
+                    ? t("library.openUntil", { date: formatDate(session.replayTokenExpiresAt, locale) })
+                    : <span className="text-muted">{t("library.closed")}</span>}
+                </span>
+              </td>
+              <td className={cn(td, "max-sm:w-full max-sm:pt-2")}>
+                <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap sm:justify-end">
+                  {open ? <Link href={`/replay/${session.lectureId}`} className={buttonClasses({ size: "sm" })}>{t("learning.replay")}</Link> : null}
+                  <Link href={`/materials/${session.lectureId}`} className={buttonClasses({ variant: "secondary", size: "sm" })}>{t("learning.cards")}</Link>
+                  {/* Deleting is not a review action: an icon in the danger colour, behind a confirmation.
+                      On a phone it sits in the row's top corner, beside the title. */}
+                  <button
+                    type="button"
+                    onClick={() => setSelected(session)}
+                    aria-label={t("library.clearNamed", { title })}
+                    title={t("library.clear")}
+                    className="grid size-11 shrink-0 place-items-center rounded-xl text-danger hover:bg-danger/10 max-sm:absolute max-sm:right-0 max-sm:top-2.5"
+                  >
+                    <Trash2 aria-hidden className="size-4" />
+                  </button>
+                </div>
+              </td>
+            </tr>;
+          })}
+        </tbody>
+      </table>}
       <Dialog open={Boolean(selected)} onClose={() => { if (!busy) setSelected(null); }} title={t("library.confirmTitle")} description={t("library.confirmBody")}>
         <div className="flex flex-wrap justify-end gap-3"><Button variant="secondary" disabled={busy} onClick={() => setSelected(null)} data-autofocus>{t("library.cancel")}</Button><Button variant="danger" disabled={busy} onClick={() => void clear()}>{t("library.confirm")}</Button></div>
       </Dialog>
