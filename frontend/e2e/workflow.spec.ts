@@ -32,6 +32,7 @@ test("professor and student complete the Signal to Ripple workflow", async ({
   await expect(student.getByTestId("lecture-title")).toHaveText(title, {
     timeout: 15_000,
   });
+  await expect(student.locator('main a[href="/privacy"]')).toHaveCount(0);
   await student.getByRole("button", { name: "Join lecture" }).click();
   await expect(student).toHaveURL(new RegExp(`/s/${lectureId}$`), {
     timeout: 15_000,
@@ -44,6 +45,10 @@ test("professor and student complete the Signal to Ripple workflow", async ({
     "ready",
     { timeout: 15_000 },
   );
+
+  // Privacy is said once, beside the button; the screen has no separate privacy link.
+  await expect(student.getByText("No name or account. Your name is never sent.")).toHaveCount(1);
+  await expect(student.locator('main a[href="/privacy"]')).toHaveCount(0);
 
   await student.getByTestId("signal-button").click();
   await expect(student.getByText("Signal received").first()).toBeVisible({

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, CheckCircle2, Clock3, History, LockKeyhole, ShieldCheck, WifiOff } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, Clock3, History, ShieldCheck, WifiOff } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -478,13 +478,6 @@ export function StudentLectureScreen({ lectureId }: { lectureId: string }) {
                 {t("student.history")}
               </button>
             ) : null}
-            <Link
-              href="/privacy"
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-primary hover:bg-primary-soft"
-            >
-              <LockKeyhole aria-hidden className="size-4" />
-              {t("nav.privacy")}
-            </Link>
           </div>
           {wsStatus === "closed" && !ended ? (
             <p className="text-xs text-muted">{t("student.passExpired")}</p>
@@ -507,7 +500,6 @@ export function StudentLectureScreen({ lectureId }: { lectureId: string }) {
           <EmptyState
             icon={<History aria-hidden className="size-6" />}
             title={t("student.historyEmpty")}
-            body={t("student.historyLocalNote")}
             headingLevel={3}
             framed={false}
           />
@@ -528,9 +520,6 @@ export function StudentLectureScreen({ lectureId }: { lectureId: string }) {
                 </li>
               ))}
             </ul>
-            <p className="mt-4 text-sm leading-6 text-muted">
-              {t("student.historyLocalNote")}
-            </p>
           </>
         )}
         <div className="mt-5 rounded-2xl border border-accent/40 bg-accent/10 p-4 text-sm leading-6">

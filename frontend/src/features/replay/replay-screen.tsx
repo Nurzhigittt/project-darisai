@@ -324,7 +324,6 @@ function ReplayContent({ lectureId }: { lectureId: string }) {
         <p className="mt-4 max-w-2xl text-base leading-7 text-muted sm:text-lg">{t("replay.subtitle")}</p>
       </div>
       <StudentLectureTabs lectureId={lectureId} current="review" className="mt-4" />
-      <p className="app-panel app-panel-mint mt-5 p-5 text-sm leading-6 text-muted">{t("replay.localNote")}</p>
       {offline ? <p role="status" className="app-panel app-panel-rose mt-4 flex gap-3 p-5 text-sm leading-6"><WifiOff aria-hidden className="size-5 shrink-0" />{t("replay.offline")}</p> : null}
       {storageError ? <p role="alert" className="app-panel app-panel-rose mt-4 p-5 text-sm leading-6">{t("replay.storageError")}</p> : null}
       {loading ? <div role="status" aria-label={t("replay.loading")} className="app-panel mt-8 space-y-5 p-6 sm:p-8"><Skeleton className="h-20" /><Skeleton className="h-60" /><span className="sr-only">{t("replay.loading")}</span></div> : <>

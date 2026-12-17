@@ -12,7 +12,7 @@ export function EmptyState({
 }: {
   icon?: ReactNode;
   title: string;
-  body: string;
+  body?: string;
   action?: ReactNode;
   /** Pick the level that follows the page's outline; h2 when the state sits right under the h1. */
   headingLevel?: 2 | 3;
@@ -28,7 +28,7 @@ export function EmptyState({
         </div>
       ) : null}
       <Heading className="text-lg font-medium">{title}</Heading>
-      <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted">{body}</p>
+      {body ? <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted">{body}</p> : null}
       {action ? <div className="mt-5">{action}</div> : null}
     </div>
   );

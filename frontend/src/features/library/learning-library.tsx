@@ -45,7 +45,6 @@ export function LearningLibrary() {
     <main id="main" className="container-page py-8 sm:py-12">
       <div className="app-hero">
         <h1 className="type-page-title">{t("materials.title")}</h1>
-        <p className="mt-4 max-w-2xl text-base leading-7 text-muted sm:text-lg">{t("library.local")}</p>
       </div>
       {message ? <p className="app-panel app-panel-mint mt-6 p-5 text-sm leading-6" role="status">{t(message)}</p> : null}
       {loading ? <div className="app-panel mt-8 space-y-5 p-6 sm:p-8" role="status">

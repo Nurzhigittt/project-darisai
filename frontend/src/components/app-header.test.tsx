@@ -68,10 +68,12 @@ describe("AppHeader", () => {
 
   it("offers the lecturer login on public pages, in Kazakh too", async () => {
     localStorage.setItem("daris.locale", "kk");
-    wrap(<AppHeader variant="public" current="privacy" />);
+    wrap(<AppHeader variant="public" current="materials" />);
     expect(await screen.findByRole("link", { name: label("shell.nav.teacherLogin", "kk") })).toHaveAttribute("href", "/login");
     const nav = screen.getByRole("navigation", { name: label("nav.main", "kk") });
-    expect(within(nav).getByRole("link", { name: label("shell.nav.privacy", "kk") })).toHaveAttribute("aria-current", "page");
+    expect(within(nav).getByRole("link", { name: label("shell.nav.materials", "kk") })).toHaveAttribute("aria-current", "page");
+    // Privacy lives in the footer only, not in the main navigation.
+    expect(within(nav).queryByRole("link", { name: label("shell.nav.privacy", "kk") })).not.toBeInTheDocument();
   });
 });
 

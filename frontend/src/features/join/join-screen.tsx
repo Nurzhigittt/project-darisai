@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Check, Clock3, LockKeyhole, ShieldCheck, WifiOff } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Clock3, LockKeyhole, WifiOff } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
@@ -254,12 +254,6 @@ export function JoinScreen({ code }: { code: string }) {
                       ? t("join.scheduled")
                       : t("student.live")}
                   </li>
-                  <li className="flex items-center gap-3 text-muted">
-                    <span className="grid size-8 shrink-0 place-items-center rounded-xl border border-border bg-surface/70">
-                      <ShieldCheck aria-hidden className="size-3.5" />
-                    </span>
-                    {t("join.anonymous")}
-                  </li>
                 </ol>
                 {joinError ? (
                   <Banner tone="warning" className="mt-5">
@@ -274,12 +268,9 @@ export function JoinScreen({ code }: { code: string }) {
                 >
                   {joining ? t("join.joining") : t("join.cta")}
                 </Button>
-                <p className="mt-3 text-center text-xs text-muted">
-                  {preview.lecture.status === "scheduled" ? <>{t("join.waitForStart")}{" "}</> : null}
-                  <Link href="/privacy" className="font-semibold text-primary underline">
-                    {t("join.privacy")}
-                  </Link>
-                </p>
+                {preview.lecture.status === "scheduled" ? (
+                  <p className="mt-3 text-center text-xs text-muted">{t("join.waitForStart")}</p>
+                ) : null}
               </>
             ) : null}
 

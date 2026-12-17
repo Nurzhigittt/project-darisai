@@ -223,7 +223,6 @@ function GapCardsContent({ lectureId }: { lectureId: string }) {
         <p className="mt-4 max-w-2xl text-base leading-7 text-muted sm:text-lg">{t("gapcards.subtitle")}</p>
       </div>
       <StudentLectureTabs lectureId={lectureId} current="cards" className="mt-4" />
-      <p className="app-panel app-panel-mint mt-5 p-5 text-sm leading-6 text-muted">{t("gapcards.localNotice")}</p>
       {offline ? <p role="status" className="app-panel app-panel-rose mt-4 flex items-center gap-3 p-5 text-sm leading-6"><WifiOff aria-hidden className="size-5 shrink-0" />{t("gapcards.offline")}</p> : null}
       <p role="status" aria-live="polite" className="mt-4 text-sm font-medium">{message ? t(message) : ""}</p>
       {error ? <p role="alert" className="app-panel app-panel-rose mb-4 p-5 text-sm leading-6">{t(error)}</p> : null}

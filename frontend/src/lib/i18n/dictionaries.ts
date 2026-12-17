@@ -107,11 +107,8 @@ export const dictionaries: Record<Locale, Dictionary> = {
     "join.failed": "Could not join. Try again.",
     "join.title": "Join without a name",
     "join.codeLabel": "Lecture code",
-    "join.anonymous":
-      "No account is created. The server receives only a temporary pseudonymous token.",
     "join.cta": "Join lecture",
     "join.joining": "Creating your temporary pass…",
-    "join.privacy": "What is stored?",
     "join.waiting": "Waiting for the lecturer to begin",
     "join.waitForStart": "After you join, the “I don’t understand” button turns on when the lecture starts.",
     "join.scheduled": "The lecture has not started yet.",
@@ -142,8 +139,6 @@ export const dictionaries: Record<Locale, Dictionary> = {
     "student.history": "My signals",
     "student.historyEmpty": "No confirmed signals yet. Press “I don’t understand” during a live lecture.",
     "student.historyEntry": "Signal at {time}",
-    "student.historyLocalNote":
-      "Only moments confirmed by the server are saved here. This history stays on this device.",
     "student.historyClearWarning":
       "Clearing your browser data will remove this local study history.",
     "student.rejoin": "Join again",
@@ -389,11 +384,8 @@ export const dictionaries: Record<Locale, Dictionary> = {
     "join.failed": "Не удалось войти. Попробуйте снова.",
     "join.title": "Вход без имени",
     "join.codeLabel": "Код лекции",
-    "join.anonymous":
-      "Аккаунт не создаётся. Сервер получает только временный псевдонимный токен.",
     "join.cta": "Войти на лекцию",
     "join.joining": "Создаём временный пропуск…",
-    "join.privacy": "Что хранится?",
     "join.waiting": "Ждём начала лекции",
     "join.waitForStart": "После входа кнопка «Я не понимаю» включится, когда лекция начнётся.",
     "join.scheduled": "Лекция ещё не началась.",
@@ -424,8 +416,6 @@ export const dictionaries: Record<Locale, Dictionary> = {
     "student.history": "Мои сигналы",
     "student.historyEmpty": "Подтверждённых сигналов пока нет. Нажмите «Я не понимаю» на лекции.",
     "student.historyEntry": "Сигнал в {time}",
-    "student.historyLocalNote":
-      "Здесь сохраняются только подтверждённые сервером моменты. История остаётся на устройстве.",
     "student.historyClearWarning":
       "Очистка данных браузера удалит эту локальную историю.",
     "student.rejoin": "Войти снова",
@@ -669,11 +659,8 @@ export const dictionaries: Record<Locale, Dictionary> = {
     "join.failed": "Қосылу мүмкін болмады. Қайталап көріңіз.",
     "join.title": "Атсыз қосылу",
     "join.codeLabel": "Дәріс коды",
-    "join.anonymous":
-      "Аккаунт жасалмайды. Сервер тек уақытша бүркеншік токенді алады.",
     "join.cta": "Дәріске кіру",
     "join.joining": "Уақытша рұқсат жасалуда…",
-    "join.privacy": "Не сақталады?",
     "join.waiting": "Оқытушының бастауын күтудеміз",
     "join.waitForStart": "Қосылғаннан кейін «Түсінбедім» батырмасы дәріс басталғанда қосылады.",
     "join.scheduled": "Дәріс әлі басталған жоқ.",
@@ -704,8 +691,6 @@ export const dictionaries: Record<Locale, Dictionary> = {
     "student.history": "Менің сигналдарым",
     "student.historyEmpty": "Расталған сигнал жоқ. Дәріс кезінде «Түсінбедім» басыңыз.",
     "student.historyEntry": "{time} кезіндегі сигнал",
-    "student.historyLocalNote":
-      "Мұнда тек сервер растаған сәттер сақталады. Тарих осы құрылғыда қалады.",
     "student.historyClearWarning":
       "Браузер деректерін тазалау осы жергілікті тарихты жояды.",
     "student.rejoin": "Қайта қосылу",

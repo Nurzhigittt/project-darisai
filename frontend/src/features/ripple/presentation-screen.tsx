@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Expand, LockKeyhole, Moon, Sun } from "lucide-react";
+import { ArrowLeft, Expand, Moon, Sun } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback } from "react";
@@ -134,14 +134,10 @@ export function PresentationScreen({ lectureId }: { lectureId: string }) {
             {t("prof.live.openSite", { host: joinHost(lecture.join_url) })}
           </p>
           <p className="mt-2 max-w-xl text-[clamp(1.125rem,1.6vw,1.5rem)] leading-relaxed text-foreground/90">
-            {/* How to join; the line below says, once, that no account is made. */}
+            {/* How to join. */}
             {t("prof.live.joinWays")}
           </p>
         </div>
-        <p className={`inline-flex items-center gap-3 text-[clamp(1rem,1.3vw,1.25rem)] text-foreground/80 ${styles.presentationPrivacy}`}>
-          <LockKeyhole aria-hidden className="size-5 shrink-0" />
-          {t("join.anonymous")}
-        </p>
       </main>
     </div>
   );

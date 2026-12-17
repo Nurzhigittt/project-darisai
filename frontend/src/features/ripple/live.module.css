@@ -165,7 +165,7 @@
 
 .presentationMain {
   display: grid;
-  grid-template-areas: "heading qr" "code qr" "privacy qr";
+  grid-template-areas: "heading qr" "code qr";
   grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
   align-content: center;
   align-items: center;
@@ -182,7 +182,6 @@
 .presentationQr svg { display: block; width: 100%; height: auto; }
 .presentationCode { grid-area: code; }
 .presentationCodeValue { --join-tracking: 0.13em; font-size: clamp(2.5rem, 6.5vw, 5.5rem); line-height: 1.1; letter-spacing: var(--join-tracking); }
-.presentationPrivacy { grid-area: privacy; }
 
 @media (max-width: 1023px) {
   .workspace { grid-template-columns: 1fr; }

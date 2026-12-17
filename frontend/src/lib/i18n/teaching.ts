@@ -1,6 +1,5 @@
 export const teachingDictionaries = {
   en: {
-    "library.local": "Confirmed moments, conversations and cards are stored on this device. They do not sync to another browser. The review needs valid lecture access and a connection.",
     "library.loading": "Loading local history…",
     "library.empty": "Your lecture materials will appear here",
     "library.emptyBody": "After a lecture you joined, the moments you marked and the cards you saved appear here. They stay on this device; nothing is sent to an account.",
@@ -23,7 +22,6 @@ export const teachingDictionaries = {
     "teaching.related": "Related course tools",
   },
   ru: {
-    "library.local": "Подтверждённые моменты, диалоги и карточки хранятся на этом устройстве и не синхронизируются с другим браузером. Для разбора нужны действующий доступ к лекции и сеть.",
     "library.loading": "Загрузка локальной истории…",
     "library.empty": "Здесь появятся материалы ваших лекций",
     "library.emptyBody": "После лекции, к которой вы подключились, здесь появятся отмеченные моменты и сохранённые карточки. Они остаются на этом устройстве и не привязываются к аккаунту.",
@@ -46,7 +44,6 @@ export const teachingDictionaries = {
     "teaching.related": "Инструменты курса",
   },
   kk: {
-    "library.local": "Расталған сәттер, диалогтар және карточкалар осы құрылғыда сақталады, басқа браузермен синхрондалмайды. Талдау үшін дәріске жарамды рұқсат пен желі қажет.",
     "library.loading": "Жергілікті тарих жүктелуде…",
     "library.empty": "Дәріс материалдарыңыз осында пайда болады",
     "library.emptyBody": "Қосылған дәрістен кейін мұнда белгіленген сәттер мен сақталған карточкалар пайда болады. Олар осы құрылғыда қалады, ешбір аккаунтқа жіберілмейді.",

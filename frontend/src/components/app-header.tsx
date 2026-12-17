@@ -9,7 +9,6 @@ import {
   LogIn,
   LogOut,
   Menu,
-  ShieldCheck,
   X,
 } from "lucide-react";
 import Link from "next/link";
@@ -102,7 +101,6 @@ function PublicHeader({ current }: { current: PublicSection | null }) {
   const items: Item[] = [
     { id: "home", href: "/", label: t("shell.nav.home"), icon: <Home aria-hidden className="size-4" /> },
     { id: "materials", href: "/materials", label: t("shell.nav.materials"), icon: <FolderOpen aria-hidden className="size-4" /> },
-    { id: "privacy", href: "/privacy", label: t("shell.nav.privacy"), icon: <ShieldCheck aria-hidden className="size-4" /> },
   ];
   return (
     <header
@@ -264,14 +262,6 @@ export function AccountMenu({ onSignOut }: { onSignOut?: () => void }) {
             <LanguageSwitcher />
             <ThemeSwitcher />
           </div>
-          <Link
-            role="menuitem"
-            href="/privacy"
-            className="flex min-h-11 items-center gap-3 rounded-xl px-3 hover:bg-primary-soft/60"
-          >
-            <ShieldCheck aria-hidden className="size-4" />
-            {t("shell.account.privacy")}
-          </Link>
           <div aria-hidden className="mx-1 my-1 h-px bg-border" />
           <button
             role="menuitem"

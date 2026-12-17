@@ -94,7 +94,7 @@ test("landing: Kazakh dark theme fits 320px with accessible menu and form states
   await expect(panel.getByRole("link", { name: label("kk", "materials.title"), exact: true }))
     .toHaveAttribute("href", "/materials");
   await assertAccessibleAndFits(page);
-  await panel.getByRole("link", { name: label("kk", "shell.nav.privacy"), exact: true }).focus();
+  await panel.getByRole("link", { name: label("kk", "materials.title"), exact: true }).focus();
   await page.keyboard.press("Escape");
   await expect(panel).toHaveCount(0);
   await expect(page.getByRole("button", { name: label("kk", "nav.menu"), exact: true })).toBeFocused();
