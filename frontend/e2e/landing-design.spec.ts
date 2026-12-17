@@ -125,3 +125,15 @@ test("landing: English 390px join link returns keyboard focus to the code field"
   await expect(page.getByLabel(copy.join.label)).toBeFocused();
   await assertAccessibleAndFits(page);
 });
+
+test("landing: the hero title fits on two lines in every language and width", async ({ page }) => {
+  for (const locale of ["en", "ru", "kk"] as const) {
+    for (const width of [320, 360, 390, 768, 1024, 1366, 1440]) {
+      await openLanding(page, locale, width);
+      // Height over line height counts rendered lines; the accent underline is absolutely placed.
+      const lines = await page.locator("#hero-title").evaluate((heading) =>
+        Math.round(heading.getBoundingClientRect().height / parseFloat(getComputedStyle(heading).lineHeight)));
+      expect(lines, `${locale} at ${width}px`).toBeLessThanOrEqual(2);
+    }
+  }
+});

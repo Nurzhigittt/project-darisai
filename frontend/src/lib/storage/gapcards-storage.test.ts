@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { addPendingSignal, allocateClientSeq, clearLectureHistory, getHistoryRevision, getSession, listConfirmedSignals, listPendingSignals, listReplayProgress, listStoredGapCards, nextGapCardReview, recordConfirmedSignal, resetLocalDbForTests, reviewStoredGapCard, saveReplayProgress, saveSession, saveStoredGapCards, setCooldownUntil, type LocalSession, type StoredGapCard, type StoredReplayProgress } from "@/lib/storage/db";
+import { addPendingSignal, allocateClientSeq, clearLectureHistory, forgetLecture, listSessions, getHistoryRevision, getSession, listConfirmedSignals, listPendingSignals, listReplayProgress, listStoredGapCards, nextGapCardReview, recordConfirmedSignal, resetLocalDbForTests, reviewStoredGapCard, saveReplayProgress, saveSession, saveStoredGapCards, setCooldownUntil, type LocalSession, type StoredGapCard, type StoredReplayProgress } from "@/lib/storage/db";
 
 const lectureId = "storage-gap-lecture";
 const card: StoredGapCard = { id: "local-card", lectureId, front: "What changes?", quote: "The force changes.", offsetMs: 12000, createdAt: "2026-11-26T10:00:00Z" };
@@ -57,6 +57,28 @@ describe("local review storage", () => {
     expect(nextGapCardReview(again?.review, "hard", now)).toMatchObject({ box: 1, reviewCount: 4, dueAt: "2026-11-27T10:00:00.000Z" });
     await resetLocalDbForTests();
     expect((await listStoredGapCards(lectureId))[0]?.review).toEqual(again?.review);
+  });
+
+  it("forgets one lecture entirely and refuses a stale screen's write afterwards", async () => {
+    await saveSession(session);
+    await saveSession({ ...session, lectureId: "other-lecture", lecture: { ...session.lecture, id: "other-lecture" } });
+    await recordConfirmedSignal({ id: "sig", lectureId, clientSeq: 1, offsetMs: 5000, acceptedAt: "2026-11-26T10:00:05Z" });
+    await addPendingSignal({ id: "pend", lectureId, clientSeq: 2, createdAt: 1764151209000, clientTsMs: 1764151209000 });
+    await saveStoredGapCards(lectureId, [card]);
+    await saveReplayProgress(progress);
+    const revisionSeenByAnOpenScreen = await getHistoryRevision(lectureId);
+
+    expect(await forgetLecture(lectureId)).toBe(true);
+
+    expect(await getSession(lectureId)).toBeNull();
+    expect((await listSessions()).map((item) => item.lectureId)).toEqual(["other-lecture"]);
+    expect(await listConfirmedSignals(lectureId)).toEqual([]);
+    expect(await listPendingSignals(lectureId)).toEqual([]);
+    expect(await listStoredGapCards(lectureId)).toEqual([]);
+    expect(await listReplayProgress(lectureId)).toEqual([]);
+    expect(await saveReplayProgress(progress, revisionSeenByAnOpenScreen)).toBe(false);
+    expect(await saveStoredGapCards(lectureId, [card], revisionSeenByAnOpenScreen)).toBe(false);
+    expect(await listStoredGapCards(lectureId)).toEqual([]);
   });
 
   it("does not store extra signed credentials and clears both Replay and card history per lecture", async () => {

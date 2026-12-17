@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/error-state";
 import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import {
@@ -32,8 +33,6 @@ const RECENT_LIMIT = 8;
 /** Search and the course filter appear once the list is long enough to need them. */
 const FILTER_FROM = 6;
 
-const filterSelectClass =
-  "min-h-12 w-full rounded-xl border border-control bg-surface px-4 text-base font-normal outline-none focus:border-primary focus:ring-1 focus:ring-primary";
 
 export function ProfessorHomeScreen() {
   const { t, tn } = useI18n();
@@ -258,7 +257,7 @@ export function ProfessorHomeScreen() {
                   </button>
                 </div>
                 {lectures.length >= FILTER_FROM ? (
-                  <div role="search" className="mt-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_14rem]">
+                  <div role="search" className="mt-4 grid items-start gap-3 sm:grid-cols-[minmax(0,1fr)_14rem]">
                     <Input
                       type="search"
                       label={t("lectures.search")}
@@ -267,15 +266,12 @@ export function ProfessorHomeScreen() {
                       value={query}
                       onChange={(event) => setQuery(event.target.value)}
                     />
-                    <label className="block space-y-2 text-sm font-semibold">
-                      {t("lectures.filterCourse")}
-                      <select value={courseFilter} onChange={(event) => setCourseFilter(event.target.value)} className={filterSelectClass}>
-                        <option value="">{t("lectures.everyCourse")}</option>
-                        {courses.map((course) => (
-                          <option key={course.id} value={course.id}>{course.title}</option>
-                        ))}
-                      </select>
-                    </label>
+                    <Select label={t("lectures.filterCourse")} value={courseFilter} onChange={(event) => setCourseFilter(event.target.value)}>
+                      <option value="">{t("lectures.everyCourse")}</option>
+                      {courses.map((course) => (
+                        <option key={course.id} value={course.id}>{course.title}</option>
+                      ))}
+                    </Select>
                     <p className="sr-only" aria-live="polite">
                       {filtering ? t("lectures.matches", { count: filteredLectures.length }) : ""}
                     </p>

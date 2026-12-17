@@ -28,7 +28,7 @@ const stateClasses: Record<SignalVisualState, string> = {
   connecting: "border-border bg-surface text-muted",
   // Palette greens only; the 2 px edge keeps at least 3:1 against the card in both themes.
   ready:
-    "border-2 border-good bg-good-fill bg-[radial-gradient(circle_at_32%_18%,var(--good-fill-hi)_0%,var(--good-fill)_64%)] text-good-ink shadow-[0_18px_50px_-22px_rgb(var(--good-rgb)/0.7)] hover:brightness-105",
+    "border-2 border-good bg-good-fill bg-[radial-gradient(circle_at_32%_18%,var(--good-fill-hi)_0%,var(--good-fill)_64%)] text-good-ink shadow-[0_14px_36px_-18px_rgb(var(--good-rgb)/0.55)] hover:brightness-[1.03] hover:shadow-[0_18px_44px_-18px_rgb(var(--good-rgb)/0.6)]",
   sending: "border-primary/30 bg-primary text-primary-foreground",
   accepted: "border-2 border-good/70 bg-good-soft text-good-ink",
   cooldown: "border-border bg-surface-raised text-foreground",
@@ -88,11 +88,13 @@ export function SignalButton({
     );
 
   return (
-    <div className="relative isolate flex flex-col items-center">
+    <div className="flex flex-col items-center">
+      {/* The halo hugs the circle only, so it never runs under the label below. */}
+      <div className="relative isolate">
       {state === "ready" ? (
         <span
           aria-hidden
-          className="absolute -inset-4 -z-10 rounded-full border border-ripple-low/15 bg-ripple-low/5 motion-safe:animate-breathe"
+          className="absolute -inset-3 -z-10 rounded-full bg-good/10 motion-safe:animate-breathe"
         />
       ) : null}
       <button
@@ -117,9 +119,9 @@ export function SignalButton({
         data-state={state}
         className={cn(
           "relative grid size-[min(66vw,286px)] touch-manipulation place-items-center rounded-full border",
-          "before:pointer-events-none before:absolute before:inset-2 before:rounded-full before:border before:border-white/25",
-          "transition-[transform,background-color,box-shadow] duration-200",
-          interactive ? "active:scale-[0.97]" : "cursor-default",
+          "transition-[transform,background-color,box-shadow,filter] duration-200 ease-out",
+          "focus-visible:outline-offset-[6px]",
+          interactive ? "hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.97]" : "cursor-default",
           stateClasses[state],
         )}
       >
@@ -157,6 +159,7 @@ export function SignalButton({
           <span className="sr-only">{label}</span>
         </span>
       </button>
+      </div>
       <p
         aria-hidden
         className="mt-6 max-w-[18rem] text-balance text-center text-[clamp(1.25rem,4.8vw,1.6rem)] font-semibold leading-tight"

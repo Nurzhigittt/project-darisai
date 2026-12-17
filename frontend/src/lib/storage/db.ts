@@ -316,6 +316,34 @@ export async function clearLectureHistory(lectureId: string): Promise<boolean> {
   }
 }
 
+/**
+ * Removes everything this device holds for one lecture, the lecture itself included, so it leaves
+ * the student's list. Open Replay or card screens notice: their guarded writes need the session.
+ */
+export async function forgetLecture(lectureId: string): Promise<boolean> {
+  try {
+    const db = await getDb();
+    const tx = db.transaction(["sessions", "signals", "pending", "gapcards", "replay"], "readwrite");
+    const [signals, pending, gapcards, replay] = await Promise.all([
+      tx.objectStore("signals").index("by-lecture").getAllKeys(lectureId),
+      tx.objectStore("pending").index("by-lecture").getAllKeys(lectureId),
+      tx.objectStore("gapcards").index("by-lecture").getAllKeys(lectureId),
+      tx.objectStore("replay").index("by-lecture").getAllKeys(lectureId),
+    ]);
+    await Promise.all([
+      tx.objectStore("sessions").delete(lectureId),
+      ...signals.map((id) => tx.objectStore("signals").delete(id)),
+      ...pending.map((id) => tx.objectStore("pending").delete(id)),
+      ...gapcards.map((id) => tx.objectStore("gapcards").delete(id)),
+      ...replay.map((id) => tx.objectStore("replay").delete(id)),
+    ]);
+    await tx.done;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 // Cards stored before citations carried a kind are transcript citations.
 function withCitationKind(card: StoredGapCard): StoredGapCard {
   const citation = card.citation as (Partial<Pick<Citation, "kind">> & Omit<Citation, "kind">) | undefined;

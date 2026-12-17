@@ -6,13 +6,11 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast";
 import { api, ApiError, type Course } from "@/lib/api/client";
 import { useProfessorSession } from "@/lib/hooks/use-professor-session";
 import { useI18n } from "@/lib/i18n";
-
-export const selectClass =
-  "min-h-12 w-full rounded-xl border border-control bg-surface px-4 text-base font-normal outline-none focus:border-primary focus:ring-1 focus:ring-primary";
 
 type Language = "en" | "ru" | "kk";
 
@@ -84,16 +82,13 @@ export function NewLectureDialog({
   return (
     <Dialog open={open} onClose={onClose} title={t("prof.home.new")} closeLabel={t("common.close")}>
       <form onSubmit={createLecture} className="space-y-4 pb-5" noValidate>
-        <label className="block space-y-2 text-sm font-semibold">
-          {t("prof.home.course")}
-          <select value={courseId} onChange={(event) => setCourseId(event.target.value)} className={selectClass}>
-            {courses.map((course) => (
-              <option key={course.id} value={course.id}>
-                {course.title}
-              </option>
-            ))}
-          </select>
-        </label>
+        <Select label={t("prof.home.course")} value={courseId} onChange={(event) => setCourseId(event.target.value)}>
+          {courses.map((course) => (
+            <option key={course.id} value={course.id}>
+              {course.title}
+            </option>
+          ))}
+        </Select>
         <Input
           label={t("prof.home.lectureTitle")}
           value={title}
@@ -107,18 +102,15 @@ export function NewLectureDialog({
           minLength={2}
           maxLength={200}
         />
-        <label className="block space-y-2 text-sm font-semibold">
-          {t("prof.home.language")}
-          <select
-            value={language}
-            onChange={(event) => setLanguage(event.target.value as Language)}
-            className={selectClass}
-          >
-            <option value="en">English</option>
-            <option value="ru">Русский</option>
-            <option value="kk">Қазақша</option>
-          </select>
-        </label>
+        <Select
+          label={t("prof.home.language")}
+          value={language}
+          onChange={(event) => setLanguage(event.target.value as Language)}
+        >
+          <option value="en">English</option>
+          <option value="ru">Русский</option>
+          <option value="kk">Қазақша</option>
+        </Select>
         {/* A spoken way out next to the action, not only the corner ×. */}
         <div className="flex flex-col-reverse gap-3 pt-1 sm:flex-row sm:justify-end">
           <Button type="button" variant="ghost" size="lg" onClick={onClose} disabled={creating}>

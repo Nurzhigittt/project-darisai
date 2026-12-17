@@ -8,13 +8,15 @@ import { Button, buttonClasses } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useToast } from "@/components/ui/toast";
 import { formatDate } from "@/lib/format-date";
 import { useI18n } from "@/lib/i18n";
-import { clearLectureHistory, listSessions, listConfirmedSignals, listStoredGapCards, type LocalSession } from "@/lib/storage/db";
+import { forgetLecture, listSessions, listConfirmedSignals, listStoredGapCards, type LocalSession } from "@/lib/storage/db";
 
 type Entry = { session: LocalSession; signals: number; cards: number };
 export function LearningLibrary() {
   const { t, locale } = useI18n();
+  const { push } = useToast();
   const [entries, setEntries] = useState<Entry[]>([]);
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<LocalSession | null>(null);
@@ -29,10 +31,12 @@ export function LearningLibrary() {
     if (!selected || busy) return;
     setBusy(true); setMessage(null);
     try {
-      const cleared = await clearLectureHistory(selected.lectureId);
+      const removed = await forgetLecture(selected.lectureId);
       const next = await load(); setEntries(next);
-      const entry = next.find((item) => item.session.lectureId === selected.lectureId);
-      setMessage(!cleared || entry && (entry.signals || entry.cards) ? "library.clearFailed" : "library.cleared");
+      const stillListed = next.some((item) => item.session.lectureId === selected.lectureId);
+      // Success shows as a toast, visible wherever the list is scrolled; a failure stays on the page.
+      if (!removed || stillListed) setMessage("library.clearFailed");
+      else push({ title: t("library.cleared"), tone: "success" });
       setSelected(null);
     } catch { setMessage("library.clearFailed"); } finally { setBusy(false); }
   }
@@ -75,7 +79,7 @@ export function LearningLibrary() {
         </li>)}
       </ul>}
       <Dialog open={Boolean(selected)} onClose={() => { if (!busy) setSelected(null); }} title={t("library.confirmTitle")} description={t("library.confirmBody")}>
-        <div className="flex flex-wrap justify-end gap-3"><Button variant="secondary" disabled={busy} onClick={() => setSelected(null)} data-autofocus>{t("library.cancel")}</Button><Button variant="danger" disabled={busy} onClick={() => void clear()}>{t("library.clear")}</Button></div>
+        <div className="flex flex-wrap justify-end gap-3"><Button variant="secondary" disabled={busy} onClick={() => setSelected(null)} data-autofocus>{t("library.cancel")}</Button><Button variant="danger" disabled={busy} onClick={() => void clear()}>{t("library.confirm")}</Button></div>
       </Dialog>
     </main>
     <SiteFooter />

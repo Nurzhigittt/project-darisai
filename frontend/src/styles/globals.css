@@ -253,6 +253,13 @@
     background: var(--primary-strong);
   }
 
+  /* The gradient is a background-image, so a disabled background-color alone would sit under it
+     and leave muted text on berry (1.0:1). Replace the whole background instead: 6.0:1 light, 5.8:1 dark. */
+  .app-primary-button:disabled {
+    background: var(--neutral-soft);
+    box-shadow: none;
+  }
+
   .app-dialog-heading {
     background: linear-gradient(115deg, rgb(var(--wash-mint) / 0.2), rgb(var(--wash-accent) / 0.16));
   }

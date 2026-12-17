@@ -69,7 +69,7 @@ export const landingCopy: Record<"en" | "ru" | "kk", LandingCopy> = {
       close: "Close menu"
     },
     hero: {
-      title: "Didn’t understand everything?",
+      title: "Didn’t get it?",
       accent: "That’s okay.",
       body: "Join your lecture and tap “I don’t understand” when you need an explanation. Your lecturer sees the audience’s combined signal.",
       teacherCta: "Lecturer login",
@@ -291,7 +291,7 @@ export const landingCopy: Record<"en" | "ru" | "kk", LandingCopy> = {
       close: "Мәзірді жабу"
     },
     hero: {
-      title: "Түсінбей қалдыңыз ба?",
+      title: "Түсінбедіңіз бе?",
       accent: "Ондай болады.",
       body: "Дәріске қосылып, түсіндіру қажет болса, «Түсінбедім» батырмасын басыңыз. Оқытушы аудиторияның ортақ белгісін көреді.",
       teacherCta: "Оқытушы кабинеті",
