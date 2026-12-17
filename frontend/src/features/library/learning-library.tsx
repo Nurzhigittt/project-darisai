@@ -60,7 +60,10 @@ export function LearningLibrary() {
     <main id="main" className="container-page py-8 sm:py-10">
       <div className="flex items-baseline justify-between gap-4 border-b border-border pb-4">
         <h1 id="materials-title" className="font-display text-2xl font-semibold tracking-tight sm:text-[1.75rem]">{t("materials.title")}</h1>
-        {!loading && entries.length ? <p className="text-sm tabular-nums text-muted">{tn("shell.count.lectures", entries.length)}</p> : null}
+        {!loading && entries.length ? <div className="flex items-baseline gap-4">
+          <p className="text-sm tabular-nums text-muted">{tn("shell.count.lectures", entries.length)}</p>
+          <Link href="/materials/cards" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary underline-offset-4 hover:underline">{t("gapcards.allTitle")}<ArrowRight aria-hidden className="size-4" /></Link>
+        </div> : null}
       </div>
       {message ? <p className="app-panel app-panel-mint mt-6 p-5 text-sm leading-6" role="status">{t(message)}</p> : null}
       {loading ? <div className="mt-2" role="status" aria-label={t("library.loading")}>

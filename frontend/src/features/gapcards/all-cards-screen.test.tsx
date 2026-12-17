@@ -1,0 +1,78 @@
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { AllCardsScreen } from "@/features/gapcards/all-cards-screen";
+import { I18nProvider } from "@/lib/i18n";
+import { dictionaries } from "@/lib/i18n/dictionaries";
+import * as storage from "@/lib/storage/db";
+import { ThemeProvider } from "@/lib/theme";
+
+const label = (key: string) => dictionaries.en[key] ?? key;
+
+async function seedLecture(id: string, title: string, front: string, replayOpen = true) {
+  await storage.saveSession({
+    lectureId: id, joinCode: "ABC123", signalToken: "test-only", replayToken: "test-only",
+    lecture: { id, title, language: "en", status: "ended", course_title: "Physics" },
+    wsUrl: "ws://localhost/ws", joinedAt: new Date().toISOString(), signalTokenExpiresAt: new Date().toISOString(),
+    replayTokenExpiresAt: new Date(Date.now() + (replayOpen ? 3600_000 : -3600_000)).toISOString(), nextSeq: 1, cooldownUntil: 0,
+  });
+  await storage.saveStoredGapCards(id, [{ id: `${id}:card`, lectureId: id, front, quote: `Quote for ${title}`, offsetMs: 30_000, createdAt: new Date().toISOString(), conceptTitle: title }]);
+}
+
+const view = () => render(<I18nProvider><ThemeProvider><AllCardsScreen /></ThemeProvider></I18nProvider>);
+
+beforeEach(async () => {
+  localStorage.clear(); localStorage.setItem("daris.locale", "en");
+  await storage.resetLocalDbForTests();
+  await new Promise<void>((resolve) => { const request = indexedDB.deleteDatabase("daris-local-v1"); request.onsuccess = () => resolve(); });
+});
+afterEach(() => vi.restoreAllMocks());
+
+describe("AllCardsScreen", () => {
+  it("lists cards from every lecture with a lecture filter", async () => {
+    await seedLecture("lecture-a", "Mechanics", "What is net force?");
+    await seedLecture("lecture-b", "Statistics", "Is correlation causation?", false);
+    view();
+    expect(await screen.findByRole("heading", { level: 1, name: label("gapcards.allTitle") })).toBeInTheDocument();
+    expect(await screen.findByText("What is net force?")).toBeInTheDocument();
+    expect(screen.getByText("Is correlation causation?")).toBeInTheDocument();
+    const lecture = screen.getByRole("combobox", { name: label("gapcards.filter.lecture") });
+    expect(within(lecture).getAllByRole("option").map((option) => option.textContent)).toEqual(
+      expect.arrayContaining([label("gapcards.filter.allLectures"), "Mechanics", "Statistics"]),
+    );
+    fireEvent.change(lecture, { target: { value: "lecture-b" } });
+    expect(screen.queryByText("What is net force?")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Is correlation causation/ }));
+    // That lecture's review has closed: no jump into it.
+    expect(screen.queryByRole("link", { name: /in the review/ })).not.toBeInTheDocument();
+  });
+
+  it("refuses a rating for a lecture removed meanwhile and reloads", async () => {
+    await seedLecture("lecture-a", "Mechanics", "What is net force?");
+    await seedLecture("lecture-b", "Statistics", "Is correlation causation?");
+    view();
+    fireEvent.click(await screen.findByRole("button", { name: /What is net force/ }));
+    await storage.forgetLecture("lecture-a");
+    fireEvent.click(screen.getByRole("button", { name: /^Got it, / }));
+    expect(await screen.findByText(label("gapcards.historyChanged"))).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText("What is net force?")).not.toBeInTheDocument());
+    expect(screen.getByText("Is correlation causation?")).toBeInTheDocument();
+    expect(await storage.listStoredGapCards("lecture-a")).toEqual([]);
+  });
+
+  it("saves Got it on this device", async () => {
+    await seedLecture("lecture-a", "Mechanics", "What is net force?");
+    view();
+    fireEvent.click(await screen.findByRole("button", { name: /What is net force/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Got it, / }));
+    expect(await screen.findByText(label("gapcards.reviewSaved"))).toBeInTheDocument();
+    expect((await storage.listStoredGapCards("lecture-a"))[0]?.review?.lastRating).toBe("good");
+  });
+
+  it("shows the empty state with a way to My materials", async () => {
+    view();
+    expect(await screen.findByText(label("gapcards.emptyTitle"))).toBeInTheDocument();
+    expect(screen.getByText(label("gapcards.allEmptyBody"))).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: new RegExp(label("materials.back")) })[0]).toHaveAttribute("href", "/materials");
+  });
+});

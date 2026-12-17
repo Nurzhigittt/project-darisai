@@ -96,6 +96,7 @@ describe("local learning history removal", () => {
     expect(title).toHaveTextContent("Physics");
     expect(screen.getByRole("heading", { level: 1, name: label("materials.title") })).toBeInTheDocument();
     expect(screen.getByText("1 lecture")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: label("gapcards.allTitle") })).toHaveAttribute("href", "/materials/cards");
     const row = title.closest("tr")!;
     const cells = within(row).getAllByRole("cell");
     expect(cells[0]!.querySelector("time")).toHaveAttribute("dateTime", "2026-11-26T10:00:00Z");

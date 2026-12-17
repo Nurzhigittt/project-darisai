@@ -47,3 +47,38 @@ for (const [theme, width] of [["light", 1280], ["dark", 390]] as const) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });
 }
+
+// All cards: a list with filters, one card opened, in both themes and on a phone.
+for (const [theme, width] of [["light", 1280], ["dark", 390]] as const) {
+  test(`axe WCAG 2.2 AA: /materials/cards with an open card, ${theme} ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.addInitScript((value) => { localStorage.setItem("daris.theme", value); localStorage.setItem("daris.locale", "en"); }, theme);
+    await page.goto("/materials/cards", { waitUntil: "networkidle" });
+    await page.evaluate(async () => {
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        const request = indexedDB.open("daris-local-v1");
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      const tx = db.transaction(["sessions", "gapcards"], "readwrite");
+      const id = "axe-cards";
+      tx.objectStore("sessions").put({
+        lectureId: id, joinCode: "ABC123", signalToken: "test-only", replayToken: "test-only",
+        lecture: { id, title: "Mechanics", course_title: "Physics", status: "ended", language: "en" },
+        wsUrl: "", joinedAt: new Date().toISOString(), signalTokenExpiresAt: new Date().toISOString(),
+        replayTokenExpiresAt: new Date(Date.now() + 86_400_000).toISOString(), nextSeq: 1, cooldownUntil: 0,
+      });
+      for (const [n, topic] of [[1, "Net force"], [2, "Friction"]] as const) {
+        tx.objectStore("gapcards").put({ id: `${id}:${n}`, lectureId: id, front: `What does ${topic.toLowerCase()} change?`, quote: `A quote about ${topic.toLowerCase()}.`, offsetMs: n * 60_000, createdAt: new Date().toISOString(), conceptTitle: topic });
+      }
+      await new Promise((resolve) => { tx.oncomplete = resolve; });
+      db.close();
+    });
+    await page.reload({ waitUntil: "networkidle" });
+    await page.getByRole("button", { name: /What does net force change/ }).click();
+    await expect(page.getByRole("button", { name: /^Got it, / })).toBeVisible();
+    const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+    expect(results.violations, results.violations.map((violation) => violation.help).join("\n")).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  });
+}

@@ -1,23 +1,22 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, BookOpen, Plus, RefreshCw, WifiOff } from "lucide-react";
+import { ArrowLeft, BookOpen, Plus, RefreshCw, WifiOff } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { StudentLectureTabs } from "@/components/shell/student-lecture-tabs";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
-import { api, ApiError, isDocumentCitation } from "@/lib/api/client";
+import { api, ApiError } from "@/lib/api/client";
 import { useOnlineStatus } from "@/lib/hooks/use-online-status";
 import { useI18n } from "@/lib/i18n";
 import { hasValidReplayAccess } from "@/lib/storage/access";
-import { getHistoryRevision, getSession, listConfirmedSignals, listReplayProgress, listStoredGapCards, nextGapCardReview, reviewStoredGapCard, saveStoredGapCards, type GapCardRating, type LocalSession, type StoredGapCard } from "@/lib/storage/db";
-import { formatOffset } from "@/lib/utils";
-import { formatDate } from "@/lib/format-date";
+import { getHistoryRevision, getSession, listConfirmedSignals, listReplayProgress, listStoredGapCards, reviewStoredGapCard, saveStoredGapCards, type LocalSession, type StoredGapCard } from "@/lib/storage/db";
+
+import { GapCardList } from "./card-list";
 
 function failureKey(error: unknown): string {
   if (error instanceof ApiError) {
@@ -40,16 +39,14 @@ export function GapCardsScreen({ lectureId }: { lectureId: string }) {
 }
 
 function GapCardsContent({ lectureId }: { lectureId: string }) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const [session, setSession] = useState<LocalSession | null>(null);
   const [cards, setCards] = useState<StoredGapCard[]>([]);
   const [signalCount, setSignalCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [generating, setGenerating] = useState(false);
   const offline = !useOnlineStatus();
-  const [index, setIndex] = useState(0);
-  const [flipped, setFlipped] = useState(false);
-  const [rated, setRated] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [durable, setDurable] = useState(true);
@@ -58,12 +55,11 @@ function GapCardsContent({ lectureId }: { lectureId: string }) {
   const busyRef = useRef(false);
   const historyRevision = useRef<number | null>(null);
   const controller = useRef<AbortController | null>(null);
-  const heading = useRef<HTMLHeadingElement>(null);
 
   const invalidateHistory = useCallback((key: string) => {
     historyRevision.current = null;
-    controller.current?.abort(); busyRef.current = false; setBusy(false);
-    setCards([]); setSignalCount(0); setIndex(0); setFlipped(false); setRated(null); setMessage(null);
+    controller.current?.abort(); busyRef.current = false; setBusy(false); setGenerating(false);
+    setCards([]); setSignalCount(0); setMessage(null);
     setError(key);
   }, []);
 
@@ -84,8 +80,6 @@ function GapCardsContent({ lectureId }: { lectureId: string }) {
         historyRevision.current = revision;
         setCards(stored);
         setSignalCount(signals.length);
-        const due = stored.findIndex((card) => !card.review || new Date(card.review.dueAt).getTime() <= Date.now());
-        setIndex(Math.max(0, due));
       }
       setLoading(false);
     })();
@@ -128,6 +122,7 @@ function GapCardsContent({ lectureId }: { lectureId: string }) {
     if (busyRef.current || offline || expectedRevision === null) return;
     busyRef.current = true;
     setBusy(true);
+    setGenerating(true);
     setError(null);
     setMessage(null);
     const request = new AbortController();
@@ -170,99 +165,68 @@ function GapCardsContent({ lectureId }: { lectureId: string }) {
       // Read back the transactional merge, including ratings written in another tab.
       const persisted = saved ? await listStoredGapCards(lectureId) : next;
       if (!await historyUnchanged(expectedRevision, request)) return;
-      setCards(persisted); setIndex(0); setFlipped(false); setRated(null); setDurable(saved);
+      setCards(persisted); setDurable(saved);
       setMessage(saved ? "gapcards.generated" : null);
       if (!saved) setError("gapcards.storageError");
     } catch (caught) {
       if (active.current && !request.signal.aborted && await historyUnchanged(expectedRevision, request)) setError(failureKey(caught));
     } finally {
-      if (active.current && !request.signal.aborted) { busyRef.current = false; setBusy(false); }
+      if (active.current && !request.signal.aborted) { busyRef.current = false; setBusy(false); setGenerating(false); }
     }
   }
 
-  async function rate(rating: GapCardRating) {
-    const card = cards[index];
+  /** Got it or Review again on one card, guarded like every other write against a cleared history. */
+  async function rate(card: StoredGapCard, rating: "good" | "again"): Promise<StoredGapCard | null> {
     const expectedRevision = historyRevision.current;
-    if (!card || !flipped || !durable || busyRef.current || rated === card.id || expectedRevision === null) return;
+    if (!durable || busyRef.current || expectedRevision === null) return null;
     busyRef.current = true; setBusy(true); setError(null); setMessage(null);
     try {
-      if (!await historyUnchanged(expectedRevision)) return;
+      if (!await historyUnchanged(expectedRevision)) return null;
       const updated = await reviewStoredGapCard(card.id, rating, Date.now(), expectedRevision);
-      if (!await historyUnchanged(expectedRevision)) return;
-      if (updated) {
-        setCards((current) => current.map((item) => item.id === updated.id ? updated : item));
-        setRated(card.id); setMessage("gapcards.reviewSaved");
-      } else setError("gapcards.storageError");
+      if (!await historyUnchanged(expectedRevision)) return null;
+      if (!updated) { setError("gapcards.storageError"); return null; }
+      setCards((current) => current.map((item) => item.id === updated.id ? updated : item));
+      setMessage("gapcards.reviewSaved");
+      return updated;
     } finally {
       if (active.current) { busyRef.current = false; setBusy(false); }
     }
   }
 
-  function move(next: number) {
-    setIndex(next); setFlipped(false); setRated(null); setMessage(null);
-    heading.current?.focus();
-  }
-
-  const card = cards[index];
-  const reviewed = cards.filter((item) => item.review).length;
   const validPass = hasValidReplayAccess(session, checkedAt);
   const canGenerate = validPass && signalCount > 0;
   // One reason only: when nothing can be created, the empty state says why instead of a second, different line.
   const blockedReason = canGenerate ? null : !validPass ? "gapcards.expired" : "gapcards.noSignals";
-  const dueDate = card?.review ? new Date(card.review.dueAt) : null;
-  const nextReview = dueDate && Number.isFinite(dueDate.getTime()) ? formatDate(dueDate, locale, { year: true, time: true }) : null;
 
   return <div className="app-page">
     <SiteHeader current="materials" />
-    <main id="main" className="container-page max-w-4xl py-8 sm:py-12">
+    <main id="main" className="container-page max-w-4xl py-8 sm:py-10">
       {/* One way back; the lecture's other page is a tab, not a second back link. */}
       <Link href="/materials" className="inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-semibold text-muted hover:text-foreground"><ArrowLeft aria-hidden className="size-4" />{t("materials.back")}</Link>
-      <div className="app-hero mt-5">
-        {/* The lecture is the page's subject; the active tab below names what this page does for it. */}
-        <h1 className="type-page-title">{session?.lecture.title ?? t("gapcards.title")}</h1>
-        <p className="mt-4 max-w-2xl text-base leading-7 text-muted sm:text-lg">{t("gapcards.subtitle")}</p>
-      </div>
+      {/* The lecture is the page's subject; the active tab below names what this page does for it. */}
+      <h1 className="mt-3 break-words font-display text-2xl font-semibold tracking-tight sm:text-[1.75rem]">{session?.lecture.title ?? t("gapcards.title")}</h1>
       <StudentLectureTabs lectureId={lectureId} current="cards" className="mt-4" />
       {offline ? <p role="status" className="app-panel app-panel-rose mt-4 flex items-center gap-3 p-5 text-sm leading-6"><WifiOff aria-hidden className="size-5 shrink-0" />{t("gapcards.offline")}</p> : null}
-      <p role="status" aria-live="polite" className="mt-4 text-sm font-medium">{message ? t(message) : ""}</p>
-      {error ? <p role="alert" className="app-panel app-panel-rose mb-4 p-5 text-sm leading-6">{t(error)}</p> : null}
-      {loading ? <div role="status" aria-label={t("gapcards.loading")} className="app-panel mt-6 p-5 sm:p-8"><Skeleton className="h-80 w-full" /><span className="sr-only">{t("gapcards.loading")}</span></div> : <>
-        <div className="my-6 flex flex-wrap items-center justify-between gap-4">
-          <p className="rounded-full border border-border bg-surface/80 px-4 py-2 text-xs font-medium text-muted">{t("gapcards.reviewProgress", { reviewed, total: cards.length })}</p>
-          <Button variant={cards.length ? "secondary" : "primary"} disabled={busy || offline || !canGenerate} loading={busy && !flipped} onClick={() => void generate()}>{/* Plus creates the first set; the refresh arrows only redo an existing one. */}{cards.length ? <RefreshCw aria-hidden className="size-4" /> : <Plus aria-hidden className="size-4" />}{t(cards.length ? "gapcards.refresh" : "gapcards.generate")}</Button>
+      {error ? <p role="alert" className="app-panel app-panel-rose mt-4 p-5 text-sm leading-6">{t(error)}</p> : null}
+      {loading ? <div role="status" aria-label={t("gapcards.loading")} className="mt-6 space-y-3"><Skeleton className="h-12 w-full" /><Skeleton className="h-16 w-full" /><Skeleton className="h-16 w-full" /><span className="sr-only">{t("gapcards.loading")}</span></div> : <>
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <p className="max-w-xl text-sm text-muted">{blockedReason ? (cards.length ? t(blockedReason) : null) : t("gapcards.generationHint")}</p>
+          <Button variant={cards.length ? "secondary" : "primary"} size="sm" disabled={busy || offline || !canGenerate} loading={busy && generating} onClick={() => void generate()}>{/* Plus creates the first set; the refresh arrows only redo an existing one. */}{cards.length ? <RefreshCw aria-hidden className="size-4" /> : <Plus aria-hidden className="size-4" />}{t(cards.length ? "gapcards.refresh" : "gapcards.generate")}</Button>
         </div>
-        {blockedReason ? (card ? <p className="mb-5 text-sm text-muted">{t(blockedReason)}</p> : null) : <p className="mb-5 text-sm text-muted">{t("gapcards.generationHint")}</p>}
-        {!card ? <EmptyState icon={<BookOpen aria-hidden className="size-6" />} title={t("gapcards.emptyTitle")} body={t(blockedReason ?? "gapcards.emptyBody")} /> : <>
-          <article className="app-panel app-panel-rose p-5 sm:p-9" aria-labelledby="gapcard-heading">
-            <div className="flex flex-wrap items-center justify-between gap-3"><Badge>{t(`gapcards.source.${card.source ?? "unknown"}`)}</Badge><span className="text-sm text-muted">{t("gapcards.position", { current: index + 1, total: cards.length })}</span></div>
-            {card.conceptTitle ? <p className="mt-8 break-words text-sm font-medium text-primary-strong">{card.conceptTitle}</p> : null}
-            <h2 id="gapcard-heading" ref={heading} tabIndex={-1} className="mt-4 max-w-2xl break-words text-2xl font-semibold leading-snug outline-offset-4 sm:text-3xl">{card.front}</h2>
-            <Button className="mt-8" variant="secondary" aria-expanded={flipped} aria-controls={flipped ? "gapcard-back" : undefined} disabled={busy} onClick={() => setFlipped((current) => !current)}>{t(flipped ? "gapcards.hide" : "gapcards.flip")}</Button>
-            {flipped ? <section id="gapcard-back" aria-label={t("gapcards.quote")} className="app-panel app-panel-mint mt-7 p-5 sm:p-6">
-              <h3 className="text-lg font-semibold">{t("gapcards.quote")}</h3>
-              <blockquote className="mt-5 whitespace-pre-wrap break-words border-l-2 border-primary/60 pl-5 text-base leading-8 sm:text-lg">{card.quote}</blockquote>
-              <p className="mt-4 inline-block rounded-full border border-border bg-surface/75 px-3 py-1.5 text-xs font-medium leading-5 tabular-nums text-muted">{card.citation && isDocumentCitation(card.citation) ? t("replay.pdfPage", { page: card.citation.page }) : <>{t("gapcards.timestamp")}: {formatOffset(card.citation?.start_ms ?? card.offsetMs)}{card.citation ? `–${formatOffset(card.citation.end_ms)}` : ""}</>}</p>
-              <Link href={`/replay/${lectureId}#offset-${card.offsetMs}`} className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-xl text-sm font-semibold text-primary">{t("gapcards.context")}<ArrowRight aria-hidden className="size-4" /></Link>
-              <p className="mt-5 text-sm text-muted">{t("gapcards.ratingPrompt")}</p>
-              <div role="group" aria-label={t("gapcards.ratingPrompt")} className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                {(["again", "hard", "good", "easy"] as const).map((rating) => <Button key={rating} variant="secondary" className="h-auto py-2" disabled={busy || !durable || rated === card.id} onClick={() => void rate(rating)}><span className="flex flex-col items-center leading-tight"><span>{t(`gapcards.rating.${rating}`)}</span><span className="sr-only">, </span><span className="mt-0.5 text-xs font-normal opacity-75">{reviewInterval(card.review, rating, locale)}</span></span></Button>)}
-              </div>
-            </section> : null}
-            {nextReview ? <p className="mt-5 text-sm text-muted">{t("gapcards.nextReview", { date: nextReview })}</p> : null}
-          </article>
-          <nav aria-label={t("gapcards.cardNavigation")} className="mt-6 flex flex-wrap justify-between gap-3"><Button variant="secondary" disabled={busy || index === 0} onClick={() => move(index - 1)}><ArrowLeft aria-hidden className="size-4" />{t("gapcards.previous")}</Button><Button variant="secondary" disabled={busy || index + 1 >= cards.length} onClick={() => move(index + 1)}>{t("gapcards.next")}<ArrowRight aria-hidden className="size-4" /></Button></nav>
-        </>}
+        <p role="status" aria-live="polite" className="mt-2 min-h-5 text-sm font-medium">{message ? t(message) : ""}</p>
+        {cards.length === 0 ? <div className="mt-4"><EmptyState icon={<BookOpen aria-hidden className="size-6" />} title={t("gapcards.emptyTitle")} body={t(blockedReason ?? "gapcards.emptyBody")} /></div> : (
+          <div className="mt-4">
+            <GapCardList
+              cards={cards}
+              lectures={[{ id: lectureId, title: session?.lecture.title ?? "", reviewOpen: validPass }]}
+              lectureId={lectureId}
+              disabled={busy || !durable}
+              onRate={rate}
+            />
+          </div>
+        )}
       </>}
     </main>
     <SiteFooter />
   </div>;
-}
-
-/** Every rating shows when the card comes back, computed by the same schedule that stores it. */
-function reviewInterval(review: StoredGapCard["review"], rating: GapCardRating, locale: string): string {
-  const now = Date.now();
-  const wait = Date.parse(nextGapCardReview(review, rating, now).dueAt) - now;
-  const inDays = wait >= 86_400_000;
-  return new Intl.NumberFormat(locale, { style: "unit", unit: inDays ? "day" : "minute", unitDisplay: "short" })
-    .format(Math.round(wait / (inDays ? 86_400_000 : 60_000)));
 }
