@@ -105,7 +105,7 @@ export const landingCopy: Record<"en" | "ru" | "kk", LandingCopy> = {
       reset: "Try again"
     },
     statement: {
-      title: "Asking can be harder than it looks.",
+      title: "Asking can be harder than it looks",
       body: "A new topic, a quick explanation, an unfamiliar example. It happens. One tap lets you say you need a little more explanation."
     },
     roles: {
@@ -116,7 +116,7 @@ export const landingCopy: Record<"en" | "ru" | "kk", LandingCopy> = {
         "No name, email or account needed",
         "Send a signal without interrupting"
       ],
-      teacherTitle: "Know when to explain a little more.",
+      teacherTitle: "Know when to explain a little more",
       teacherBody: "The audience’s combined signal helps you notice when an explanation may help. You decide whether to pause, give an example or go over an idea again.",
       teacherPoints: [
         "Share a lecture code or QR",
@@ -216,7 +216,7 @@ export const landingCopy: Record<"en" | "ru" | "kk", LandingCopy> = {
       reset: "Попробовать ещё раз"
     },
     statement: {
-      title: "Спросить бывает сложнее, чем кажется.",
+      title: "Спросить бывает сложнее, чем кажется",
       body: "Новая тема, быстрый темп, сложный пример — потерять нить может каждый. Одно касание поможет сказать, что вам нужно пояснение."
     },
     roles: {
@@ -227,7 +227,7 @@ export const landingCopy: Record<"en" | "ru" | "kk", LandingCopy> = {
         "Без имени, email и аккаунта",
         "Подайте сигнал, не прерывая лекцию"
       ],
-      teacherTitle: "Замечайте, когда нужно пояснение.",
+      teacherTitle: "Замечайте, когда нужно пояснение",
       teacherBody: "Общий сигнал аудитории помогает заметить, когда стоит остановиться. Привести пример или разобрать мысль ещё раз — решаете вы.",
       teacherPoints: [
         "Поделитесь кодом или QR лекции",
@@ -327,7 +327,7 @@ export const landingCopy: Record<"en" | "ru" | "kk", LandingCopy> = {
       reset: "Қайта көру"
     },
     statement: {
-      title: "Сұрақ қою әрдайым оңай емес.",
+      title: "Сұрақ қою әрдайым оңай емес",
       body: "Жаңа тақырып, жылдам түсіндіру, күрделі мысал — кез келген адам түсінбей қалуы мүмкін. Бір рет басып, қосымша түсіндіру қажет екенін білдіре аласыз."
     },
     roles: {
@@ -338,7 +338,7 @@ export const landingCopy: Record<"en" | "ru" | "kk", LandingCopy> = {
         "Аты-жөн, email және аккаунт қажет емес",
         "Дәрісті бөлмей белгі беріңіз"
       ],
-      teacherTitle: "Түсіндіру қажет сәтті байқаңыз.",
+      teacherTitle: "Түсіндіру қажет сәтті байқаңыз",
       teacherBody: "Аудиторияның ортақ белгісі қашан кідіру керегін байқауға көмектеседі. Мысал келтіруді немесе ойды қайта түсіндіруді өзіңіз шешесіз.",
       teacherPoints: [
         "Дәріс кодын немесе QR көрсетіңіз",

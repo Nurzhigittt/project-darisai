@@ -36,9 +36,9 @@ export function LectureTabs({
       {tabs.map((tab) => {
         const active = tab.id === current;
         const locked = !tab.available && !active;
-        const base = "inline-flex min-h-11 items-center px-2 font-semibold sm:px-3";
+        const base = "inline-flex min-h-11 items-center px-2 font-medium sm:px-3";
         if (locked) {
-          // The reason sits inside the disabled tab, so nothing trails the row and wraps onto its underline.
+          // The reason sits inside the disabled tab on the same line, so every tab shares one baseline.
           // Each tab says its own condition: results open at the start, recommendations at the end.
           const key = tab.id === "live" ? "liveEnded" : tab.id === "results" ? "afterStart" : "afterEnd";
           const reason = t(`shell.tabs.${key}`);
@@ -47,11 +47,11 @@ export function LectureTabs({
               key={tab.id}
               aria-disabled="true"
               title={reason}
-              className={cn(base, "cursor-not-allowed flex-col items-start justify-center py-1 text-control")}
+              className={cn(base, "cursor-not-allowed gap-1.5 text-control")}
             >
-              <span className="leading-5">{tab.label}</span>
-              <span aria-hidden className="text-xs font-medium leading-4 text-muted">
-                {t(`shell.tabs.${key}Short`)}
+              <span>{tab.label}</span>
+              <span aria-hidden className="text-xs font-normal text-muted">
+                · {t(`shell.tabs.${key}Short`)}
               </span>
               <span className="sr-only">, {reason}</span>
             </span>

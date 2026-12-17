@@ -71,8 +71,8 @@ export function LectureSummaryScreen({ lectureId }: { lectureId: string }) {
         {loading ? (
           <div className="mt-6 space-y-4">
             <Skeleton className="h-12 w-2/3" />
-            <Skeleton className="h-36 w-full rounded-[28px]" />
-            <Skeleton className="h-64 w-full rounded-[26px]" />
+            <Skeleton className="h-36 w-full rounded-[20px]" />
+            <Skeleton className="h-64 w-full rounded-[20px]" />
           </div>
         ) : error || !summary ? (
           <div className="mt-8">
@@ -121,7 +121,7 @@ export function LectureSummaryScreen({ lectureId }: { lectureId: string }) {
             </section>
 
             <section className={`app-panel mt-6 ${styles.section}`} aria-labelledby="moments-title">
-              <h2 id="moments-title" className="text-xl font-bold">{t("summary.moments")}</h2>
+              <h2 id="moments-title" className="text-xl font-semibold">{t("summary.moments")}</h2>
               {tooFew ? (
                 <p className="mt-3 max-w-3xl leading-7 text-muted">{t("results.fewBody")}</p>
               ) : moments.length === 0 ? (
@@ -157,7 +157,7 @@ export function LectureSummaryScreen({ lectureId }: { lectureId: string }) {
             </section>
 
             <section className={`app-panel mt-6 ${styles.section}`} aria-labelledby="chart-title">
-              <h2 id="chart-title" className="text-xl font-bold">{t("results.chartTitle")}</h2>
+              <h2 id="chart-title" className="text-xl font-semibold">{t("results.chartTitle")}</h2>
               {summary.timeline.length === 0 ? (
                 <p className="mt-3 text-muted">{t("summary.noBuckets")}</p>
               ) : (
@@ -188,7 +188,7 @@ export function LectureSummaryScreen({ lectureId }: { lectureId: string }) {
                 <ListChecks aria-hidden className="size-5" />
               </div>
               <div className="min-w-0 flex-1">
-                <h2 id="next-class" className="text-xl font-bold">{t("results.nextTitle")}</h2>
+                <h2 id="next-class" className="text-xl font-semibold">{t("results.nextTitle")}</h2>
                 <p className="mt-1.5 max-w-2xl text-sm leading-6">{t("results.nextBody")}</p>
               </div>
               <div className={styles.briefActions}>

@@ -79,9 +79,9 @@
   --good-fill-rgb: 167 217 188;
 
   --radius-sm: 0.75rem;
-  --radius-md: 1.125rem;
-  --radius-lg: 1.75rem;
-  --radius-xl: 2.5rem;
+  --radius-md: 1rem;
+  --radius-lg: 1.25rem;
+  --radius-xl: 1.5rem;
 }
 
 [data-theme="dark"] {

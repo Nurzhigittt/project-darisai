@@ -43,7 +43,6 @@
     font-feature-settings: "ss01" 1;
     font-variation-settings: "SHRP" 0, "slnt" 0;
     text-wrap: balance;
-    letter-spacing: -0.02em;
   }
 
   b,
@@ -104,9 +103,9 @@
   .type-page-title {
     font-family: theme("fontFamily.display");
     font-size: clamp(2rem, 4.2vw, 3rem);
-    font-weight: 700;
-    line-height: 1.08;
-    letter-spacing: -0.03em;
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
     text-wrap: balance;
     overflow-wrap: anywhere;
   }
@@ -205,21 +204,21 @@
     position: relative;
     padding: clamp(24px, 4vw, 48px);
     border: 1px solid var(--border);
-    border-radius: 28px;
+    border-radius: 20px;
     background:
       radial-gradient(ellipse at 100% 0, rgb(var(--wash-accent) / 0.22), transparent 70%),
       linear-gradient(120deg, rgb(var(--wash-mint) / 0.22), rgb(var(--surface-rgb) / 0.92));
   }
 
   .app-hero h1 {
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: -0.02em;
     overflow-wrap: anywhere;
   }
 
   .app-panel {
     border: 1px solid var(--border);
-    border-radius: 26px;
+    border-radius: 20px;
     background: var(--surface);
     box-shadow: 0 14px 40px -30px rgb(var(--shadow-color) / 0.2);
   }
@@ -319,7 +318,7 @@
 
     .app-hero {
       padding: 24px 20px;
-      border-radius: 24px;
+      border-radius: 16px;
     }
   }
 }

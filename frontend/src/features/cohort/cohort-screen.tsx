@@ -53,13 +53,13 @@ function StructuralGaps({ memory }: { memory: CohortMemory }) {
   if (gaps.length === 0) return null;
   const percent = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 0 });
   return <section className="mt-10" aria-labelledby="cohort-structural-title">
-    <h2 id="cohort-structural-title" className="text-2xl font-bold">{t("cohort.structuralTitle")}</h2>
+    <h2 id="cohort-structural-title" className="text-2xl font-semibold">{t("cohort.structuralTitle")}</h2>
     <p className="mt-2 max-w-3xl text-sm leading-6 text-muted">{t("cohort.structuralIntro")}</p>
     <div className="mt-6 grid gap-5 md:grid-cols-2">
       {gaps.map((gap) => <article key={gap.concept_canonical_id} className="app-panel app-panel-rose min-w-0 p-6 sm:p-7">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <h3 className="break-words text-xl font-bold leading-7">{gap.concept_title}</h3>
+            <h3 className="break-words text-xl font-semibold leading-7">{gap.concept_title}</h3>
           </div>
           <Badge tone="positive">{t("cohort.provenance.observed")}</Badge>
         </div>
@@ -95,7 +95,7 @@ function CohortTable({ memory }: { memory: CohortMemory }) {
     return () => observer.disconnect();
   }, []);
   return <section className="app-panel mt-7 p-5 sm:p-8" aria-labelledby="cohort-table-title">
-    <h2 id="cohort-table-title" className="text-2xl font-bold">{t("cohort.tableTitle")}</h2>
+    <h2 id="cohort-table-title" className="text-2xl font-semibold">{t("cohort.tableTitle")}</h2>
     <p className="mt-2 text-sm leading-6 text-muted">{t("cohort.identifiers")}{sharedLectures !== null ? ` ${t("cohort.lecturesAll", { count: sharedLectures })}` : ""}</p>
     {overflowing ? <p id="cohort-scroll-hint" className="mt-1 text-sm leading-6 text-muted">{t("cohort.scroll")}</p> : null}
     {/* Focusable only when it scrolls, so a keyboard can reach the hidden columns. */}

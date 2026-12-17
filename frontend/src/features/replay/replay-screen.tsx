@@ -331,7 +331,7 @@ function ReplayContent({ lectureId }: { lectureId: string }) {
         {!session ? <div className="mt-8"><EmptyState title={t("replay.noSession")} body={t("replay.noSessionBody")} action={<Link href={rejoin} className="inline-flex min-h-11 items-center rounded-xl bg-primary px-5 font-semibold text-primary-foreground">{t("replay.rejoin")}</Link>} /></div> : null}
         {accessError ? <div role="alert" className="app-panel app-panel-rose mt-6 p-5 sm:p-6"><p className="leading-7">{t(accessError)}</p><div className="mt-4 flex flex-wrap gap-3"><Button variant="secondary" onClick={() => void loadLocal()}>{t("replay.reload")}</Button><Link href={rejoin} className="inline-flex min-h-11 items-center rounded-xl px-3 font-semibold text-primary">{t("replay.rejoin")}</Link></div></div> : null}
         {session && offsets.length === 0 ? <div className="mt-8"><EmptyState icon={<History aria-hidden className="size-6" />} title={t("replay.noSignals")} body={t("replay.noSignalsBody")} /></div> : null}
-        {offsets.length ? <section className="app-panel mt-8 p-5 sm:p-7" aria-labelledby="choose-moments"><h2 id="choose-moments" className="text-xl font-bold tracking-tight sm:text-2xl">{t("replay.select")}</h2><p className="mt-2 text-sm text-muted">{t("replay.selected", { count: selected.length })}</p>
+        {offsets.length ? <section className="app-panel mt-8 p-5 sm:p-7" aria-labelledby="choose-moments"><h2 id="choose-moments" className="text-xl font-semibold sm:text-2xl">{t("replay.select")}</h2><p className="mt-2 text-sm text-muted">{t("replay.selected", { count: selected.length })}</p>
           <div className="my-5 flex max-h-64 flex-wrap gap-2.5 overflow-y-auto p-1">
             {offsets.map((offset) => <label id={`offset-${offset}`} key={offset} className={cn("inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-2xl border px-4 py-2 text-sm font-medium", selected.includes(offset) ? "border-primary/60 bg-primary-soft text-primary-strong" : "border-border bg-surface")}>
               <input type="checkbox" checked={selected.includes(offset)} disabled={disabled || (!selected.includes(offset) && selected.length >= 20)} className="size-4 accent-primary" onChange={(event) => setSelected((current) => event.target.checked ? [...current, offset].sort((a, b) => a - b) : current.filter((item) => item !== offset))} />{t("replay.mark", { time: formatOffset(offset) })}
@@ -341,23 +341,23 @@ function ReplayContent({ lectureId }: { lectureId: string }) {
         </section> : null}
         {error ? <div className="mt-6"><ErrorState title={t("replay.error")} body={t(error)} /></div> : null}
         <p role="status" aria-live="polite" className="mt-3 text-sm text-muted">{busy ? t(busy === "moments" ? "replay.finding" : "replay.thinking") : ""}</p>
-        {moments ? <section className="mt-8" aria-labelledby="replay-moments"><h2 id="replay-moments" className="text-2xl font-bold tracking-tight">{t("replay.moments")}</h2><p className="mt-2 text-sm leading-6 text-muted">{t("replay.combined")}</p><div className="mt-5 grid gap-4 sm:grid-cols-2">
-          {moments.moments.map((moment) => <button key={moment.offset_ms} type="button" disabled={disabled} onClick={() => openMoment(moment)} aria-pressed={active?.moment.offset_ms === moment.offset_ms} aria-label={t("replay.openMoment", { time: formatOffset(moment.offset_ms), concept: moment.concept_title })} className={styles.moment}><span className="text-xs font-semibold tabular-nums text-primary-strong">{formatOffset(moment.offset_ms)}</span><span className="mt-2 block break-words text-lg font-semibold leading-snug tracking-tight">{moment.concept_title}</span></button>)}
+        {moments ? <section className="mt-8" aria-labelledby="replay-moments"><h2 id="replay-moments" className="text-2xl font-semibold">{t("replay.moments")}</h2><p className="mt-2 text-sm leading-6 text-muted">{t("replay.combined")}</p><div className="mt-5 grid gap-4 sm:grid-cols-2">
+          {moments.moments.map((moment) => <button key={moment.offset_ms} type="button" disabled={disabled} onClick={() => openMoment(moment)} aria-pressed={active?.moment.offset_ms === moment.offset_ms} aria-label={t("replay.openMoment", { time: formatOffset(moment.offset_ms), concept: moment.concept_title })} className={styles.moment}><span className="text-xs font-semibold tabular-nums text-primary-strong">{formatOffset(moment.offset_ms)}</span><span className="mt-2 block break-words text-lg font-semibold leading-snug">{moment.concept_title}</span></button>)}
         </div></section> : null}
         {active ? <section className={cn("app-panel app-panel-rose mt-8", styles.discussion)} aria-labelledby="discussion-title">
           <div className="flex flex-wrap items-start justify-between gap-4">
-            <h2 id="discussion-title" className="break-words text-2xl font-bold leading-snug tracking-tight sm:text-3xl">{active.moment.concept_title}</h2>
+            <h2 id="discussion-title" className="break-words text-2xl font-semibold leading-snug sm:text-3xl">{active.moment.concept_title}</h2>
             <ReplaySource source={active.source} />
           </div>
           <p className="mt-3 text-xs font-medium leading-6 tabular-nums text-muted">{t("replay.window", { start: formatOffset(active.moment.window.start_ms), end: formatOffset(active.moment.window.end_ms) })}</p>
           <div className={styles.discussionGrid}>
             <div className={styles.recap}>
-              <h3 className="text-lg font-bold tracking-tight">{t("replay.recap")}</h3>
+              <h3 className="text-lg font-semibold">{t("replay.recap")}</h3>
               <p className="mt-4 whitespace-pre-wrap break-words leading-8">{active.moment.recap.text}</p>
               <Citations citations={active.moment.recap.citations ?? []} />
             </div>
             <div className={styles.conversation}>
-              <h3 ref={responseHeading} tabIndex={-1} className="rounded-lg text-xl font-bold tracking-tight outline-offset-4">{t("replay.discussion")}</h3>
+              <h3 ref={responseHeading} tabIndex={-1} className="rounded-lg text-xl font-semibold outline-offset-4">{t("replay.discussion")}</h3>
               <div className="mt-5"><Dialogue messages={active.messages} /></div>
               {active.messages.length === 0 ? <div className="mt-5">{currentRecord ? <p className="mb-4 text-sm leading-6 text-muted">{t("replay.restartHint")}</p> : null}<Button disabled={disabled || active.blocked} onClick={() => void send()} loading={busy === "turn"}>{t("replay.begin")}</Button></div> : null}
               {active.messages.length > 0 && !active.completed && !active.blocked ? <form onSubmit={send} className="mt-6 space-y-5">
@@ -375,7 +375,7 @@ function ReplayContent({ lectureId }: { lectureId: string }) {
                 <Button type="submit" disabled={disabled || (latest?.kind === "mcq" ? !choice : !answer.trim())} loading={busy === "turn"}>{t("replay.send")}</Button>
               </form> : null}
               {active.completed ? <div className="mt-6 border-t border-border pt-5">
-                <h3 className="flex items-center gap-2 text-xl font-bold tracking-tight"><CheckCircle2 aria-hidden className="size-5 shrink-0 text-good" />{t("replay.complete")}</h3>
+                <h3 className="flex items-center gap-2 text-xl font-semibold"><CheckCircle2 aria-hidden className="size-5 shrink-0 text-good" />{t("replay.complete")}</h3>
                 <p className="mt-2 text-sm leading-7">{t(latest?.kind === "refusal" ? "replay.refusal" : "replay.completeBody")}</p>
               </div> : null}
               {active.blocked || active.completed ? <div className="mt-5"><p className="text-sm leading-6 text-muted">{t("replay.restartHint")}</p><Button className="mt-4" variant="secondary" disabled={disabled} onClick={() => void findMoments([active.moment.offset_ms], active.moment.offset_ms)}>{t("replay.restart")}</Button></div> : null}
@@ -386,8 +386,8 @@ function ReplayContent({ lectureId }: { lectureId: string }) {
             </div>
           </div>
         </section> : null}
-        {saved.length ? <section className="mt-10" aria-labelledby="saved-replay"><h2 id="saved-replay" className="text-2xl font-bold tracking-tight">{t("replay.saved")}</h2><p className="mt-3 text-sm leading-6 text-muted">{t("replay.savedHint")}</p><div className="mt-5 space-y-4">{saved.map((record) => <details key={record.id} className="app-panel p-5 sm:p-6"><summary className="cursor-pointer break-words font-semibold leading-7">{formatOffset(record.offsetMs)} · {record.conceptTitle}<span className="ml-2 text-xs font-normal text-muted">{t(record.completed ? "replay.complete" : "replay.inProgress")} · {t(`replay.outcome.${record.outcome}`)}</span></summary><div className="mt-5"><ReplaySource source={record.source} /><p className="mt-4 whitespace-pre-wrap break-words leading-7">{record.recap}</p><Citations citations={record.recapCitations} /><div className="mt-6"><Dialogue messages={record.messages} /></div><p className="mt-5 text-sm text-muted">{t("replay.restartHint")}</p><Button className="mt-4" variant="secondary" disabled={disabled} onClick={() => void findMoments([record.offsetMs], record.offsetMs)}>{t("replay.restart")}</Button></div></details>)}</div></section> : null}
-        {saved.length || active?.completed ? <Link href={`/materials/${lectureId}`} className="mt-8 inline-flex min-h-12 items-center gap-2 rounded-2xl bg-gradient-to-br from-primary to-primary-strong px-5 py-3 text-sm font-semibold text-primary-foreground shadow-soft hover:brightness-110"><BookOpen aria-hidden className="size-4" />{t("replay.gapcards")}</Link> : null}
+        {saved.length ? <section className="mt-10" aria-labelledby="saved-replay"><h2 id="saved-replay" className="text-2xl font-semibold">{t("replay.saved")}</h2><p className="mt-3 text-sm leading-6 text-muted">{t("replay.savedHint")}</p><div className="mt-5 space-y-4">{saved.map((record) => <details key={record.id} className="app-panel p-5 sm:p-6"><summary className="cursor-pointer break-words font-semibold leading-7">{formatOffset(record.offsetMs)} · {record.conceptTitle}<span className="ml-2 text-xs font-normal text-muted">{t(record.completed ? "replay.complete" : "replay.inProgress")} · {t(`replay.outcome.${record.outcome}`)}</span></summary><div className="mt-5"><ReplaySource source={record.source} /><p className="mt-4 whitespace-pre-wrap break-words leading-7">{record.recap}</p><Citations citations={record.recapCitations} /><div className="mt-6"><Dialogue messages={record.messages} /></div><p className="mt-5 text-sm text-muted">{t("replay.restartHint")}</p><Button className="mt-4" variant="secondary" disabled={disabled} onClick={() => void findMoments([record.offsetMs], record.offsetMs)}>{t("replay.restart")}</Button></div></details>)}</div></section> : null}
+        {saved.length || active?.completed ? <Link href={`/materials/${lectureId}`} className="mt-8 inline-flex min-h-12 items-center gap-2 rounded-xl bg-gradient-to-br from-primary to-primary-strong px-5 py-3 text-sm font-medium text-primary-foreground shadow-soft hover:brightness-110"><BookOpen aria-hidden className="size-4" />{t("replay.gapcards")}</Link> : null}
       </>}
     </main>
   </div>;

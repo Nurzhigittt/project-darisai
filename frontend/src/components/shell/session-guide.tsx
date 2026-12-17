@@ -63,7 +63,7 @@ export function SessionGuide({
       <ol className="grid gap-x-8 gap-y-5 pb-6 pt-5 sm:grid-cols-2 xl:grid-cols-4">
         {STEPS.map((step) => (
           <li key={step} className="flex min-w-0 gap-3">
-            <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full bg-primary-soft text-sm font-bold tabular-nums text-primary-strong">
+            <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full bg-primary-soft text-sm font-semibold tabular-nums text-primary-strong">
               {step}
             </span>
             <div className="min-w-0">

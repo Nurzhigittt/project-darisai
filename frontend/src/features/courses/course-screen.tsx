@@ -49,7 +49,7 @@ export function CourseScreen({ courseId }: { courseId: string }) {
         ) : loading || !data ? (
           <div className="mt-6 space-y-3">
             <Skeleton className="h-12 w-2/3" />
-            <Skeleton className="h-56 w-full rounded-[26px]" />
+            <Skeleton className="h-56 w-full rounded-[20px]" />
           </div>
         ) : !course ? (
           <div className="mt-6">

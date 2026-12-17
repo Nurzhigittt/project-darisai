@@ -76,7 +76,7 @@ export function Dialog({
         if (event.target === event.currentTarget) onClose();
       }}
       className={cn(
-        "m-auto w-[min(92vw,520px)] rounded-3xl border border-border bg-surface p-0 text-foreground shadow-soft",
+        "m-auto w-[min(92vw,520px)] rounded-[20px] border border-border bg-surface p-0 text-foreground shadow-soft",
         "backdrop:bg-[var(--scrim)] backdrop:backdrop-blur-[2px]",
         className,
       )}

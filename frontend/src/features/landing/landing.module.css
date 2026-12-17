@@ -28,7 +28,15 @@
 
 .page :is(h2, h3, h4, h5, h6) {
   font-weight: 600;
-  letter-spacing: -0.025em;
+}
+
+/* Only the large section headings tighten; small headings keep the face's own spacing. */
+.demoIntro h2,
+.process > h2,
+.roles h2,
+.faq > h2,
+.closing h2 {
+  letter-spacing: -0.02em;
 }
 
 /* The display layer beyond headings: the join card's title and the example code. Navigation and
@@ -100,9 +108,9 @@
   margin-top: 22px;
   margin-bottom: 30px;
   font-size: clamp(3.9rem, 5.6vw, 4.75rem);
-  font-weight: 750;
-  line-height: 1.03;
-  letter-spacing: -0.04em;
+  font-weight: 600;
+  line-height: 1.04;
+  letter-spacing: -0.03em;
   text-wrap: balance;
   overflow-wrap: break-word;
 }
@@ -193,7 +201,7 @@
   min-width: 0;
   padding: 32px;
   border: 1px solid rgb(255 255 255 / 0.18);
-  border-radius: 28px;
+  border-radius: 20px;
   color: #ffffff;
   background:
     radial-gradient(ellipse at 100% 0%, var(--landing-berry-glow) 0%, transparent 70%),
@@ -230,9 +238,9 @@
 .joinTitle {
   color: #ffffff;
   font-size: clamp(1.85rem, 2.7vw, 2.35rem);
-  font-weight: 700;
-  line-height: 1.13;
-  letter-spacing: -0.035em;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
   overflow-wrap: break-word;
 }
 
@@ -304,7 +312,7 @@
   margin-top: 9px;
   padding: 13px 20px;
   border: 1px solid transparent;
-  border-radius: 14px;
+  border-radius: 12px;
   color: var(--landing-ink);
   background: linear-gradient(115deg, var(--landing-mint), var(--landing-mint-deep));
   font-size: 16px;
@@ -366,7 +374,7 @@
   gap: 48px;
   padding: 48px;
   border: 1px solid var(--border);
-  border-radius: 28px;
+  border-radius: 20px;
   background:
     radial-gradient(ellipse at 0% 100%, rgb(var(--landing-wash-mint) / 0.3), transparent 67%),
     radial-gradient(ellipse at 100% 0%, rgb(var(--landing-wash-accent) / 0.16), transparent 60%),
@@ -772,7 +780,7 @@
 .teacherRole {
   padding: 32px;
   border: 1px solid var(--border);
-  border-radius: 28px;
+  border-radius: 20px;
   background: linear-gradient(135deg, rgb(var(--surface-rgb) / 0.45), transparent), var(--primary-soft);
 }
 
@@ -1252,7 +1260,7 @@
   .joinCard {
     width: 100%;
     padding: 25px 23px;
-    border-radius: 24px;
+    border-radius: 16px;
     scroll-margin-top: 14px;
   }
 
@@ -1308,7 +1316,7 @@
     margin-bottom: 24px;
     font-size: clamp(2.65rem, 10.3vw, 3.4rem);
     line-height: 1.06;
-    letter-spacing: -0.04em;
+    letter-spacing: -0.03em;
   }
 
   .hero h1 > span {
@@ -1345,7 +1353,7 @@
   .demoSection {
     gap: 26px;
     padding: 25px 20px;
-    border-radius: 24px;
+    border-radius: 16px;
   }
 
   .demoIntro h2 {
@@ -1420,7 +1428,7 @@
   .closing h2 {
     font-size: clamp(1.95rem, 7.9vw, 2.4rem);
     line-height: 1.16;
-    letter-spacing: -0.035em;
+    letter-spacing: -0.02em;
   }
 
   .process > h2 {
@@ -1483,7 +1491,7 @@
 
   .teacherRole {
     padding: 25px 23px;
-    border-radius: 24px;
+    border-radius: 16px;
   }
 
   .roles h2 {

@@ -159,7 +159,7 @@ export function SignalButton({
       </button>
       <p
         aria-hidden
-        className="mt-6 max-w-[18rem] text-balance text-center text-[clamp(1.25rem,4.8vw,1.6rem)] font-bold leading-tight tracking-[-0.03em]"
+        className="mt-6 max-w-[18rem] text-balance text-center text-[clamp(1.25rem,4.8vw,1.6rem)] font-semibold leading-tight"
       >
         {label}
       </p>

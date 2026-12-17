@@ -237,7 +237,7 @@ function GapCardsContent({ lectureId }: { lectureId: string }) {
           <article className="app-panel app-panel-rose p-5 sm:p-9" aria-labelledby="gapcard-heading">
             <div className="flex flex-wrap items-center justify-between gap-3"><Badge>{t(`gapcards.source.${card.source ?? "unknown"}`)}</Badge><span className="text-sm text-muted">{t("gapcards.position", { current: index + 1, total: cards.length })}</span></div>
             {card.conceptTitle ? <p className="mt-8 break-words text-sm font-medium text-primary-strong">{card.conceptTitle}</p> : null}
-            <h2 id="gapcard-heading" ref={heading} tabIndex={-1} className="mt-4 max-w-2xl break-words text-2xl font-bold leading-snug tracking-tight outline-offset-4 sm:text-3xl">{card.front}</h2>
+            <h2 id="gapcard-heading" ref={heading} tabIndex={-1} className="mt-4 max-w-2xl break-words text-2xl font-semibold leading-snug outline-offset-4 sm:text-3xl">{card.front}</h2>
             <Button className="mt-8" variant="secondary" aria-expanded={flipped} aria-controls={flipped ? "gapcard-back" : undefined} disabled={busy} onClick={() => setFlipped((current) => !current)}>{t(flipped ? "gapcards.hide" : "gapcards.flip")}</Button>
             {flipped ? <section id="gapcard-back" aria-label={t("gapcards.quote")} className="app-panel app-panel-mint mt-7 p-5 sm:p-6">
               <h3 className="text-lg font-semibold">{t("gapcards.quote")}</h3>

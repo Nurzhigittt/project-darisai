@@ -247,7 +247,7 @@ export function AccountMenu({ onSignOut }: { onSignOut?: () => void }) {
         onClick={() => setOpen((value) => !value)}
         className="inline-flex min-h-11 items-center gap-2 rounded-xl px-1 hover:bg-primary-soft/60 md:pr-2.5"
       >
-        <span aria-hidden className="grid size-9 place-items-center rounded-full bg-primary-soft text-sm font-bold text-primary-strong">
+        <span aria-hidden className="grid size-9 place-items-center rounded-full bg-primary-soft text-sm font-semibold text-primary-strong">
           {initialsOf(name)}
         </span>
         <span className="hidden max-w-44 truncate text-sm font-semibold md:inline">{name}</span>

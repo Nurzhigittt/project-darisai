@@ -27,13 +27,13 @@
   min-width: 0;
   padding: 20px;
   border: 1px solid var(--border);
-  border-radius: 24px 24px 24px 8px;
+  border-radius: 16px 16px 16px 4px;
   background: var(--surface);
 }
 
 .messageStudent {
   margin-left: 24px;
-  border-radius: 24px 24px 8px 24px;
+  border-radius: 16px 16px 4px 16px;
   background: linear-gradient(145deg, rgb(var(--primary-rgb) / 0.09), transparent 85%), var(--surface);
 }
 
@@ -102,7 +102,7 @@
   min-height: 104px;
   padding: 20px;
   border: 1px solid var(--border);
-  border-radius: 22px;
+  border-radius: 16px;
   background: var(--surface);
   text-align: left;
 }

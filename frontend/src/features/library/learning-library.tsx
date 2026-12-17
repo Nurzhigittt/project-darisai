@@ -56,14 +56,14 @@ export function LearningLibrary() {
         />
       </div> : <ul className="mt-8 grid gap-6 md:grid-cols-2">
         {entries.map(({ session, signals, cards }) => <li key={session.lectureId} className="app-panel flex min-w-0 flex-col p-6 sm:p-8">
-          <h2 className="break-words text-2xl font-bold leading-snug tracking-tight">{session.lecture.title}</h2>
+          <h2 className="break-words text-2xl font-semibold leading-snug">{session.lecture.title}</h2>
           <p className="mt-2 text-sm font-medium leading-6 text-muted">
             {session.lecture.course_title ? <>{session.lecture.course_title}<span aria-hidden> · </span></> : null}
             <time dateTime={session.joinedAt}>{formatDate(session.joinedAt, locale, { year: true })}</time>
           </p>
           <p className="mb-7 mt-1 text-sm leading-6 text-muted">{t("library.counts", { signals, cards })}</p>
           <div className="mt-auto flex flex-wrap items-center gap-3 border-t border-border/70 pt-6">
-            <Link href={`/replay/${session.lectureId}`} className="inline-flex min-h-12 items-center gap-2 rounded-2xl bg-gradient-to-br from-primary to-primary-strong px-5 py-3 text-sm font-semibold text-primary-foreground shadow-soft hover:brightness-110">
+            <Link href={`/replay/${session.lectureId}`} className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-gradient-to-br from-primary to-primary-strong px-5 py-3 text-sm font-medium text-primary-foreground shadow-soft hover:brightness-110">
               {t("learning.replay")}<ArrowRight aria-hidden className="size-4" />
             </Link>
             <Link href={`/materials/${session.lectureId}`} className="inline-flex min-h-12 items-center rounded-2xl border border-border bg-surface/70 px-5 py-3 text-sm font-semibold hover:bg-primary-soft">{t("learning.cards")}</Link>

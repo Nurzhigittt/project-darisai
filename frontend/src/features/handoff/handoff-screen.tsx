@@ -140,7 +140,7 @@ export function HandoffScreen() {
                   <Check aria-hidden className="size-4 shrink-0" />
                   {t("handoff.published")}
                 </p>
-                <p lang={view.handoff.language} className="mt-4 break-words text-xl font-bold leading-snug tracking-tight">
+                <p lang={view.handoff.language} className="mt-4 break-words text-xl font-semibold leading-snug">
                   {view.handoff.lecture_title}
                 </p>
                 <p className="mt-1 text-sm leading-6 text-muted">

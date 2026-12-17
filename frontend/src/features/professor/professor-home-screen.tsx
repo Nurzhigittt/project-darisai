@@ -193,17 +193,17 @@ export function ProfessorHomeScreen() {
           </div>
         ) : loading ? (
           <div className="mt-7 grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-            <Skeleton className="h-72 w-full rounded-[26px]" />
-            <Skeleton className="h-56 w-full rounded-[26px]" />
+            <Skeleton className="h-72 w-full rounded-[20px]" />
+            <Skeleton className="h-56 w-full rounded-[20px]" />
           </div>
         ) : courses.length === 0 ? (
           <section className="app-panel app-panel-rose mt-7 p-6 sm:p-8" aria-labelledby="first-steps">
-            <h2 id="first-steps" className="text-2xl font-bold">{t("lectures.emptyTitle")}</h2>
+            <h2 id="first-steps" className="text-2xl font-semibold">{t("lectures.emptyTitle")}</h2>
             <p className="mt-2 max-w-2xl text-muted">{t("lectures.emptyBody")}</p>
             <ol className="mt-6 grid gap-4 md:grid-cols-3">
               {[1, 2, 3].map((step) => (
                 <li key={step} className="flex gap-3 rounded-2xl border border-border bg-surface/80 p-4">
-                  <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-primary-soft text-sm font-bold text-primary-strong">
+                  <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-primary-soft text-sm font-semibold text-primary-strong">
                     {step}
                   </span>
                   <div className="min-w-0">
@@ -231,7 +231,7 @@ export function ProfessorHomeScreen() {
                       {t("lectures.liveNow")}
                     </p>
                   )}
-                  <p className="mt-1.5 break-words text-xl font-bold">{liveLecture.title}</p>
+                  <p className="mt-1.5 break-words text-xl font-semibold">{liveLecture.title}</p>
                   <p className="mt-1 text-sm text-muted">
                     {liveLecture.course_title ?? ""} · {t("lectures.code", { code: liveLecture.join_code })}
                   </p>
@@ -246,7 +246,7 @@ export function ProfessorHomeScreen() {
             <div className="mt-7 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
               <section className="app-panel min-w-0 p-5 sm:p-7" aria-labelledby="recent-lectures">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <h2 id="recent-lectures" className="text-xl font-bold">
+                  <h2 id="recent-lectures" className="text-xl font-semibold">
                     {t("lectures.recent")} <span className="font-normal text-muted">{t("lectures.allCourses")}</span>
                   </h2>
                   <button
@@ -315,7 +315,7 @@ export function ProfessorHomeScreen() {
 
               <aside className="app-panel app-panel-mint min-w-0 p-5 sm:p-6 lg:sticky lg:top-24" aria-labelledby="courses-aside">
                 <div className="flex items-baseline justify-between gap-2">
-                  <h2 id="courses-aside" className="text-xl font-bold">{t("lectures.courses")}</h2>
+                  <h2 id="courses-aside" className="text-xl font-semibold">{t("lectures.courses")}</h2>
                   <Link href="/courses" className="min-h-11 content-center rounded-lg px-2 text-sm font-semibold text-primary hover:underline">
                     {t("lectures.seeCourses")}
                   </Link>
@@ -406,7 +406,7 @@ function LectureTable({ lectures }: { lectures: Lecture[] }) {
                   <div className="flex justify-end max-md:justify-start">
                     <Link
                       href={action.href}
-                      className={cn(buttonClasses({ variant: ended ? "secondary" : "quiet", size: "sm" }), "whitespace-nowrap")}
+                      className={cn(buttonClasses({ variant: "secondary", size: "sm" }), "whitespace-nowrap")}
                     >
                       {action.label}
                     </Link>

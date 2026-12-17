@@ -56,7 +56,7 @@ export function QRCodePanel({
 
   return (
     <div className={cn("flex flex-col items-center text-center", className)}>
-      <div className="max-w-full rounded-[24px] border border-black/5 bg-white p-4 shadow-[0_12px_28px_-18px_#122c3440] sm:p-5">
+      <div className="max-w-full rounded-[20px] border border-black/5 bg-white p-4 shadow-[0_12px_28px_-18px_#122c3440] sm:p-5">
         <QRCodeSVG
           value={value}
           size={size}
