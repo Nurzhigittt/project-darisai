@@ -193,9 +193,21 @@ export function LandingScreen() {
         </section>
 
         <section id="questions" className={`${styles.container} ${styles.faq}`}>
-          <h2>{copy.faq.title}</h2>
-          <div>{copy.faq.items.map((item) => (
-            <details key={item.question}>
+          <div className={styles.faqAside}>
+            <h2>{copy.faq.title}</h2>
+            {/* The numbers come from the product's own settings: code length, signal cooldown,
+                the smallest group the lecturer sees, and the identity fields a signal carries. */}
+            <dl className={styles.faqFacts}>
+              {copy.faq.facts.map((fact) => (
+                <div key={fact.value}>
+                  <dt>{fact.value}</dt>
+                  <dd>{fact.label}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+          <div>{copy.faq.items.map((item, index) => (
+            <details key={item.question} open={index === 0}>
               <summary>{item.question}<Plus size={20} aria-hidden="true" /></summary>
               <p>{item.answer}</p>
             </details>
@@ -205,10 +217,8 @@ export function LandingScreen() {
         <section className={styles.closing}>
           <div className={`${styles.container} ${styles.closingInner}`}>
             <div><h2>{copy.closing.title}</h2><p>{copy.closing.body}</p></div>
-            <div className={styles.closingActions}>
-              <a href="#join" onClick={focusJoin} className={styles.lightButton}>{copy.closing.studentCta}</a>
-              <Link href="/login">{copy.closing.teacherCta}</Link>
-            </div>
+            {/* One action: lecturers already have their login in the header and in the roles section. */}
+            <a href="#join" onClick={focusJoin} className={styles.lightButton}>{copy.closing.studentCta}</a>
           </div>
         </section>
       </main>

@@ -101,13 +101,13 @@ async function setup(page: Page, holdMutations = false) {
   };
 }
 
-// On a phone the theme switch lives in the account menu; open it, switch, and close it again.
+// Language and theme live in the account menu at every width: open it, pick the other theme, close it.
 async function switchTheme(page: Page) {
-  const toggle = page.getByRole("button", { name: label("theme.toggle") });
-  const inMenu = !(await toggle.isVisible());
-  if (inMenu) await page.getByRole("button", { name: label("shell.account.menu") }).click();
-  await toggle.click();
-  if (inMenu) await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: label("shell.account.menu") }).click();
+  const dark = page.getByRole("menuitemradio", { name: label("theme.dark") });
+  const target = (await dark.getAttribute("aria-checked")) === "true" ? label("theme.light") : label("theme.dark");
+  await page.getByRole("menuitemradio", { name: target }).click();
+  await page.keyboard.press("Escape");
 }
 
 async function assertAccessibleWithoutPageOverflow(page: Page) {

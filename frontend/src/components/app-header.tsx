@@ -14,13 +14,13 @@ import {
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
+import { LOCALE_NAMES, MenuPopover, PreferenceItems, PreferencesMenu } from "@/components/preferences-menu";
 import { IconButton } from "@/components/ui/icon-button";
-import { LanguageSwitcher } from "@/components/ui/language-switcher";
 import { Logo } from "@/components/ui/logo";
-import { ThemeSwitcher } from "@/components/ui/theme-switcher";
 import { getProfessorSession } from "@/lib/auth/professor";
 import { useProfessorSession } from "@/lib/hooks/use-professor-session";
 import { useI18n } from "@/lib/i18n";
+import { useTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
 export type PublicSection = "home" | "materials" | "privacy";
@@ -40,9 +40,10 @@ type AppHeaderProps =
 
 /**
  * The one header of the app: a plain white bar with the sections in a mint segmented
- * control. Public pages show Home, My materials and Privacy; professor pages show
- * Lectures and Courses with an account menu. Lecture screens for students use the
- * minimal variant, which keeps only the logo, language and theme.
+ * control. Public pages show Home and My materials; their language and theme live in the
+ * footer. Professor pages show Lectures and Courses, with language and theme inside the
+ * account menu. Lecture screens for students use the minimal variant: the logo and one
+ * settings button that holds language and theme.
  */
 export function AppHeader(props: AppHeaderProps) {
   if (props.variant === "professor") {
@@ -54,8 +55,7 @@ export function AppHeader(props: AppHeaderProps) {
       <div className="container-page flex items-center justify-between gap-3">
         <Logo href={props.logoHref ?? "/"} />
         <div className="flex items-center gap-1.5">
-          <LanguageSwitcher />
-          <ThemeSwitcher />
+          <PreferencesMenu />
           {props.trailing}
         </div>
       </div>
@@ -119,12 +119,9 @@ function PublicHeader({ current }: { current: PublicSection | null }) {
           <SegmentedNav items={items} current={current} label={t("nav.main")} className="hidden lg:inline-flex" />
         </div>
         <div className="flex items-center gap-1.5">
-          {/* Language stays in the bar on phones: a first visit is often in the wrong one. */}
-          <LanguageSwitcher />
-          <ThemeSwitcher />
           <Link
             href={account.href}
-            className="ml-1 hidden min-h-11 items-center rounded-xl border border-control bg-surface px-4 text-sm font-semibold hover:bg-primary-soft/60 lg:inline-flex"
+            className="hidden min-h-11 items-center rounded-xl border border-control bg-surface px-4 text-sm font-semibold hover:bg-primary-soft/60 lg:inline-flex"
           >
             {account.label}
           </Link>
@@ -157,9 +154,39 @@ function PublicHeader({ current }: { current: PublicSection | null }) {
               </li>
             ))}
           </ul>
+          {/* On a phone the footer is far away: the menu repeats its language and theme. */}
+          <div className="mt-3 border-t border-border pt-3">
+            <FooterlessPreferences />
+          </div>
         </nav>
       ) : null}
     </header>
+  );
+}
+
+/** Language and theme as plain toggle buttons, for the phone menu of public pages. */
+function FooterlessPreferences() {
+  const { t, locale, setLocale } = useI18n();
+  const { theme, setTheme } = useTheme();
+  const chip =
+    "min-h-11 rounded-xl px-3 text-sm font-medium hover:bg-primary-soft/60 aria-pressed:bg-background aria-pressed:font-semibold";
+  return (
+    <div className="grid gap-2">
+      <div role="group" aria-label={t("language.label")} className="flex flex-wrap gap-1">
+        {LOCALE_NAMES.map(({ value, label }) => (
+          <button key={value} type="button" lang={value} aria-pressed={locale === value} onClick={() => setLocale(value)} className={chip}>
+            {label}
+          </button>
+        ))}
+      </div>
+      <div role="group" aria-label={t("theme.label")} className="flex flex-wrap gap-1">
+        {(["light", "dark"] as const).map((value) => (
+          <button key={value} type="button" aria-pressed={theme === value} onClick={() => setTheme(value)} className={chip}>
+            {t(value === "light" ? "theme.light" : "theme.dark")}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -182,92 +209,54 @@ function ProfessorHeader({
           <Logo href="/professor" compact />
           <SegmentedNav items={items} current={current} label={t("nav.main")} />
         </div>
-        <div className="flex items-center gap-1.5">
-          <div className="hidden items-center gap-1.5 sm:flex">
-            <LanguageSwitcher />
-            <ThemeSwitcher />
-          </div>
-          <AccountMenu onSignOut={onSignOut} />
-        </div>
+        <AccountMenu onSignOut={onSignOut} />
       </div>
     </header>
   );
 }
 
-function initialsOf(name: string): string {
-  const letters = name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((word) => word[0]?.toUpperCase() ?? "");
-  return letters.join("") || "?";
+/** A neutral head-and-shoulders mark in the brand's rose and berry, the same for every lecturer. */
+function Silhouette() {
+  return (
+    <svg aria-hidden viewBox="0 0 36 36" className="size-9 shrink-0 rounded-full">
+      <circle cx="18" cy="18" r="18" className="fill-primary-soft" />
+      <circle cx="18" cy="14.5" r="6" className="fill-primary/80" />
+      <path d="M6.5 32.5c1.4-6.2 6-9.5 11.5-9.5s10.1 3.3 11.5 9.5A17.9 17.9 0 0 1 18 36a17.9 17.9 0 0 1-11.5-3.5Z" className="fill-primary/80" />
+    </svg>
+  );
 }
 
 export function AccountMenu({ onSignOut }: { onSignOut?: () => void }) {
   const { t } = useI18n();
   const { signOut } = useProfessorSession();
   const [name, setName] = useState("");
-  const [open, setOpen] = useState(false);
-  const root = useRef<HTMLDivElement>(null);
-  const button = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     setName(getProfessorSession()?.name ?? "");
   }, []);
 
-  useEffect(() => {
-    if (!open) return;
-    const close = (event: PointerEvent) => {
-      if (!root.current?.contains(event.target as Node)) setOpen(false);
-    };
-    document.addEventListener("pointerdown", close);
-    return () => document.removeEventListener("pointerdown", close);
-  }, [open]);
-
   return (
-    <div
-      ref={root}
-      className="relative"
-      onKeyDown={(event) => {
-        if (event.key === "Escape" && open) {
-          event.preventDefault();
-          setOpen(false);
-          button.current?.focus();
-        }
-      }}
+    <MenuPopover
+      label={t("shell.account.menu")}
+      triggerClassName="inline-flex min-h-11 items-center gap-2 rounded-xl px-1 hover:bg-primary-soft/60 md:pr-2.5"
+      trigger={
+        <>
+          <Silhouette />
+          <span className="hidden max-w-44 truncate text-sm font-semibold md:inline">{name}</span>
+          <ChevronDown aria-hidden className="hidden size-4 text-muted md:block" />
+        </>
+      }
     >
-      <button
-        ref={button}
-        type="button"
-        aria-label={t("shell.account.menu")}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={() => setOpen((value) => !value)}
-        className="inline-flex min-h-11 items-center gap-2 rounded-xl px-1 hover:bg-primary-soft/60 md:pr-2.5"
-      >
-        <span aria-hidden className="grid size-9 place-items-center rounded-full bg-primary-soft text-sm font-semibold text-primary-strong">
-          {initialsOf(name)}
-        </span>
-        <span className="hidden max-w-44 truncate text-sm font-semibold md:inline">{name}</span>
-        <ChevronDown aria-hidden className="hidden size-4 text-muted md:block" />
-      </button>
-      {open ? (
-        <div
-          role="menu"
-          aria-label={t("shell.account.menu")}
-          className="absolute right-0 top-[calc(100%+8px)] z-50 w-64 rounded-2xl border border-border bg-surface p-1.5 shadow-lift"
-        >
-          {name ? <p className="truncate px-3 pb-1.5 pt-1 text-sm text-muted md:hidden">{name}</p> : null}
-          <div className="flex items-center gap-1 px-1 pb-1 sm:hidden">
-            <LanguageSwitcher />
-            <ThemeSwitcher />
-          </div>
+      {(close) => (
+        <>
+          {name ? <p className="truncate px-3 pb-1.5 pt-1 text-sm font-semibold">{name}</p> : null}
+          <PreferenceItems idPrefix="account" />
           <div aria-hidden className="mx-1 my-1 h-px bg-border" />
           <button
             role="menuitem"
             type="button"
             onClick={() => {
-              setOpen(false);
+              close();
               if (onSignOut) onSignOut();
               else signOut();
             }}
@@ -276,8 +265,8 @@ export function AccountMenu({ onSignOut }: { onSignOut?: () => void }) {
             <LogOut aria-hidden className="size-4" />
             {t("shell.account.signOut")}
           </button>
-        </div>
-      ) : null}
-    </div>
+        </>
+      )}
+    </MenuPopover>
   );
 }

@@ -67,10 +67,12 @@ test("landing: Russian desktop supports code errors, FAQ and keyboard joining", 
   await expect(input).toBeFocused();
   await expect(page).toHaveURL(/\/$/);
 
-  const accountFaq = copy.faq.items[0];
-  if (!accountFaq) throw new Error("The Russian account FAQ must be present");
-  await page.locator("summary").filter({ hasText: accountFaq.question }).click();
+  const [accountFaq, privacyFaq] = copy.faq.items;
+  if (!accountFaq || !privacyFaq) throw new Error("The Russian FAQ must have its first two questions");
+  // The first answer is open from the start, so the block never reads as an empty list.
   await expect(page.getByText(accountFaq.answer, { exact: true })).toBeVisible();
+  await page.locator("summary").filter({ hasText: privacyFaq.question }).click();
+  await expect(page.getByText(privacyFaq.answer, { exact: true })).toBeVisible();
   await assertAccessibleAndFits(page);
 
   await input.fill("abc123");
@@ -82,7 +84,9 @@ test("landing: Russian desktop supports code errors, FAQ and keyboard joining", 
 
 test("landing: Kazakh dark theme fits 320px with accessible menu and form states", async ({ page }, testInfo) => {
   const copy = await openLanding(page, "kk", 320);
-  await page.getByRole("button", { name: label("kk", "theme.toggle"), exact: true }).click();
+  // Guests pick the theme in the footer.
+  await page.getByRole("group", { name: label("kk", "theme.label"), exact: true })
+    .getByRole("button", { name: label("kk", "theme.dark"), exact: true }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await waitForCssTransitions(page);
   await page.screenshot({ path: testInfo.outputPath("landing-kk-mobile-dark.png"), fullPage: true });

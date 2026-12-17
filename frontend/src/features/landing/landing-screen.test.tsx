@@ -32,9 +32,26 @@ describe("landing interactions", () => {
     expect(input).toHaveAttribute("aria-invalid", "true");
     expect(input).toHaveFocus();
     expect(navigation.push).not.toHaveBeenCalled();
-    fireEvent.change(screen.getByRole("combobox"), { target: { value: "kk" } });
+    fireEvent.click(within(screen.getByRole("group", { name: dictionaries.en["language.label"] })).getByRole("button", { name: "Қазақша" }));
     expect(screen.getByRole("alert")).toHaveTextContent(dictionaries.kk["join.invalid.body"]!);
     expect(input).toHaveAttribute("aria-invalid", "true");
+  });
+
+  it("backs the questions with the product's real numbers and opens the first answer", () => {
+    renderLanding();
+    const faq = document.getElementById("questions")!;
+    const values = within(faq).getAllByRole("term").map((term) => term.textContent);
+    expect(values).toEqual(landingCopy.en.faq.facts.map((fact) => fact.value));
+    expect(values).toContain("15 s");
+    expect(faq.querySelectorAll("details[open]")).toHaveLength(1);
+    expect(faq.querySelector("details")).toHaveAttribute("open");
+  });
+
+  it("ends with one action: the closing band no longer repeats the lecturer login", () => {
+    renderLanding();
+    const closing = screen.getByRole("heading", { name: landingCopy.en.closing.title }).closest("section")!;
+    expect(within(closing).getAllByRole("link")).toHaveLength(1);
+    expect(within(closing).getByRole("link")).toHaveAttribute("href", "#join");
   });
 
   it("normalizes a complete code and uses the existing join route", () => {

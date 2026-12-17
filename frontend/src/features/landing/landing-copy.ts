@@ -49,8 +49,13 @@ export interface LandingCopy {
     title: string;
     steps: { title: string; body: string }[];
   };
-  faq: { title: string; items: { question: string; answer: string }[] };
-  closing: { title: string; body: string; teacherCta: string; studentCta: string };
+  faq: {
+    title: string;
+    /** Real numbers from the product's own settings, shown beside the questions. */
+    facts: { value: string; label: string }[];
+    items: { question: string; answer: string }[];
+  };
+  closing: { title: string; body: string; studentCta: string };
 }
 
 export const landingCopy: Record<"en" | "ru" | "kk", LandingCopy> = {
@@ -135,6 +140,12 @@ export const landingCopy: Record<"en" | "ru" | "kk", LandingCopy> = {
     },
     faq: {
       title: "Good to know",
+      facts: [
+        { value: "6", label: "characters in a lecture code. No account, nothing to install." },
+        { value: "15 s", label: "between two signals from one phone, so one person can’t fill the room." },
+        { value: "3", label: "students have to take part before the lecturer sees a room signal." },
+        { value: "0", label: "names or emails travel with a signal." }
+      ],
       items: [
         {
           question: "Do I need an account?",
@@ -157,7 +168,6 @@ export const landingCopy: Record<"en" | "ru" | "kk", LandingCopy> = {
     closing: {
       title: "Got your lecture code?",
       body: "Enter it and join your class.",
-      teacherCta: "Lecturer login",
       studentCta: "Enter a code"
     }
   },
@@ -242,6 +252,12 @@ export const landingCopy: Record<"en" | "ru" | "kk", LandingCopy> = {
     },
     faq: {
       title: "Что ещё нужно знать",
+      facts: [
+        { value: "6", label: "символов в коде лекции. Без аккаунта и установки." },
+        { value: "15 с", label: "между двумя сигналами с одного телефона: один человек не заполнит весь экран." },
+        { value: "3", label: "студента должны участвовать, прежде чем преподаватель увидит сигнал аудитории." },
+        { value: "0", label: "имён и адресов почты уходит вместе с сигналом." }
+      ],
       items: [
         {
           question: "Мне нужен аккаунт?",
@@ -264,7 +280,6 @@ export const landingCopy: Record<"en" | "ru" | "kk", LandingCopy> = {
     closing: {
       title: "Код лекции уже есть?",
       body: "Введите его и присоединяйтесь к занятию.",
-      teacherCta: "Вход для преподавателя",
       studentCta: "Ввести код"
     }
   },
@@ -349,6 +364,12 @@ export const landingCopy: Record<"en" | "ru" | "kk", LandingCopy> = {
     },
     faq: {
       title: "Сізде осындай сұрақтар болуы мүмкін",
+      facts: [
+        { value: "6", label: "таңбадан тұрады дәріс коды. Аккаунт пен қолданба керек емес." },
+        { value: "15 с", label: "бір телефоннан жіберілетін екі белгінің арасы: бір адам бүкіл экранды толтыра алмайды." },
+        { value: "3", label: "студент қатысқанда ғана оқытушы аудитория белгісін көреді." },
+        { value: "0", label: "аты-жөн не email белгімен бірге жіберіледі." }
+      ],
       items: [
         {
           question: "Маған аккаунт керек пе?",
@@ -371,7 +392,6 @@ export const landingCopy: Record<"en" | "ru" | "kk", LandingCopy> = {
     closing: {
       title: "Дәріс коды бар ма?",
       body: "Оны енгізіп, сабаққа қосылыңыз.",
-      teacherCta: "Оқытушы кабинеті",
       studentCta: "Кодты енгізу"
     }
   }

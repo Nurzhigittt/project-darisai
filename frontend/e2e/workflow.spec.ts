@@ -116,8 +116,8 @@ test("landing page is keyboard reachable and localisable", async ({ page }) => {
   await page.goto("/");
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
-  // The header's select; the footer also offers the languages as links.
-  await page.getByRole("combobox", { name: "Language" }).selectOption("ru");
+  // Guests switch language in the footer, where each language is named in itself.
+  await page.getByRole("group", { name: "Language" }).getByRole("button", { name: "Русский" }).click();
   await expect(
     page.getByRole("heading", { name: "Не всё понятно? Это нормально." }),
   ).toBeVisible();
