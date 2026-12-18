@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ProfessorLiveScreen } from "@/features/ripple/professor-live-screen";
@@ -103,7 +103,7 @@ describe("ProfessorLiveScreen session handling", () => {
 
   it("shows how a session works before the lecture starts, and only then", async () => {
     signInProfessor();
-    stubFetch(() => json(lecture({ status: "scheduled" })));
+    stubFetch((url) => url.pathname === "/api/v1/groups" ? json([]) : json(lecture({ status: "scheduled" })));
     const { unmount } = render(ui());
     expect((await screen.findByText(label("guide.title"))).closest("details")).toHaveAttribute("open");
     unmount();
@@ -203,5 +203,65 @@ describe("ProfessorLiveScreen without keyboard shortcuts", () => {
     expect(transport.mock.calls.some(([url]) => String(url).endsWith("/control"))).toBe(false);
     expect(document.activeElement).toHaveTextContent(label("common.cancel"));
     expect(document.querySelector("dialog[open]")).toHaveTextContent(label("prof.live.confirmEndBody"));
+  });
+});
+
+describe("ProfessorLiveScreen groups", () => {
+  const is21 = { id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1", label: "IS-21" };
+  const is22 = { id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2", label: "IS-22" };
+  const all = [
+    { ...is21, lecture_count: 3, created_at: "2026-11-01T12:00:00Z" },
+    { ...is22, lecture_count: 1, created_at: "2026-11-01T12:00:00Z" },
+  ];
+
+  it("lets the lecturer change the groups before the start", async () => {
+    signInProfessor();
+    const transport = stubFetch((url, init) => {
+      if (url.pathname === "/api/v1/groups") return json(all);
+      if (url.pathname.endsWith("/groups") && init.method === "PUT") return json(lecture({ status: "scheduled", groups: [is21, is22] }));
+      return json(lecture({ status: "scheduled", groups: [is21] }));
+    });
+    render(ui());
+    const picker = await screen.findByRole("group", { name: label("groups.lecture.title") });
+    expect(await within(picker).findByRole("button", { name: "IS-22" })).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(within(picker).getByRole("button", { name: "IS-22" }));
+    await waitFor(() => expect(within(picker).getByRole("button", { name: "IS-22" })).toHaveAttribute("aria-pressed", "true"));
+    const put = transport.mock.calls.find(([, init]) => (init as RequestInit).method === "PUT");
+    expect(String(put?.[0])).toContain(`/api/v1/lectures/${lectureId}/groups`);
+    expect(JSON.parse(String((put?.[1] as RequestInit).body))).toEqual({ group_ids: [is21.id, is22.id] });
+    expect(await screen.findByText(/One lecture and one code for IS-21 and IS-22/)).toBeInTheDocument();
+  });
+
+  it("puts the groups back when the server refuses the change", async () => {
+    signInProfessor();
+    stubFetch((url, init) => {
+      if (url.pathname === "/api/v1/groups") return json(all);
+      if (url.pathname.endsWith("/groups") && init.method === "PUT") return apiFailure(500);
+      return json(lecture({ status: "scheduled", groups: [is21] }));
+    });
+    render(ui());
+    const picker = await screen.findByRole("group", { name: label("groups.lecture.title") });
+    fireEvent.click(await within(picker).findByRole("button", { name: "IS-22" }));
+    expect(await screen.findByText(label("groups.lecture.saveFailed"))).toBeInTheDocument();
+    expect(within(picker).getByRole("button", { name: "IS-22" })).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("shows the code with a copy button and the projector link before the start", async () => {
+    signInProfessor();
+    stubFetch((url) => url.pathname === "/api/v1/groups" ? json([]) : json(lecture({ status: "scheduled" })));
+    render(ui());
+    expect(within(await screen.findByTestId("join-code")).getByText("ABC123")).toHaveClass("sr-only");
+    expect(screen.getByRole("button", { name: label("common.copyCode") })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: label("common.copyLink") })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: label("live.showOnScreen") })).toHaveAttribute("href", `/p/${lectureId}/present`);
+  });
+
+  it("names the fixed groups once the lecture runs, without a picker", async () => {
+    signInProfessor();
+    stubFetch(() => json(lecture({ groups: [is21, is22] })));
+    render(ui());
+    await screen.findByRole("heading", { name: "Bernoulli's principle" });
+    expect(screen.queryByRole("group", { name: label("groups.lecture.title") })).not.toBeInTheDocument();
+    expect(screen.getByText(/Groups IS-21 and IS-22: fixed until the lecture ends/)).toBeInTheDocument();
   });
 });

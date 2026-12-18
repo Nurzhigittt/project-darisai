@@ -331,7 +331,8 @@ export function StudentLectureScreen({ lectureId }: { lectureId: string }) {
   }
 
   return (
-    <div className="app-page min-h-dvh">
+    // overflow-x: clip keeps the full-width op art from adding a sideways scroll, without a scroll container.
+    <div className="app-page min-h-dvh overflow-x-clip">
       <AppHeader variant="minimal" />
       <main id="main" className={`container-page ${styles.main}`}>
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -371,13 +372,27 @@ export function StudentLectureScreen({ lectureId }: { lectureId: string }) {
           {/* Course and status stack instead of sharing a separator that strands at a line end in longer locales. */}
           <p className="mt-2 flex flex-col items-center gap-1 text-sm text-muted">
             {session.lecture.course_title ? <span>{session.lecture.course_title}</span> : null}
-            <span className="font-semibold text-foreground">
-              {ended ? t("student.ended") : waiting ? t("join.waiting") : lectureStatus === "paused" ? t("student.paused") : t("student.live")}
-            </span>
+            {ended ? (
+              <span className="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-good-soft px-3 py-1 font-semibold text-good-ink">
+                <span aria-hidden className="size-1.5 rounded-full bg-good" />
+                {t("student.ended")}
+              </span>
+            ) : (
+              <span className="font-semibold text-foreground">
+                {waiting ? t("join.waiting") : lectureStatus === "paused" ? t("student.paused") : t("student.live")}
+              </span>
+            )}
           </p>
         </div>
 
-        <div ref={stageRef} className={styles.stage}>
+        <div ref={stageRef} className={`${styles.stage} ${styles.stageArt}`}>
+          {/* During the lecture and after it, quiet rings spread behind the button; not while waiting to start. */}
+          {!waiting ? (
+            <div aria-hidden data-testid="op-art" className={styles.opart}>
+              <i className={styles.opartA} />
+              <i className={styles.opartB} />
+            </div>
+          ) : null}
           {waiting ? (
             <div className="app-panel app-panel-mint px-6 py-16 text-center">
               <div className="mx-auto grid size-20 place-items-center rounded-full bg-primary-soft">
