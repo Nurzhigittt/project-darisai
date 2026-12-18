@@ -180,15 +180,15 @@ describe("Join screen", () => {
       groupedApi();
       renderJoin();
       expect(await screen.findByRole("heading", { name: "Your group" })).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "IS-21" })).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "IS-22" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /^IS-21/ })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /^IS-22/ })).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "Join lecture" })).not.toBeInTheDocument();
     });
 
     it("confirms the tapped group and joins with it at once on Yes", async () => {
       const transport = groupedApi();
       renderJoin();
-      fireEvent.click(await screen.findByRole("button", { name: "IS-22" }));
+      fireEvent.click(await screen.findByRole("button", { name: /^IS-22/ }));
       expect(screen.getByRole("heading", { name: "Are you from IS-22?" })).toBeInTheDocument();
       expect(screen.getByRole("timer")).toHaveAccessibleName("5 s left");
       const yes = screen.getByRole("button", { name: "Yes, this is my group" });
@@ -202,9 +202,9 @@ describe("Join screen", () => {
     it("goes back to the list on cancel, with focus on the tapped group", async () => {
       const transport = groupedApi();
       renderJoin();
-      fireEvent.click(await screen.findByRole("button", { name: "IS-21" }));
+      fireEvent.click(await screen.findByRole("button", { name: /^IS-21/ }));
       fireEvent.click(screen.getByRole("button", { name: "Cancel, choose another" }));
-      const card = await screen.findByRole("button", { name: "IS-21" });
+      const card = await screen.findByRole("button", { name: /^IS-21/ });
       await waitFor(() => expect(card).toHaveFocus());
       expect(transport.mock.calls.some(([url]) => String(url).endsWith("/api/v1/join"))).toBe(false);
     });
@@ -212,7 +212,7 @@ describe("Join screen", () => {
     it("joins by itself when the countdown runs out", async () => {
       const transport = groupedApi();
       renderJoin();
-      const card = await screen.findByRole("button", { name: "IS-21" });
+      const card = await screen.findByRole("button", { name: /^IS-21/ });
       vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
       try {
         fireEvent.click(card);

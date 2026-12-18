@@ -1222,7 +1222,7 @@ Frontend:
 - Lecture list: a Group column, a group filter, and a Groups panel with lecture counts and "add group".
 - New lecture: several groups per lecture (the course's last groups preselected), and the review window. The window is 1 day, 3 days, a week or custom: a month calendar, a time field and 12:00 / 18:00 / 23:59.
 - Lecture before the start: pick the groups (fixed after the start). The join panel has code tiles, a copy button as wide as the code, the link and "Show on screen".
-- Join: with several groups the student picks one, then confirms with a 5-second ring and Cancel. The lecture then opens on the existing `/s/{id}` signal screen.
+- Join: one card with the lecture on a berry op-art panel (left on a desktop, on top on a phone) and the choice beside it. With several groups the student picks one, then confirms with a 5-second ring and Cancel. The lecture then opens on the existing `/s/{id}` signal screen. The op-art rings are one shared component, `components/ui/op-art.tsx`.
 - Student lecture screen: quiet op-art rings behind the signal button while the lecture runs and after it ends (static under reduced motion). "Lecture ended" sits as a pill under the course name.
 
 ```text

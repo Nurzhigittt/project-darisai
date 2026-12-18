@@ -70,44 +70,9 @@
   .footer { margin-top: 20px; }
 }
 
-/* Op art behind the lecture: two sets of thin rings spread slowly from the signal button.
-   A soft mask keeps them off the button itself and fades them out towards the edges. */
-@property --op-rip { syntax: "<length>"; inherits: false; initial-value: 0px; }
-@property --op-rip2 { syntax: "<length>"; inherits: false; initial-value: 0px; }
-@property --op-drift { syntax: "<length>"; inherits: false; initial-value: 0px; }
-
+/* Op art behind the lecture: rings spread from the signal button, across the whole width. */
 .stageArt { isolation: isolate; }
 .opart {
-  position: absolute;
   z-index: -1;
   inset: -40px calc(50% - 50vw) -60px;
-  pointer-events: none;
-  overflow: hidden;
-  --op-cy: 200px;
-  /* The ring mask, cut by a top and bottom fade so the layer never shows a hard edge. */
-  --op-ring-mask: radial-gradient(ellipse 62% 600px at 50% var(--op-cy), transparent 0, transparent 32%, rgb(0 0 0 / 0.5) 46%, #000 60%, rgb(0 0 0 / 0.5) 78%, transparent 96%);
-  --op-edge-mask: linear-gradient(to bottom, transparent 0, #000 110px, #000 calc(100% - 140px), transparent 100%);
-  -webkit-mask-image: var(--op-ring-mask), var(--op-edge-mask);
-  -webkit-mask-composite: source-in;
-  mask-image: var(--op-ring-mask), var(--op-edge-mask);
-  mask-composite: intersect;
-}
-.opart > i { position: absolute; inset: 0; display: block; }
-.opartA {
-  background: repeating-radial-gradient(circle at 50% var(--op-cy),
-    rgb(var(--primary-rgb) / 0.075) var(--op-rip), rgb(var(--primary-rgb) / 0.075) calc(var(--op-rip) + 4px),
-    transparent calc(var(--op-rip) + 4px), transparent calc(var(--op-rip) + 12px));
-  animation: opRip 5.5s linear infinite;
-}
-.opartB {
-  background: repeating-radial-gradient(circle at calc(50% + var(--op-drift)) calc(var(--op-cy) - var(--op-drift) / 3),
-    rgb(var(--good-rgb) / 0.09) var(--op-rip2), rgb(var(--good-rgb) / 0.09) calc(var(--op-rip2) + 4px),
-    transparent calc(var(--op-rip2) + 4px), transparent calc(var(--op-rip2) + 12px));
-  animation: opRip2 8s linear infinite, opDrift 18s ease-in-out infinite alternate;
-}
-@keyframes opRip { from { --op-rip: 0px; } to { --op-rip: 12px; } }
-@keyframes opRip2 { from { --op-rip2: 0px; } to { --op-rip2: 12px; } }
-@keyframes opDrift { from { --op-drift: -40px; } to { --op-drift: 40px; } }
-@media (prefers-reduced-motion: reduce) {
-  .opartA, .opartB { animation: none; }
 }
