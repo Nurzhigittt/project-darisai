@@ -11,6 +11,9 @@ import { ThemeProvider } from "@/lib/theme";
 import { boundedReplayHistory } from "./replay-helpers";
 import { ReplayScreen } from "./replay-screen";
 
+// Deletion pruning needs the app router and toasts; it is covered by use-pruned-lecture.test.tsx.
+vi.mock("@/lib/hooks/use-pruned-lecture", () => ({ usePrunedLecture: () => {} }));
+
 const lectureId = "11111111-1111-4111-8111-111111111111";
 const replayToken = "private-replay-access-test";
 const momentToken = "signed-moment-test-only-12345678";

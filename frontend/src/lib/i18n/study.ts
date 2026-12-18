@@ -28,6 +28,7 @@ const en = {
   "study.lib.more": "More actions for “{title}”",
   "study.lib.lectureCards": "Lecture cards",
   "study.lib.remove": "Remove from this device",
+  "study.lib.deletedByLecturer": "“{title}” was deleted by the lecturer and removed from this device.",
 
   "study.moments.one": "{count} moment",
   "study.moments.other": "{count} moments",
@@ -129,6 +130,7 @@ const ru: Record<keyof typeof en, string> & Record<string, string> = {
   "study.lib.more": "Ещё действия для «{title}»",
   "study.lib.lectureCards": "Карточки лекции",
   "study.lib.remove": "Удалить с устройства",
+  "study.lib.deletedByLecturer": "Преподаватель удалил лекцию «{title}», она убрана с этого устройства.",
 
   "study.moments.one": "{count} момент",
   "study.moments.few": "{count} момента",
@@ -234,6 +236,7 @@ const kk: Record<keyof typeof en, string> & Record<string, string> = {
   "study.lib.more": "«{title}» үшін басқа әрекеттер",
   "study.lib.lectureCards": "Дәріс карточкалары",
   "study.lib.remove": "Құрылғыдан жою",
+  "study.lib.deletedByLecturer": "Оқытушы «{title}» дәрісін жойды, ол осы құрылғыдан алынды.",
 
   "study.moments.one": "{count} сәт",
   "study.moments.other": "{count} сәт",

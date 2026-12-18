@@ -14,6 +14,7 @@ import { formatDate, formatTime } from "@/lib/format-date";
 import { useI18n } from "@/lib/i18n";
 import { hasValidReplayAccess } from "@/lib/storage/access";
 import { forgetLecture, listConfirmedSignals, listReplayProgress, listSessions, listStoredGapCards, type LocalSession } from "@/lib/storage/db";
+import { pruneDeletedLectures } from "@/lib/storage/prune";
 import { cn } from "@/lib/utils";
 
 type Entry = { session: LocalSession; moments: number; reviewed: number; cards: number };
@@ -55,7 +56,22 @@ export function LearningLibrary() {
   const [query, setQuery] = useState("");
   const [now] = useState(() => Date.now());
 
-  useEffect(() => { let active = true; void readEntries().then((data) => { if (active) { setEntries(data); setLoading(false); } }); return () => { active = false; }; }, []);
+  useEffect(() => {
+    let active = true;
+    // Local rows first; the server check must never delay them.
+    void readEntries().then(async (data) => {
+      if (!active) return;
+      setEntries(data); setLoading(false);
+      const removed = await pruneDeletedLectures(data.map((entry) => entry.session.lectureId));
+      if (!removed.length) return;
+      for (const lecture of removed) push({ title: t("study.lib.deletedByLecturer", { title: lecture.title }), tone: "info" });
+      const next = await readEntries();
+      if (active) setEntries(next);
+    });
+    return () => { active = false; };
+    // Runs once per visit; a language switch must not repeat the check.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const isOpen = useCallback((session: LocalSession) => hasValidReplayAccess(session, now), [now]);
   const counts = useMemo(() => {
