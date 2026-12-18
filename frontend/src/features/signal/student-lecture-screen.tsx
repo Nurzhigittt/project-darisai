@@ -11,6 +11,7 @@ import { ErrorState } from "@/components/ui/error-state";
 import { SignalButton, type SignalVisualState } from "@/components/ui/signal-button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusIndicator } from "@/components/ui/status-indicator";
+import { OpArt } from "@/components/ui/op-art";
 import { useI18n } from "@/lib/i18n";
 import { isSignalTokenExpired } from "@/lib/storage/access";
 import {
@@ -388,10 +389,7 @@ export function StudentLectureScreen({ lectureId }: { lectureId: string }) {
         <div ref={stageRef} className={`${styles.stage} ${styles.stageArt}`}>
           {/* During the lecture and after it, quiet rings spread behind the button; not while waiting to start. */}
           {!waiting ? (
-            <div aria-hidden data-testid="op-art" className={styles.opart}>
-              <i className={styles.opartA} />
-              <i className={styles.opartB} />
-            </div>
+            <OpArt className={styles.opart} center="200px" />
           ) : null}
           {waiting ? (
             <div className="app-panel app-panel-mint px-6 py-16 text-center">
