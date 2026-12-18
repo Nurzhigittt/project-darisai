@@ -1,6 +1,20 @@
-name: daris-ai
+name: daris-ai-dev
+
+# LOCAL DEVELOPMENT ONLY. Production uses docker-compose.prod.yml with
+# .env.production (PROD_-prefixed values). This file deliberately uses dev
+# credentials, publishes ports, and enables AUTO_SEED for a laptop stack.
 
 services:
+  dev-guard:
+    image: pgvector/pgvector:pg16
+    environment:
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+    command:
+      - sh
+      - -c
+      - 'test "$$ENVIRONMENT" != production || { echo "Refusing dev Compose with ENVIRONMENT=production"; exit 1; }'
+    restart: "no"
+
   db:
     image: pgvector/pgvector:pg16
     environment:
@@ -16,6 +30,9 @@ services:
       interval: 5s
       timeout: 5s
       retries: 12
+    depends_on:
+      dev-guard:
+        condition: service_completed_successfully
     restart: unless-stopped
 
   redis:
@@ -30,6 +47,9 @@ services:
       interval: 5s
       timeout: 3s
       retries: 12
+    depends_on:
+      dev-guard:
+        condition: service_completed_successfully
     restart: unless-stopped
 
   migrate:
@@ -126,4 +146,3 @@ volumes:
   daris_redisdata:
   daris_model_cache:
   daris_materials:
-

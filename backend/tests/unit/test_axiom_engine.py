@@ -2,10 +2,8 @@ from __future__ import annotations
 
 import uuid
 
-import pytest
 from app.axiom.engine import AxiomEngine
 from app.axiom.models import RetrievalContext, TranscriptSegment
-from app.errors import AppError
 
 from tests.conftest import make_settings
 
@@ -78,7 +76,7 @@ async def test_live_turn_is_returned_only_after_validation() -> None:
     assert turn.validation.grounded_score >= 0.8
 
 
-async def test_fabricated_live_citation_returns_honest_refusal() -> None:
+async def test_fabricated_live_citation_returns_labelled_template_fallback() -> None:
     engine = AxiomEngine(make_settings(), JudgeLLM(bad_citation=True))
     turn = await engine.turn(
         context=_context(),
@@ -89,28 +87,30 @@ async def test_fabricated_live_citation_returns_honest_refusal() -> None:
         language="en",
         turn_number=1,
     )
-    assert turn.kind == "refusal"
+    assert turn.kind in {"question", "reflection"}
     assert turn.source == "template"
     assert turn.validation is not None
-    assert turn.validation.fallback_used is False
-    assert not turn.citations
+    assert turn.validation.fallback_used is True
+    assert turn.citations
     assert turn.text
 
 
-async def test_missing_llm_raises_ai_unavailable() -> None:
+async def test_missing_llm_returns_labelled_deterministic_template() -> None:
     engine = AxiomEngine(make_settings(), None)
-    with pytest.raises(AppError) as exc_info:
-        await engine.turn(
-            context=_context(),
-            moment_id="moment",
-            stage="socratic",
-            history=[],
-            student_input={"text": "Why?"},
-            language="en",
-            turn_number=1,
-        )
-    assert exc_info.value.status_code == 503
-    assert exc_info.value.code == "AI_UNAVAILABLE" 
+    turn = await engine.turn(
+        context=_context(),
+        moment_id="moment",
+        stage="socratic",
+        history=[],
+        student_input={"text": "Why?"},
+        language="en",
+        turn_number=1,
+    )
+    assert turn.source == "template"
+    assert turn.kind == "question"
+    assert turn.validation is not None
+    assert turn.validation.fallback_used is True
+    assert turn.validation.citations_ok is True
 
 
 def test_canned_fake_output_is_labelled_template_outside_tests() -> None:

@@ -146,7 +146,7 @@ The realtime path is deterministic and browser-free. No LLM sits in the Signal �
 <img src="brand/diagrams/axiom-architecture.png" alt="DärisAI local-first Axiom architecture" width="100%" />
 
 - **Axiom** — real `intfloat/multilingual-e5-small` ONNX embeddings, 384 dimensions, CPU inference; timestamped transcript ingestion; lecture-isolated hybrid retrieval (dense + BM25 + weighted RRF + temporal RRF).
-- **Grounded generation** — citations, groundedness, answer-leak and prompt-injection validation. DeepSeek and Groq are optional; template fallback remains explicit as `source=template`.
+- **Grounded generation** — citations, groundedness, answer-leak and prompt-injection validation. DeepSeek and Groq are optional; provider failure or invalid output falls back to a verified quote-based `source=template` with `fallback_used=true`, never a fake `live` label. There is no silent cross-provider switch.
 - **Teacher intelligence** — BriefNext, Handoff, approval history, deterministic clusters and cohort gaps.
 - **Privacy boundary** — no student table, no persistent student dialogue and no raw audio. Professor identity remains the only persistent personal identity.
 
@@ -168,9 +168,9 @@ The realtime path is deterministic and browser-free. No LLM sits in the Signal �
 
 | Check | Actual local result |
 | --- | --- |
-| Backend | **127 tests passed** · Ruff and mypy clean |
-| Frontend | **188 unit tests passed** in 17 files |
-| Browser | **16/16 Playwright E2E** including real API Signal → Ripple and axe |
+| Backend | **431 passed, 2 skipped** (Windows-only skips documented) · Ruff and mypy clean |
+| Frontend | **437 unit tests passed** in 52 files |
+| Browser | **19/22 Playwright E2E** against the local production HTTPS/WSS stack; 3 frontend failures are documented in the CyberKórme final verification report |
 | Signal acknowledgement | p95 **14.71 ms** |
 | Signal → Ripple | p95 **396.84 ms**, p99 468.60 ms · target ≤ 500 ms |
 | 300-client synthetic load | 300/300 connected · **0 errors** · 400 accepted / 400 duplicate rejections |
@@ -179,7 +179,7 @@ The realtime path is deterministic and browser-free. No LLM sits in the Signal �
 
 Sources: [`docs/BUILD_LOG.md`](docs/BUILD_LOG.md), [`docs/reports/PERFORMANCE_REPORT.md`](docs/reports/PERFORMANCE_REPORT.md), [`artifacts/loadtest/loadtest-20261126T075720Z.json`](artifacts/loadtest/loadtest-20261126T075720Z.json).
 
-These are single-environment engineering measurements, not production SLAs. Docker and permanent cloud deployment were not executed locally. A temporary HTTPS competition demonstration was verified after integration; see [final publication evidence](docs/reports/FINAL_PUBLICATION.md).
+These are single-environment engineering measurements, not production SLAs. The CyberKórme verification ran Docker Compose/Caddy locally; permanent cloud deployment remains an owner-approved step. See [CYBERKORME_FINAL_VERIFICATION.md](docs/reports/CYBERKORME_FINAL_VERIFICATION.md) for the exact current results and the three frontend E2E failures. Performance rows above are the historical measured artifacts, not new production SLAs.
 
 ## Quick start
 
@@ -276,9 +276,9 @@ The official mark is the stylized lowercase **ä** in Vintage Berry on Mint Crea
 ## Status and limits
 
 - ✅ Core lecture loop, anonymous join, Signal/Ripple, transcript, Replay, GapCards, BriefNext/Handoff, Cohort and autonomy are implemented and tested.
-- ✅ Live DeepSeek and Groq provider smoke checks passed; local Ollama `qwen2.5:1.5b` generation was verified through the integrated API (33.69 s, `source=live`); template fallback remains deterministic.
+- ✅ Historical live DeepSeek/Groq smoke checks passed (see `artifacts/evals/hardening/live-provider-smoke.json`). The current branch's reproducible `evals.adversarial` records deterministic, mock-provider, real-DeepSeek (only with a supplied key) and API layers separately; a missing key is blocked. Deterministic quote-based templates, Replay recaps and refusals use `source=template` with explicit fallback metadata; they are never shown as live.
 - ✅ Local Faster-Whisper `small` CPU INT8 transcription was verified for EN/RU/KK through the real audio-chunk API; cloud Groq remains optional.
-- ⚠️ Broad live adversarial safety evaluation and human learning-outcome studies are not established.
+- ⚠️ Broad live adversarial safety evaluation and human learning-outcome studies are not established. Live-provider samples are small and never a zero-hallucination or injection-immunity claim.
 - ✅ Temporary HTTPS demonstration verified with real PostgreSQL, Redis, FastAPI, production Next.js, public WebSocket and explicit Origin checks. This is not permanent hosting.
 - ⚠️ Permanent cloud hosting, multi-worker evaluator coordination and a real-device screen-reader audit are not claimed. Physical iPhone test step results remain unconfirmed.
 - ⚠️ P4 owns the 40-student judge simulator and 90-second orchestration.

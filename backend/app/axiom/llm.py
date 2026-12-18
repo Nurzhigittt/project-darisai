@@ -325,7 +325,7 @@ class FakeLLMClient:
         if "mcq_generation" in user_prompt or '"stage": "mcq"' in user_prompt:
             return {
                 "kind": "mcq",
-                "text": quote[:200],
+                "text": f"{text['mcq'].rstrip('?')}: {quote.rstrip('?!.')}?"[:1_200],
                 "citations": [citation],
                 "options": [
                     {"id": "a", "text": text["option_a"]},
@@ -337,14 +337,14 @@ class FakeLLMClient:
         if self._socratic_calls >= 2:
             return {
                 "kind": "reflection",
-                "text": quote[:200],
+                "text": f"{text['reflection'].rstrip('?')}: {quote.rstrip('?!.')}?"[:1_200],
                 "citations": [citation],
                 "options": [],
                 "stage_complete": True,
             }
         return {
             "kind": "question",
-            "text": f"{quote[:199]}?",
+            "text": f"{text['question'].rstrip('?')}: {quote.rstrip('?!.')}?"[:1_200],
             "citations": [citation],
             "options": [],
             "stage_complete": False,

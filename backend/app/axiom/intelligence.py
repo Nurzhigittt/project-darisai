@@ -7,7 +7,7 @@ from uuid import UUID
 from app.axiom.concepts import concept_title
 from app.axiom.cost import GenerationBudget
 from app.axiom.engine import AxiomEngine
-from app.axiom.models import Citation, RetrievalContext, TranscriptCitation
+from app.axiom.models import Citation, RetrievalContext, TranscriptCitation, ValidationResult
 from app.axiom.retrieval import TemporalRetriever
 from app.axiom.validators import DeterministicCitationValidator
 from app.config import Settings
@@ -238,57 +238,65 @@ class IntelligenceService:
             concepts=concepts,
             task=task,
         )
-        if not self._axiom.live_available:
-            raise AppError(503, "AI_UNAVAILABLE", "AI service is currently unavailable.")
-        if not all_segments:
-            raise AppError(409, "INSUFFICIENT_EVIDENCE", "Not enough verified lecture evidence.")
-        combined = RetrievalContext(
-            lecture_id=lecture_id,
-            focus_offset_ms=all_segments[0].start_ms,
-            window_start_ms=min(segment.start_ms for segment in all_segments),
-            window_end_ms=max(segment.end_ms for segment in all_segments),
-            temporal_segments=all_segments,
+        live_validation = ValidationResult(
+            schema_ok=True,
+            citations_ok=True,
+            answer_leak=False,
+            grounded_score=0.0,
+            attempts=1,
+            fallback_used=True,
+            details=[
+                "Deterministic checklist built from persisted moments and verbatim "
+                "transcript quotes; no language model wrote this text."
+            ],
         )
-        live = await self._axiom.insight(
-            context=combined,
-            statistics=stats,
-            kind=kind,
-            language=language,
-            max_concepts=max_concepts,
+        source = "template"
+        if self._axiom.live_available and all_segments:
+            combined = RetrievalContext(
+                lecture_id=lecture_id,
+                focus_offset_ms=all_segments[0].start_ms,
+                window_start_ms=min(segment.start_ms for segment in all_segments),
+                window_end_ms=max(segment.end_ms for segment in all_segments),
+                temporal_segments=all_segments,
+            )
+            live = await self._axiom.insight(
+                context=combined,
+                statistics=stats,
+                kind=kind,
+                language=language,
+                max_concepts=max_concepts,
+            )
+            if live is not None:
+                if self._axiom.output_source == "live":
+                    content, live_validation = live
+                    source = "live"
+                    # "Signal window" must name the same persisted moment the lecture
+                    # summary shows, not the span of the quoted transcript.
+                    content = content.model_copy(
+                        update={
+                            "concepts": [
+                                attach_signal_window(
+                                    concept,
+                                    clusters,
+                                    before_ms=self._settings.axiom_before_ms,
+                                    after_ms=self._settings.axiom_after_ms,
+                                )
+                                for concept in content.concepts
+                            ]
+                        }
+                    )
+                else:
+                    live_validation = live[1].model_copy(
+                        update={
+                            "details": [
+                                "Template: deterministic checklist retained because the "
+                                "configured client is a canned stand-in, not live AI."
+                            ]
+                        }
+                    )
+        generator_provider, generator_model = (
+            self._axiom.generator if source == "live" else (None, None)
         )
-        if live is None:
-            raise AppError(503, "AI_UNAVAILABLE", "AI service is currently unavailable.")
-        source = self._axiom.output_source
-        if source == "template":
-            # No language model wrote anything: the stand-in client's canned prose would read
-            # as advice. Keep the per-moment checklist built above from the persisted moments
-            # and their verbatim transcript quotes.
-            live_validation = live[1].model_copy(
-                update={
-                    "details": [
-                        "Template: one checklist per persisted moment with its verbatim "
-                        "transcript quote; no language model wrote this text."
-                    ]
-                }
-            )
-        else:
-            content, live_validation = live
-            # "Signal window" must name the same persisted moment the lecture summary shows,
-            # not the span of the quoted transcript, so both screens agree.
-            content = content.model_copy(
-                update={
-                    "concepts": [
-                        attach_signal_window(
-                            concept,
-                            clusters,
-                            before_ms=self._settings.axiom_before_ms,
-                            after_ms=self._settings.axiom_after_ms,
-                        )
-                        for concept in content.concepts
-                    ]
-                }
-            )
-        generator_provider, generator_model = self._axiom.generator
         validation: dict[str, object] = {
             **live_validation.model_dump(),
             "statistics": stats,

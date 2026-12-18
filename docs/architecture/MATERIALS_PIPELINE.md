@@ -143,7 +143,7 @@ students, see §10).
 
 | Item | Today | Stage 2 adds | Slice |
 |---|---|---|---|
-| 2.1 AI providers | **Partial.** `openai_compatible` (default base URL is DeepSeek) and `ollama` clients exist, env-driven. The preparatory step already removed the template fallback: no provider → `503 AI_UNAVAILABLE`, validation failure → honest refusal. | A named `deepseek` provider, optional *configured* fallback, circuit breaker, an AI component in `/status`; docs still describe the removed template fallback. | S4 |
+| 2.1 AI providers | **Implemented with labelled fallback.** `openai_compatible` (default base URL is DeepSeek) and `ollama` clients exist, env-driven. Provider disabled/failure/invalid output uses a verified quote-based `source=template` with `fallback_used=true`; no automatic provider switch. | A named `deepseek` provider, optional *configured* fallback and a circuit breaker remain future work. | S4 |
 | 2.2 Upload | **Missing.** Only `POST /lectures/{id}/audio-chunks`: the client cuts the audio, STT runs inside the request, no PDF, no file record. | `POST /lectures/{id}/materials` (multipart, any size within limits), file record, validation. | S1 |
 | 2.3 Background | **Missing.** | Queue + worker process + task id. | S1 |
 | 2.4 STT | **Partial.** Adapters return timestamped segments; the client supplies each chunk's offset. | Server-side splitting, per-part checkpoints, exact merge, error/partial handling. | S3 |
@@ -550,11 +550,10 @@ is bumped and the response schema in the prompts documents both citation shapes.
 - `/status` gains `ai` (`available | degraded` when serving from the fallback `| unavailable`),
   `stt` and `materials_worker` components. They read breaker state, configuration and the worker
   heartbeat; `/status` never makes a paid provider call.
-- Failure semantics are unchanged and tested: no provider or breaker open → `503 AI_UNAVAILABLE`;
-  provider answered but validation failed twice → honest refusal text; no relevant evidence → the
-  insufficient-evidence refusal. There is no template answer anywhere. The now-dead `template` value of
-  the `Source` enum is removed from the API schemas (call C14) and docs that still describe the template
-  fallback (`AI_PROVIDER_SETUP.md`, `LOCAL_AI.md`) are rewritten.
+- Current failure semantics are tested: no provider or invalid output → quote-based
+  `source=template` with `fallback_used=true`; injection and missing evidence → `template` refusal.
+  No automatic provider switch is performed; a configured provider chain/circuit breaker is still earlier
+  design work and is not implemented.
 
 *Hides:* provider order, failure classification, breaker state. *Deletion test:* without it every caller
 of the engine re-implements fallback and fail-fast.
@@ -777,7 +776,7 @@ against **real PostgreSQL + pgvector**, with fakes only at the real seams (`SttP
 | LLM cites wrong page / wrong quote / a fragment from another lecture or material / paraphrased quote | engine | citation rejected → refusal text, never an unverified answer |
 | PDF text with instruction-like strings and fake closing tags | prompt serializer | escaped; cannot break out of its block |
 | No relevant fragments | engine | insufficient-evidence refusal |
-| Provider down; breaker open; fallback configured / not configured | engine + `/status` | `503 AI_UNAVAILABLE` or served by fallback; `ai` component reflects it |
+| Provider down or invalid output | engine | quote-based `source=template`, `fallback_used=true`; never labelled `live` |
 | Another professor's material id | API | 404 |
 | Retention sweep (rows backdated) | `Materials` | originals past their period removed, fragments kept, tombstone row kept |
 | Sentinel file name in logs | API + worker | absent from every captured record |

@@ -38,8 +38,15 @@ async def _run() -> None:
     )
     stop = asyncio.Event()
     loop = asyncio.get_running_loop()
-    for signum in (signal.SIGTERM, signal.SIGINT):
-        loop.add_signal_handler(signum, stop.set)
+    signals = [signal.SIGTERM, signal.SIGINT]
+    if hasattr(signal, "SIGBREAK"):
+        signals.append(signal.SIGBREAK)
+    for signum in signals:
+        try:
+            loop.add_signal_handler(signum, stop.set)
+        except NotImplementedError:
+            # Windows SelectorEventLoop cannot install async signal handlers.
+            signal.signal(signum, lambda *_args: loop.call_soon_threadsafe(stop.set))
     await db.connect()
     try:
         await redis.connect()

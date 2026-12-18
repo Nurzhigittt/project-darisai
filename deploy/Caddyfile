@@ -1,0 +1,30 @@
+{
+	email {$ACME_EMAIL}
+	{$CADDY_EXTRA_GLOBAL}
+}
+
+{$DOMAIN} {
+	encode zstd gzip
+
+	@backend path /api/* /ws /ready /health
+	handle @backend {
+		reverse_proxy api:8000 {
+			# Streaming responses and WebSocket upgrades must not be buffered.
+			flush_interval -1
+		}
+	}
+
+	handle {
+		reverse_proxy web:3000
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+
+	log {
+		output stdout
+		format json
+	}
+}

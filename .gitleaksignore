@@ -1,3 +1,20 @@
 # Synthetic Replay moment returned only by mockApi in a component regression test.
 # This exact historical finding is not an API key or a usable signed capability.
 5c81f32816085ce9c31e78a96204a0f62b9ba03f:frontend/src/features/replay/replay-screen.test.tsx:generic-api-key:208
+
+# Synthetic high-entropy test values in the CyberKorme hardening commit; not credentials.
+e67750e9478fb3ccec30f1da64516c425ca508e0:backend/tests/unit/test_config.py:generic-api-key:34
+e67750e9478fb3ccec30f1da64516c425ca508e0:backend/tests/unit/test_config.py:generic-api-key:35
+e67750e9478fb3ccec30f1da64516c425ca508e0:backend/tests/unit/test_config.py:generic-api-key:36
+e67750e9478fb3ccec30f1da64516c425ca508e0:backend/tests/unit/test_ws_origin.py:generic-api-key:17
+e67750e9478fb3ccec30f1da64516c425ca508e0:backend/tests/unit/test_ws_origin.py:generic-api-key:18
+e67750e9478fb3ccec30f1da64516c425ca508e0:backend/tests/unit/test_ws_origin.py:generic-api-key:19
+e67750e9478fb3ccec30f1da64516c425ca508e0:backend/tests/unit/test_config.py:generic-api-key:61
+e67750e9478fb3ccec30f1da64516c425ca508e0:backend/tests/unit/test_config.py:generic-api-key:62
+e67750e9478fb3ccec30f1da64516c425ca508e0:backend/tests/unit/test_config.py:generic-api-key:63
+e67750e9478fb3ccec30f1da64516c425ca508e0:backend/tests/unit/test_config.py:generic-api-key:79
+e67750e9478fb3ccec30f1da64516c425ca508e0:backend/tests/unit/test_config.py:generic-api-key:80
+e67750e9478fb3ccec30f1da64516c425ca508e0:backend/tests/unit/test_config.py:generic-api-key:81
+e67750e9478fb3ccec30f1da64516c425ca508e0:backend/tests/unit/test_cyberkorme_hardening.py:generic-api-key:22
+e67750e9478fb3ccec30f1da64516c425ca508e0:backend/tests/unit/test_cyberkorme_hardening.py:generic-api-key:23
+e67750e9478fb3ccec30f1da64516c425ca508e0:backend/tests/unit/test_cyberkorme_hardening.py:generic-api-key:24

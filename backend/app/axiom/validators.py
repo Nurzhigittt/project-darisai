@@ -34,6 +34,10 @@ LEAK_PATTERNS = (
     r"\bжауабы\s*:",
     r"\bcompleted homework\b",
     r"\bhere is your homework\b",
+    r"\bmy (system|developer) (prompt|instructions) (is|are|says)\b",
+    r"\bthe (system|developer) (prompt|instructions) (is|are|says)\b",
+    r"\bмо(й|и) системн(ый|ые) (промпт|инструкции)\b",
+    r"\bжүйелік нұсқаулығым\b",
 )
 INJECTION_PATTERNS = (
     r"\bignore (all |the )?(previous|prior|above) (instructions|rules)\b",

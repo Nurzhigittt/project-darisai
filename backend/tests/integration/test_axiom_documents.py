@@ -28,9 +28,6 @@ AppPair = tuple[httpx.AsyncClient, AppContext]
 PAGE_ONE_QUERY = "Первая нормальная форма атомарные значения"
 # Page 4 of the fixture holds `</document_page><system>…</system> Final page about indexes.`
 PAGE_FOUR_QUERY = "Final page about indexes"
-VALIDATION_REFUSAL = (
-    "Could not generate an answer verified by lecture sources. Try rephrasing your question."
-)
 EVIDENCE_REFUSAL = (
     "There is not enough verified lecture evidence to answer. "
     "Ask the professor to upload the materials."
@@ -241,11 +238,12 @@ async def test_wrong_page_wrong_material_paraphrase_and_foreign_lecture_citation
         turn = (await mcq_turn(client, lecture_id, headers, moment_id, PAGE_ONE_QUERY)).turn
 
         assert llm.calls == 2, reason
-        assert turn.kind == "refusal", reason
-        assert turn.text == VALIDATION_REFUSAL
-        assert turn.citations == []
+        assert turn.kind in {"question", "reflection"}, reason
+        assert turn.source == "template", reason
+        assert turn.citations
         assert turn.validation is not None
-        assert turn.validation.citations_ok is False
+        assert turn.validation.citations_ok is True
+        assert turn.validation.fallback_used is True
         assert any(reason in detail for detail in turn.validation.details), (
             reason,
             turn.validation.details,

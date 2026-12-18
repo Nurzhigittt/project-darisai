@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import random
+import sys
 from collections.abc import Awaitable, Callable, Sequence
 from typing import Any
 from uuid import UUID
@@ -189,6 +190,10 @@ async def test_replace_rejects_an_empty_extraction(
         await Indexer(db, FakeEmbeddingProvider()).replace(claim, Extraction(()))
 
 
+@pytest.mark.skipif(
+    sys.platform == "win32",
+    reason="wall-clock performance test calibrated for Linux CI; Docker Desktop on Windows is slower",
+)
 async def test_replace_indexes_a_large_material_within_the_statement_timeout(
     db: Database, make_lecture: MakeLecture
 ) -> None:

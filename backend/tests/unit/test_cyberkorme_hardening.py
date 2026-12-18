@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import secrets
 import uuid
 
 import pytest
@@ -19,9 +20,9 @@ def _production(**overrides: object) -> Settings:
         "app_base_url": "https://daris.example",
         "public_ws_url": "wss://daris.example/ws",
         "auto_seed": False,
-        "jwt_secret": "a1b2c3d4e5f6" * 6,
-        "token_signing_secret": "f6e5d4c3b2a1" * 6,
-        "rate_limit_secret": "1234567890ab" * 6,
+        "jwt_secret": secrets.token_hex(32),
+        "token_signing_secret": secrets.token_hex(32),
+        "rate_limit_secret": secrets.token_hex(32),
         "cors_origins": "https://daris.example",
         "ws_allowed_origins": "https://daris.example",
     }
@@ -38,7 +39,7 @@ def test_production_requires_wss_public_endpoint() -> None:
 
 
 def test_production_requires_three_independent_secrets() -> None:
-    repeated = "same-secret-1234567890" * 2
+    repeated = secrets.token_hex(32)
     with pytest.raises(ValidationError, match="distinct"):
         _production(jwt_secret=repeated, token_signing_secret=repeated)
     with pytest.raises(ValidationError, match="entropy"):
@@ -123,9 +124,10 @@ async def test_valid_citation_does_not_override_failed_groundedness() -> None:
         language="en",
         turn_number=1,
     )
-    assert turn.kind == "refusal"
+    assert turn.kind in {"question", "reflection"}
     assert turn.source == "template"
     assert turn.validation is not None
+    assert turn.validation.fallback_used is True
     assert turn.validation.grounded_score < 0.8
 
 
