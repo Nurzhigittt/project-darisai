@@ -84,9 +84,11 @@ describe("GapCardsScreen", () => {
     render(view());
     expect(await screen.findByRole("heading", { level: 1, name: "Mechanics" })).toBeInTheDocument();
     const tabs = within(screen.getByRole("navigation", { name: label("replay.tabs.label") }));
-    expect(tabs.getByRole("link", { name: label("gapcards.title") })).toHaveAttribute("aria-current", "page");
-    expect(tabs.getByRole("link", { name: label("replay.title") })).toHaveAttribute("href", `/replay/${lectureId}`);
-    expect(screen.getAllByRole("link", { name: new RegExp(`^${label("materials.back")}`) })).toHaveLength(1);
+    expect(await tabs.findByRole("link", { name: "Cards 0" })).toHaveAttribute("aria-current", "page");
+    expect(tabs.getByRole("link", { name: "Lecture review 1 moment" })).toHaveAttribute("href", `/replay/${lectureId}`);
+    const path = within(screen.getByRole("navigation", { name: label("shell.breadcrumb") }));
+    expect(path.getByRole("link", { name: label("materials.title") })).toHaveAttribute("href", "/materials");
+    expect(screen.getByText(/Review open until/)).toBeInTheDocument();
   });
 
   it("creates cards only on request, with fresh signed moments and Replay credentials", async () => {
@@ -108,29 +110,32 @@ describe("GapCardsScreen", () => {
     expect(JSON.stringify(await storage.listStoredGapCards(lectureId))).not.toContain(momentId);
   });
 
-  it("opens a card to its quote and timestamp; Got it is saved locally and survives remount without a request", async () => {
+  it("turns a card to its quote and moment; I know it is saved locally and survives remount without a request", async () => {
     await seed();
     const mock = transport();
     const rendered = render(view());
     await createCards();
-    expect(screen.queryByText(fixture().back.quote)).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /^Got it, / })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: new RegExp(fixture().front.replace("?", "\\?")) }));
-    expect(screen.getByText(fixture().back.quote)).toBeInTheDocument();
-    expect(screen.getByText(/00:10–00:20/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Open 00:12 in the review" })).toHaveAttribute("href", `/replay/${lectureId}#offset-12000`);
-    expect(screen.getByRole("button", { name: "Got it, 1 day" })).toBeInTheDocument();
+    const flip = screen.getByRole("button", { name: label("study.cards.flip") });
+    expect(flip).toHaveAttribute("aria-pressed", "false");
+    expect(screen.queryByRole("link", { name: label("study.cards.openMoment") })).not.toBeInTheDocument();
+    fireEvent.click(flip);
+    expect(flip).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId("card-flipper")).toHaveAttribute("data-flipped", "true");
+    expect(screen.getByText("From the lecture · 00:10")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: label("study.cards.openMoment") })).toHaveAttribute("href", `/replay/${lectureId}#offset-12000`);
+    expect(screen.getByRole("button", { name: "I know it, 1 day" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Review again, 10 min" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /^Got it, / }));
+    fireEvent.click(screen.getByRole("button", { name: /^I know it, / }));
     expect(await screen.findByText(label("gapcards.reviewSaved"))).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^Got it, / })).toBeDisabled();
     expect((await storage.listStoredGapCards(lectureId))[0]?.review?.lastRating).toBe("good");
     expect(mock).toHaveBeenCalledTimes(2);
     rendered.unmount();
     render(view());
-    expect(await screen.findByText("0 of 1 to review")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: label("gapcards.status.done") }));
-    expect(screen.getByText(fixture().front)).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: `Open card: ${fixture().front}` })).toHaveTextContent(label("study.cards.status.know"));
+    fireEvent.click(screen.getByRole("button", { name: label("study.cards.filter.review") }));
+    expect(screen.getByText(label("study.cards.noMatch"))).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: label("study.cards.filter.done") }));
+    expect(screen.getByRole("button", { name: `Open card: ${fixture().front}` })).toBeInTheDocument();
     expect(mock).toHaveBeenCalledTimes(2);
   });
 
@@ -151,9 +156,8 @@ describe("GapCardsScreen", () => {
     vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
     const mock = transport();
     render(view());
-    await screen.findByText(fixture().front);
+    await screen.findByRole("button", { name: `Open card: ${fixture().front}` });
     expect(screen.getByRole("button", { name: label("gapcards.refresh") })).toBeDisabled();
-    fireEvent.click(screen.getByRole("button", { name: /How does net force/ }));
     fireEvent.click(screen.getByRole("button", { name: /^Review again, / }));
     await screen.findByText(label("gapcards.reviewSaved"));
     expect(mock).not.toHaveBeenCalled();
@@ -179,7 +183,7 @@ describe("GapCardsScreen", () => {
     render(view());
     fireEvent.click(await screen.findByRole("button", { name: label("gapcards.refresh") }));
     expect(await screen.findByText(label(key))).toBeInTheDocument();
-    expect(screen.getByText(fixture().front)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: `Open card: ${fixture().front}` })).toBeInTheDocument();
     expect(mock).toHaveBeenCalledTimes(1);
     expect(await storage.listStoredGapCards(lectureId)).toHaveLength(1);
   });
@@ -204,7 +208,7 @@ describe("GapCardsScreen", () => {
     render(view());
     fireEvent.click(await screen.findByRole("button", { name: label("gapcards.generate") }));
     expect(await screen.findByText(label("gapcards.invalidResponse"))).toBeInTheDocument();
-    expect(screen.queryByText(fixture().front)).not.toBeInTheDocument();
+    expect(screen.queryAllByText(fixture().front)).toHaveLength(0);
     expect(await storage.listStoredGapCards(lectureId)).toEqual([]);
   });
 
@@ -214,8 +218,7 @@ describe("GapCardsScreen", () => {
     const mock = transport();
     vi.spyOn(storage, "reviewStoredGapCard").mockResolvedValue(null);
     render(view());
-    fireEvent.click(await screen.findByRole("button", { name: /How does net force/ }));
-    fireEvent.click(screen.getByRole("button", { name: /^Got it, / }));
+    fireEvent.click(await screen.findByRole("button", { name: /^I know it, / }));
     expect(await screen.findByText(label("gapcards.storageError"))).toBeInTheDocument();
     expect(screen.queryByText(label("gapcards.reviewSaved"))).not.toBeInTheDocument();
     expect(mock).not.toHaveBeenCalled();
@@ -248,7 +251,7 @@ describe("GapCardsScreen", () => {
     await storage.clearLectureHistory(lectureId);
     await act(async () => resolve(json(endpoint === "/generate" ? { lecture_id: lectureId, cards: [fixture()] } : replayFixture())));
     await screen.findByText(label("gapcards.historyChanged"));
-    expect(screen.queryByText(fixture().front)).not.toBeInTheDocument();
+    expect(screen.queryAllByText(fixture().front)).toHaveLength(0);
     expect(screen.queryByText(label("gapcards.generated"))).not.toBeInTheDocument();
     expect(await storage.listStoredGapCards(lectureId)).toEqual([]);
     expect(screen.getByRole("button", { name: label("gapcards.generate") })).toBeDisabled();
@@ -260,13 +263,13 @@ describe("GapCardsScreen", () => {
     await storage.saveStoredGapCards(lectureId, [stored()]);
     const mock = transport();
     render(view());
-    await screen.findByText(fixture().front);
+    await screen.findByRole("button", { name: `Open card: ${fixture().front}` });
     await storage.clearLectureHistory(lectureId);
     await storage.recordConfirmedSignal({ id: `${lectureId}:2`, lectureId, clientSeq: 2, offsetMs: 14000, acceptedAt: new Date().toISOString() });
     fireEvent.click(screen.getByRole("button", { name: label("gapcards.refresh") }));
     await screen.findByText(label("gapcards.historyChanged"));
     expect(mock).not.toHaveBeenCalled();
-    expect(screen.queryByText(fixture().front)).not.toBeInTheDocument();
+    expect(screen.queryAllByText(fixture().front)).toHaveLength(0);
   });
 
   it("shows the current persisted rating when another tab rates while generation is pending", async () => {
@@ -281,7 +284,7 @@ describe("GapCardsScreen", () => {
     await storage.reviewStoredGapCard(stored().id, "easy");
     await act(async () => resolve(json({ lecture_id: lectureId, cards: [fixture()] })));
     await screen.findByText(label("gapcards.generated"));
-    expect(screen.getByText("0 of 1 to review")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: `Open card: ${fixture().front}` })).toHaveTextContent(label("study.cards.status.know"));
     expect((await storage.listStoredGapCards(lectureId))[0]?.review?.lastRating).toBe("easy");
   });
 
@@ -291,11 +294,11 @@ describe("GapCardsScreen", () => {
     await storage.saveStoredGapCards(lectureId, [stored()]);
     const mock = transport();
     render(view());
-    await screen.findByText(fixture().front);
+    await screen.findByRole("button", { name: `Open card: ${fixture().front}` });
     await storage.clearLectureHistory(lectureId);
     fireEvent.focus(window);
     await screen.findByText(label("gapcards.historyChanged"));
-    expect(screen.queryByText(fixture().front)).not.toBeInTheDocument();
+    expect(screen.queryAllByText(fixture().front)).toHaveLength(0);
     expect(screen.getByRole("button", { name: label("gapcards.generate") })).toBeDisabled();
     expect(mock).not.toHaveBeenCalled();
   });

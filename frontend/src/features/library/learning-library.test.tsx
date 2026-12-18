@@ -34,16 +34,24 @@ afterEach(() => vi.restoreAllMocks());
 
 function view() { return <I18nProvider><ThemeProvider><ToastProvider><LearningLibrary /></ToastProvider></ThemeProvider></I18nProvider>; }
 
+/** Opens the row's ⋯ menu and chooses Remove from this device. */
+async function askToRemove() {
+  fireEvent.click(await screen.findByRole("button", { name: "More actions for “Local mechanics lecture”" }));
+  fireEvent.click(screen.getByRole("menuitem", { name: label("study.lib.remove") }));
+  return screen.getByRole("dialog", { name: label("study.del.title") });
+}
+
 describe("local learning history removal", () => {
   it("requires confirmation and preserves local history when cancelled", async () => {
     await storage.saveStoredGapCards(lectureId, [{ id: "saved-card", lectureId, front: "Recall force", quote: "Force changes acceleration", offsetMs: 12000, createdAt: "2026-11-26T10:00:00Z" }]);
     const clear = vi.spyOn(storage, "forgetLecture");
     render(view());
-    fireEvent.click(await screen.findByRole("button", { name: "Remove “Local mechanics lecture” from this device" }));
-    const dialog = screen.getByRole("dialog", { name: label("library.confirmTitle") });
-    expect(within(dialog).getByText(label("library.confirmBody"))).toBeInTheDocument();
+    const dialog = await askToRemove();
+    expect(within(dialog).getByText(label("study.del.body"))).toBeInTheDocument();
+    expect(within(dialog).getByText("Local mechanics lecture")).toBeInTheDocument();
+    expect(within(dialog).getByText(label("study.del.cards"))).toBeInTheDocument();
     expect(clear).not.toHaveBeenCalled();
-    fireEvent.click(within(dialog).getByRole("button", { name: label("library.cancel") }));
+    fireEvent.click(within(dialog).getByRole("button", { name: label("study.del.keep") }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(clear).not.toHaveBeenCalled();
     expect(await storage.listStoredGapCards(lectureId)).toHaveLength(1);
@@ -55,8 +63,7 @@ describe("local learning history removal", () => {
     await storage.saveStoredGapCards(lectureId, [{ id: "saved-card", lectureId, front: "Recall force", quote: "Force changes acceleration", offsetMs: 12000, createdAt: "2026-11-26T10:00:00Z" }]);
     render(view());
     await screen.findByRole("rowheader", { name: /Local mechanics lecture/ });
-    fireEvent.click(screen.getByRole("button", { name: "Remove “Local mechanics lecture” from this device" }));
-    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: label("library.confirm") }));
+    fireEvent.click(within(await askToRemove()).getByRole("button", { name: label("study.del.confirm") }));
     expect(await screen.findByText(label("library.cleared"))).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(screen.queryByRole("rowheader", { name: /Local mechanics lecture/ })).not.toBeInTheDocument();
@@ -69,8 +76,7 @@ describe("local learning history removal", () => {
   it("removes a lecture that has nothing saved yet, so the button always does something", async () => {
     render(view());
     await screen.findByRole("rowheader", { name: /Local mechanics lecture/ });
-    fireEvent.click(screen.getByRole("button", { name: "Remove “Local mechanics lecture” from this device" }));
-    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: label("library.confirm") }));
+    fireEvent.click(within(await askToRemove()).getByRole("button", { name: label("study.del.confirm") }));
     await waitFor(() => expect(screen.queryByRole("rowheader", { name: /Local mechanics lecture/ })).not.toBeInTheDocument());
     expect(await storage.listSessions()).toHaveLength(0);
   });
@@ -80,39 +86,61 @@ describe("local learning history removal", () => {
     // insufficient proof that the database transaction committed.
     const clear = vi.spyOn(storage, "forgetLecture").mockResolvedValue(false);
     render(view());
-    fireEvent.click(await screen.findByRole("button", { name: "Remove “Local mechanics lecture” from this device" }));
-    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: label("library.confirm") }));
+    fireEvent.click(within(await askToRemove()).getByRole("button", { name: label("study.del.confirm") }));
     expect(await screen.findByText(label("library.clearFailed"))).toBeInTheDocument();
     expect(clear).toHaveBeenCalledExactlyOnceWith(lectureId);
     expect(screen.queryByText(label("library.cleared"))).not.toBeInTheDocument();
     expect(screen.getByRole("rowheader", { name: /Local mechanics lecture/ })).toBeInTheDocument();
   });
 
-  it("lists each lecture as a table row with its date, counts and review status", async () => {
+  it("lists each lecture with its date and time, moments reviewed, cards and review deadline", async () => {
     await storage.recordConfirmedSignal({ id: "sig-1", lectureId, clientSeq: 1, offsetMs: 5000, acceptedAt: "2026-11-26T10:00:05Z" });
+    await storage.recordConfirmedSignal({ id: "sig-2", lectureId, clientSeq: 2, offsetMs: 9000, acceptedAt: "2026-11-26T10:00:09Z" });
+    await storage.saveReplayProgress({
+      id: `${lectureId}:5000`, lectureId, offsetMs: 5000, conceptTitle: "Force", recap: "Recap", recapCitations: [], source: "template",
+      messages: [], completed: true, outcome: "clear", updatedAt: "2026-11-26T11:00:00Z",
+    });
     vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-11-26T12:00:00Z"));
     render(view());
     const title = await screen.findByRole("rowheader", { name: /Local mechanics lecture/ });
     expect(title).toHaveTextContent("Physics");
     expect(screen.getByRole("heading", { level: 1, name: label("materials.title") })).toBeInTheDocument();
-    expect(screen.getByText("1 lecture")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: label("gapcards.allTitle") })).toHaveAttribute("href", "/materials/cards");
+    expect(screen.getByText(/1 lecture · stored only on this device/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /All cards/ })).toHaveAttribute("href", "/materials/cards");
     const row = title.closest("tr")!;
     const cells = within(row).getAllByRole("cell");
     expect(cells[0]!.querySelector("time")).toHaveAttribute("dateTime", "2026-11-26T10:00:00Z");
-    expect(cells[1]).toHaveTextContent("1");
+    expect(cells[1]).toHaveTextContent("2 moments");
+    expect(cells[1]).toHaveTextContent("1 of 2 reviewed");
     expect(cells[2]).toHaveTextContent("0");
-    expect(cells[3]).toHaveTextContent("Open until 27 Nov");
-    expect(within(row).getByRole("link", { name: label("learning.replay") })).toHaveAttribute("href", `/replay/${lectureId}`);
-    expect(within(row).getByRole("link", { name: label("learning.cards") })).toHaveAttribute("href", `/materials/${lectureId}`);
+    expect(cells[3]).toHaveTextContent("Open");
+    expect(cells[3]).toHaveTextContent("until 27 Nov");
+    expect(within(row).getByRole("link", { name: "Review “Local mechanics lecture”" })).toHaveAttribute("href", `/replay/${lectureId}`);
+    fireEvent.click(within(row).getByRole("button", { name: "More actions for “Local mechanics lecture”" }));
+    expect(within(row).getByRole("menuitem", { name: label("study.lib.lectureCards") })).toHaveAttribute("href", `/materials/${lectureId}`);
   });
 
-  it("marks an expired review as closed and offers no dead link to it", async () => {
+  it("marks an expired review as closed and leads to the lecture's cards instead", async () => {
     vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-12-01T00:00:00Z"));
     render(view());
     const row = (await screen.findByRole("rowheader", { name: /Local mechanics lecture/ })).closest("tr")!;
-    expect(within(row).getByText(label("library.closed"))).toBeInTheDocument();
-    expect(within(row).queryByRole("link", { name: label("learning.replay") })).not.toBeInTheDocument();
-    expect(within(row).getByRole("link", { name: label("learning.cards") })).toBeInTheDocument();
+    expect(within(row).getByText(label("study.lib.closed"))).toBeInTheDocument();
+    expect(within(row).queryByRole("link", { name: "Review “Local mechanics lecture”" })).not.toBeInTheDocument();
+    expect(within(row).getByRole("link", { name: "Open “Local mechanics lecture”" })).toHaveAttribute("href", `/materials/${lectureId}`);
+  });
+
+  it("filters by review status and searches by title or course", async () => {
+    vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-12-01T00:00:00Z"));
+    render(view());
+    await screen.findByRole("rowheader", { name: /Local mechanics lecture/ });
+    fireEvent.click(screen.getByRole("button", { name: "Review open · 0" }));
+    expect(screen.queryByRole("rowheader", { name: /Local mechanics lecture/ })).not.toBeInTheDocument();
+    expect(screen.getByText(label("study.lib.noMatch"))).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Closed · 1" }));
+    expect(screen.getByRole("rowheader", { name: /Local mechanics lecture/ })).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("searchbox", { name: label("study.lib.search") }), { target: { value: "physics" } });
+    expect(screen.getByRole("rowheader", { name: /Local mechanics lecture/ })).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("searchbox", { name: label("study.lib.search") }), { target: { value: "chemistry" } });
+    expect(screen.queryByRole("rowheader", { name: /Local mechanics lecture/ })).not.toBeInTheDocument();
   });
 });

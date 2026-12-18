@@ -103,11 +103,11 @@ test("professor and student complete the Signal to Ripple workflow", async ({
   await expect(student.getByTestId("student-ended")).toBeVisible({
     timeout: 15_000,
   });
-  // The ended panel lists the student's own moments inline, under "My signals", and leads to the review.
+  // The ended panel counts the student's own moments, says until when the review is open, and leads to it.
   const ended = student.getByTestId("student-ended");
-  await expect(ended.getByRole("heading", { name: "My signals" })).toBeVisible();
-  await expect(ended.getByRole("listitem").filter({ hasText: /^\d{2}:\d{2}$/ }).first()).toBeVisible();
-  await expect(ended.getByRole("link", { name: "Review my signals" })).toHaveAttribute("href", `/replay/${lectureId}`);
+  await expect(ended.getByRole("heading", { name: "You marked 1 moment" })).toBeVisible();
+  await expect(ended.getByText("Review open until")).toBeVisible();
+  await expect(ended.getByRole("link", { name: "Review my moments" })).toHaveAttribute("href", `/replay/${lectureId}`);
 
   await professorContext.close();
   await studentContext.close();

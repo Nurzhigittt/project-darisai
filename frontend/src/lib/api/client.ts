@@ -33,6 +33,9 @@ export type ReplayTurnRequest = components["schemas"]["ReplayTurnRequest"];
 export type ReplayTurnOut = components["schemas"]["ReplayTurnOut"];
 export type ReplayMoment = components["schemas"]["ReplayMomentOut"];
 export type ReplayHistoryItem = components["schemas"]["ReplayHistoryItem"];
+export type ReplayExcerptsRequest = components["schemas"]["ReplayExcerptsRequest"];
+export type ReplayExcerpt = components["schemas"]["ReplayExcerptOut"];
+export type ReplayExcerptsOut = components["schemas"]["ReplayExcerptsOut"];
 export type TranscriptCitation = components["schemas"]["TranscriptCitation-Output"];
 export type DocumentCitation = components["schemas"]["DocumentCitation"];
 export type Citation = TranscriptCitation | DocumentCitation;
@@ -228,6 +231,9 @@ export const api = {
 
   replayTurn: (replayToken: string, body: ReplayTurnRequest, signal?: AbortSignal) =>
     request<ReplayTurnOut>("/api/v1/replay/turn", { method: "POST", replayToken, body, signal }),
+
+  replayExcerpts: (replayToken: string, body: ReplayExcerptsRequest, signal?: AbortSignal) =>
+    request<ReplayExcerptsOut>("/api/v1/replay/excerpts", { method: "POST", replayToken, body, signal }),
 
   generateGapCards: (replayToken: string, body: GapCardGenerateRequest, signal?: AbortSignal) =>
     request<GapCardsResponse>("/api/v1/gapcards/generate", { method: "POST", replayToken, body, signal }),

@@ -10,6 +10,7 @@ import { shellDictionaries } from "./shell";
 import { statusDictionaries } from "./status";
 import { privacyDictionaries } from "./privacy";
 import { metaDictionaries } from "./meta";
+import { studyDictionaries } from "./study";
 
 export const locales = ["en", "ru", "kk"] as const;
 export type Locale = (typeof locales)[number];
@@ -28,6 +29,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
     ...shellDictionaries.en,
     ...statusDictionaries.en,
     ...privacyDictionaries.en,
+    ...studyDictionaries.en,
     ...metaDictionaries.en,
     "brand.name": "DärisAI",
     "brand.tagline": "Make understanding visible.",
@@ -302,6 +304,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
     ...shellDictionaries.ru,
     ...statusDictionaries.ru,
     ...privacyDictionaries.ru,
+    ...studyDictionaries.ru,
     ...metaDictionaries.ru,
     "brand.name": "DärisAI",
     "brand.tagline": "Сделайте понимание видимым.",
@@ -574,6 +577,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
     ...shellDictionaries.kk,
     ...statusDictionaries.kk,
     ...privacyDictionaries.kk,
+    ...studyDictionaries.kk,
     ...metaDictionaries.kk,
     "brand.name": "DärisAI",
     "brand.tagline": "Түсінуді көрінетін етіңіз.",

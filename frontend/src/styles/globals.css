@@ -260,6 +260,19 @@
     box-shadow: none;
   }
 
+  /* The answer side of a review card: dark in both themes, so turning the card reads at a glance. */
+  .app-card-back {
+    --card-back-accent: #FF99BF;
+    background: #122C34;
+    color: #EAF2EF;
+    box-shadow: 0 24px 48px rgb(18 44 52 / 0.22);
+  }
+
+  [data-theme="dark"] .app-card-back {
+    background: #0B1E24;
+    box-shadow: 0 0 0 1px var(--border), 0 24px 48px rgb(0 0 0 / 0.35);
+  }
+
   .app-dialog-heading {
     background: linear-gradient(115deg, rgb(var(--wash-mint) / 0.2), rgb(var(--wash-accent) / 0.16));
   }

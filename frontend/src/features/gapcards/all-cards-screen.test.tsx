@@ -34,37 +34,36 @@ describe("AllCardsScreen", () => {
     await seedLecture("lecture-b", "Statistics", "Is correlation causation?", false);
     view();
     expect(await screen.findByRole("heading", { level: 1, name: label("gapcards.allTitle") })).toBeInTheDocument();
-    expect(await screen.findByText("What is net force?")).toBeInTheDocument();
-    expect(screen.getByText("Is correlation causation?")).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Open card: What is net force?" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Open card: Is correlation causation?" })).toBeInTheDocument();
     const lecture = screen.getByRole("combobox", { name: label("gapcards.filter.lecture") });
     expect(within(lecture).getAllByRole("option").map((option) => option.textContent)).toEqual(
       expect.arrayContaining([label("gapcards.filter.allLectures"), "Mechanics", "Statistics"]),
     );
     fireEvent.change(lecture, { target: { value: "lecture-b" } });
-    expect(screen.queryByText("What is net force?")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /Is correlation causation/ }));
+    expect(screen.queryAllByText("What is net force?")).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: label("study.cards.flip") }));
     // That lecture's review has closed: no jump into it.
-    expect(screen.queryByRole("link", { name: /in the review/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: label("study.cards.openMoment") })).not.toBeInTheDocument();
   });
 
   it("refuses a rating for a lecture removed meanwhile and reloads", async () => {
     await seedLecture("lecture-a", "Mechanics", "What is net force?");
     await seedLecture("lecture-b", "Statistics", "Is correlation causation?");
     view();
-    fireEvent.click(await screen.findByRole("button", { name: /What is net force/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Open card: What is net force?" }));
     await storage.forgetLecture("lecture-a");
-    fireEvent.click(screen.getByRole("button", { name: /^Got it, / }));
+    fireEvent.click(screen.getByRole("button", { name: /^I know it, / }));
     expect(await screen.findByText(label("gapcards.historyChanged"))).toBeInTheDocument();
-    await waitFor(() => expect(screen.queryByText("What is net force?")).not.toBeInTheDocument());
-    expect(screen.getByText("Is correlation causation?")).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryAllByText("What is net force?")).toHaveLength(0));
+    expect(screen.getByRole("button", { name: "Open card: Is correlation causation?" })).toBeInTheDocument();
     expect(await storage.listStoredGapCards("lecture-a")).toEqual([]);
   });
 
-  it("saves Got it on this device", async () => {
+  it("saves I know it on this device and counts it", async () => {
     await seedLecture("lecture-a", "Mechanics", "What is net force?");
     view();
-    fireEvent.click(await screen.findByRole("button", { name: /What is net force/ }));
-    fireEvent.click(screen.getByRole("button", { name: /^Got it, / }));
+    fireEvent.click(await screen.findByRole("button", { name: /^I know it, / }));
     expect(await screen.findByText(label("gapcards.reviewSaved"))).toBeInTheDocument();
     expect((await storage.listStoredGapCards("lecture-a"))[0]?.review?.lastRating).toBe("good");
   });

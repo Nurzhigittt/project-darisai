@@ -1168,3 +1168,33 @@ exit=0
 ```
 
 Visual check: `next dev` on port 3001 in the built-in browser. The landing, login and privacy pages and the mobile menu were checked in EN, RU and KK, light and dark, down to 320 px. The privacy manifest could not load there because of CORS. The API's CORS list allows only port 3000, so the professor pages were checked with synthetic data, served from a `fetch` stub in the browser tab.
+
+## Student materials and review pages from the approved mockups (18 December 2026)
+
+Mockups: the design canvas Ram approved in the project thread. API change is additive: `POST /api/v1/replay/excerpts` (Replay token only) returns, for each marked offset, the transcript text before, at and after it. Contracts regenerated.
+
+- My materials: date and time per lecture, «N моментов» with an «X из N разобрано» bar, review status with its deadline, one action per row plus a ⋯ menu, filters and search, a new delete dialog.
+- Lecture pages share one header: breadcrumbs, title, course · date · review status, tabs with counts.
+- Review tab: each marked moment shows what was said there, the hit phrase highlighted; select all / clear all; a side panel with the count and «Начать разбор».
+- Lecture ended: marked count, review deadline with time left, one button «Разобрать мои моменты». When the lecture ends on screen, the signal button turns into the panel's check (none under reduced motion).
+- Cards: a flashcard deck (rotateX flip, slide-in paging, «Ещё повторю» / «Знаю» with counters, shuffle, arrow keys and Space) and the whole set as small cards, on the lecture tab and on All cards. Replaces the list view (`card-list.tsx`).
+
+```text
+$ cd backend && ruff check app tests
+All checks passed!
+$ mypy app
+Success: no issues found
+$ pytest -q
+402 passed, 1 warning in 49.03s
+$ cd ../frontend && pnpm lint && pnpm typecheck
+exit=0
+$ pnpm test
+ Test Files  50 passed (50)
+      Tests  404 passed (404)
+$ pnpm build
+exit=0
+$ E2E_BASE_URL=http://127.0.0.1:3100 pnpm exec playwright test e2e/accessibility.spec.ts
+  8 passed
+```
+
+The full e2e workflow spec was updated for the new ended panel but not run (it needs the full stack). Axe was also run by hand on /materials (with the menu and the dialog), /replay, the lecture's cards (turned over) and the ended screen, light and dark: no violations. The ending animation was checked frame by frame against a stubbed WebSocket.

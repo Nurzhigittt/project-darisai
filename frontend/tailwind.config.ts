@@ -67,12 +67,29 @@ const config: Config = {
           "0%": { transform: "scale(0.6)", opacity: "0" },
           "100%": { transform: "scale(1)", opacity: "1" },
         },
+        // The next or previous review card sliding onto the stack, already face up.
+        "card-in-right": {
+          "0%": { transform: "translateX(56px) rotate(1.5deg)", opacity: "0" },
+          "100%": { transform: "none", opacity: "1" },
+        },
+        "card-in-left": {
+          "0%": { transform: "translateX(-56px) rotate(-1.5deg)", opacity: "0" },
+          "100%": { transform: "none", opacity: "1" },
+        },
+        // The rings around the signal button when the lecture ends: they burst once and are gone.
+        "ring-burst": {
+          "0%": { transform: "scale(1)", opacity: "0.8" },
+          "100%": { transform: "scale(2.6)", opacity: "0" },
+        },
       },
       animation: {
         breathe: "breathe 4.5s ease-in-out infinite",
         ripple: "ripple 2.4s ease-out infinite",
         "fade-up": "fade-up 450ms ease-out both",
         pop: "pop 260ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both",
+        "card-in-right": "card-in-right 320ms cubic-bezier(0.2, 0.8, 0.3, 1) both",
+        "card-in-left": "card-in-left 320ms cubic-bezier(0.2, 0.8, 0.3, 1) both",
+        "ring-burst": "ring-burst 900ms cubic-bezier(0.2, 0.7, 0.3, 1) forwards",
       },
     },
   },

@@ -48,7 +48,7 @@ for (const [theme, width] of [["light", 1280], ["dark", 390]] as const) {
   });
 }
 
-// All cards: a list with filters, one card opened, in both themes and on a phone.
+// All cards: the deck with its filters, one card turned over, in both themes and on a phone.
 for (const [theme, width] of [["light", 1280], ["dark", 390]] as const) {
   test(`axe WCAG 2.2 AA: /materials/cards with an open card, ${theme} ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
@@ -75,8 +75,9 @@ for (const [theme, width] of [["light", 1280], ["dark", 390]] as const) {
       db.close();
     });
     await page.reload({ waitUntil: "networkidle" });
-    await page.getByRole("button", { name: /What does net force change/ }).click();
-    await expect(page.getByRole("button", { name: /^Got it, / })).toBeVisible();
+    await page.getByRole("button", { name: /^Open card: What does net force change/ }).click();
+    await page.getByRole("button", { name: "Flip the card" }).click();
+    await expect(page.getByRole("button", { name: /^I know it, / })).toBeVisible();
     const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
     expect(results.violations, results.violations.map((violation) => violation.help).join("\n")).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

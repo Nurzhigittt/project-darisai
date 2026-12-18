@@ -20,6 +20,8 @@ type DialogProps = {
   footer?: ReactNode;
   className?: string;
   closeLabel?: string;
+  /** A tile beside the title, such as a danger icon for a confirmation; the heading then sits on the plain surface. */
+  icon?: ReactNode;
 };
 
 export function Dialog({
@@ -31,6 +33,7 @@ export function Dialog({
   footer,
   className,
   closeLabel = "Close",
+  icon,
 }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const pendingControlledCloses = useRef(0);
@@ -82,8 +85,12 @@ export function Dialog({
       )}
     >
       {/* Without a body, heading and footer meet directly: no empty band between two rules. */}
-      <div className={cn("app-dialog-heading flex items-start justify-between gap-4 p-6", children ? "mb-5 border-b border-border" : "pb-2")}>
-        <div className="min-w-0">
+      <div className={cn(
+        "flex items-start justify-between gap-4 p-6",
+        icon ? "pb-0" : cn("app-dialog-heading", children ? "mb-5 border-b border-border" : "pb-2"),
+      )}>
+        {icon ? <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-[14px] bg-danger-soft text-danger">{icon}</span> : null}
+        <div className={cn("min-w-0", icon && "flex-1 pt-0.5")}>
           <h2 id={titleId} className="break-words text-xl font-semibold">
             {title}
           </h2>
@@ -97,7 +104,7 @@ export function Dialog({
           <X aria-hidden className="size-5" />
         </IconButton>
       </div>
-      {children ? <div className="px-6 pb-2">{children}</div> : null}
+      {children ? <div className={icon ? "px-6 pb-6 pt-5" : "px-6 pb-2"}>{children}</div> : null}
       {footer ? (
         <div className="flex flex-wrap justify-end gap-3 border-t border-border p-6">
           {footer}

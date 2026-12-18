@@ -1,13 +1,12 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, CheckCircle2, Clock3, ShieldCheck, WifiOff } from "lucide-react";
+import { ArrowLeft, Clock3, ShieldCheck, WifiOff } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { AppHeader } from "@/components/app-header";
-import { MomentPills } from "@/components/shell/moment-pills";
+import { Breadcrumbs } from "@/components/shell/breadcrumbs";
 import { Banner } from "@/components/ui/banner";
-import { buttonClasses } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/error-state";
 import { SignalButton, type SignalVisualState } from "@/components/ui/signal-button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -37,6 +36,7 @@ import {
   type WsStatus,
 } from "@/lib/ws/client";
 
+import { LectureEnded, type OrbOrigin } from "./lecture-ended";
 import styles from "./signal.module.css";
 
 type Phase = "idle" | "sending" | "accepted" | "error";
@@ -59,6 +59,15 @@ export function StudentLectureScreen({ lectureId }: { lectureId: string }) {
   const cooldownUntilRef = useRef(0);
   const eventHandlerRef = useRef<(event: WsEvent) => void>(() => {});
   const statusHandlerRef = useRef<(status: WsStatus) => void>(() => {});
+  // The signal button's place when the lecture ends in front of the student, for the ended panel's entrance.
+  const stageRef = useRef<HTMLDivElement>(null);
+  const [orbOrigin, setOrbOrigin] = useState<OrbOrigin | null>(null);
+  const captureOrigin = useCallback(() => {
+    const button = stageRef.current?.querySelector<HTMLElement>("[data-testid='signal-button']");
+    if (!button) return;
+    const rect = button.getBoundingClientRect();
+    if (rect.width > 0) setOrbOrigin({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2, size: rect.width });
+  }, []);
 
   const refreshHistory = useCallback(async () => {
     const items = await listConfirmedSignals(lectureId);
@@ -158,6 +167,7 @@ export function StudentLectureScreen({ lectureId }: { lectureId: string }) {
         void handleSignalAck(event.payload as unknown as SignalAckPayload);
       } else if (event.type === "lecture_state") {
         const payload = event.payload as unknown as LectureStatePayload;
+        if (payload.status === "ended") captureOrigin();
         setLectureStatus(payload.status);
         if (payload.status === "ended") {
           setPhase("idle");
@@ -169,6 +179,7 @@ export function StudentLectureScreen({ lectureId }: { lectureId: string }) {
       } else if (event.type === "error") {
         const payload = event.payload as { code?: string; message?: string };
         if (payload.code === "LECTURE_ENDED") {
+          captureOrigin();
           setLectureStatus("ended");
         } else if (payload.code !== "RATE_LIMITED") {
           setFeedback(t("ws.error"));
@@ -178,7 +189,7 @@ export function StudentLectureScreen({ lectureId }: { lectureId: string }) {
     statusHandlerRef.current = (status) => {
       setWsStatus(status);
     };
-  }, [handleSignalAck, t]);
+  }, [captureOrigin, handleSignalAck, t]);
 
   useEffect(() => {
     if (!session || session.lecture.status === "ended") return;
@@ -325,7 +336,9 @@ export function StudentLectureScreen({ lectureId }: { lectureId: string }) {
       <main id="main" className={`container-page ${styles.main}`}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           {/* No way out mid-lecture: a stray tap on "Back" would drop the student out of the room. */}
-          {waiting || ended ? (
+          {ended ? (
+            <Breadcrumbs items={[{ label: t("materials.title"), href: "/materials" }, { label: session.lecture.title || t("student.titleFallback") }]} />
+          ) : waiting ? (
             <Link
               href="/"
               className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-muted hover:text-foreground"
@@ -364,7 +377,7 @@ export function StudentLectureScreen({ lectureId }: { lectureId: string }) {
           </p>
         </div>
 
-        <div className={styles.stage}>
+        <div ref={stageRef} className={styles.stage}>
           {waiting ? (
             <div className="app-panel app-panel-mint px-6 py-16 text-center">
               <div className="mx-auto grid size-20 place-items-center rounded-full bg-primary-soft">
@@ -381,42 +394,12 @@ export function StudentLectureScreen({ lectureId }: { lectureId: string }) {
               ) : null}
             </div>
           ) : ended ? (
-            <div
-              data-testid="student-ended"
-              className="app-panel app-panel-mint p-7 text-center sm:p-10"
-            >
-              <div className="mx-auto grid size-20 place-items-center rounded-full bg-positive/15">
-                <CheckCircle2 aria-hidden className="size-10 text-positive" />
-              </div>
-              <h2 className="mt-6 text-3xl font-semibold">{t("student.ended")}</h2>
-              <p className="mx-auto mt-3 max-w-md leading-7 text-muted">
-                {t("student.endedBody")}
-              </p>
-              {/* The moments sit in the panel itself, under a plain heading: no box inside the box. */}
-              <div className="mt-7 border-t border-border pt-6">
-                <h3 className="font-semibold">{t("student.history")}</h3>
-                {history.length === 0 ? (
-                  <p className="mt-2 text-sm text-muted">{t("student.historyEmpty")}</p>
-                ) : (
-                  <MomentPills
-                    className="mt-3 justify-center tabular-nums"
-                    label={t("student.myMarks", { count: history.length })}
-                    times={history.map((item) => formatOffset(item.offsetMs))}
-                  />
-                )}
-              </div>
-              {/* One next step; the moments are already listed above, so no separate history button. */}
-              <nav className="mt-7 flex flex-col items-center gap-3" aria-label={t("materials.title")}>
-                <Link href={`/replay/${lectureId}`} className={buttonClasses({ size: "lg" })}>{t("learning.replay")}<ArrowRight aria-hidden className="size-4" /></Link>
-                <div className="flex flex-wrap justify-center gap-x-5 gap-y-1 text-sm font-semibold">
-                  <Link href={`/materials/${lectureId}`} className="inline-flex min-h-11 items-center text-primary underline-offset-4 hover:underline">{t("learning.cards")}</Link>
-                  {/* No "join again": an ended lecture's code only leads back to "this lecture has ended". */}
-                  <Link href="/materials" className="inline-flex min-h-11 items-center text-muted underline-offset-4 hover:text-foreground hover:underline">
-                    {t("materials.title")}
-                  </Link>
-                </div>
-              </nav>
-            </div>
+            <LectureEnded
+              lectureId={lectureId}
+              session={session}
+              moments={new Set(history.map((item) => item.offsetMs)).size}
+              origin={orbOrigin}
+            />
           ) : (
             <div className={`app-panel ${styles.signalStage}`}>
               <SignalButton

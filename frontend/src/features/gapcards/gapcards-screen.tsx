@@ -1,12 +1,11 @@
 "use client";
 
-import { ArrowLeft, BookOpen, Plus, RefreshCw, WifiOff } from "lucide-react";
-import Link from "next/link";
+import { BookOpen, Plus, RefreshCw, WifiOff } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { StudentLectureTabs } from "@/components/shell/student-lecture-tabs";
+import { LectureHeader } from "@/components/shell/lecture-header";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -16,7 +15,7 @@ import { useI18n } from "@/lib/i18n";
 import { hasValidReplayAccess } from "@/lib/storage/access";
 import { getHistoryRevision, getSession, listConfirmedSignals, listReplayProgress, listStoredGapCards, reviewStoredGapCard, saveStoredGapCards, type LocalSession, type StoredGapCard } from "@/lib/storage/db";
 
-import { GapCardList } from "./card-list";
+import { CardDeck } from "./card-deck";
 
 function failureKey(error: unknown): string {
   if (error instanceof ApiError) {
@@ -43,6 +42,7 @@ function GapCardsContent({ lectureId }: { lectureId: string }) {
   const [session, setSession] = useState<LocalSession | null>(null);
   const [cards, setCards] = useState<StoredGapCard[]>([]);
   const [signalCount, setSignalCount] = useState(0);
+  const [momentCount, setMomentCount] = useState<number | undefined>(undefined);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [generating, setGenerating] = useState(false);
@@ -80,6 +80,7 @@ function GapCardsContent({ lectureId }: { lectureId: string }) {
         historyRevision.current = revision;
         setCards(stored);
         setSignalCount(signals.length);
+        setMomentCount(new Set(signals.map((signal) => signal.offsetMs)).size);
       }
       setLoading(false);
     })();
@@ -200,23 +201,27 @@ function GapCardsContent({ lectureId }: { lectureId: string }) {
 
   return <div className="app-page">
     <SiteHeader current="materials" />
-    <main id="main" className="container-page max-w-4xl py-8 sm:py-10">
-      {/* One way back; the lecture's other page is a tab, not a second back link. */}
-      <Link href="/materials" className="inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-semibold text-muted hover:text-foreground"><ArrowLeft aria-hidden className="size-4" />{t("materials.back")}</Link>
-      {/* The lecture is the page's subject; the active tab below names what this page does for it. */}
-      <h1 className="mt-3 break-words font-display text-2xl font-semibold tracking-tight sm:text-[1.75rem]">{session?.lecture.title ?? t("gapcards.title")}</h1>
-      <StudentLectureTabs lectureId={lectureId} current="cards" className="mt-4" />
+    <main id="main" className="container-page py-8 sm:py-10">
+      <LectureHeader
+        lectureId={lectureId}
+        session={session}
+        current="cards"
+        moments={loading ? undefined : momentCount}
+        cards={loading ? undefined : cards.length}
+        now={checkedAt}
+        fallbackTitle={t("gapcards.title")}
+      />
       {offline ? <p role="status" className="app-panel app-panel-rose mt-4 flex items-center gap-3 p-5 text-sm leading-6"><WifiOff aria-hidden className="size-5 shrink-0" />{t("gapcards.offline")}</p> : null}
       {error ? <p role="alert" className="app-panel app-panel-rose mt-4 p-5 text-sm leading-6">{t(error)}</p> : null}
       {loading ? <div role="status" aria-label={t("gapcards.loading")} className="mt-6 space-y-3"><Skeleton className="h-12 w-full" /><Skeleton className="h-16 w-full" /><Skeleton className="h-16 w-full" /><span className="sr-only">{t("gapcards.loading")}</span></div> : <>
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <p className="max-w-xl text-sm text-muted">{blockedReason ? (cards.length ? t(blockedReason) : null) : t("gapcards.generationHint")}</p>
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <p className="max-w-2xl text-[15px] text-muted-strong">{blockedReason ? (cards.length ? t(blockedReason) : null) : cards.length ? t("study.cards.lectureHint") : t("gapcards.generationHint")}</p>
           <Button variant={cards.length ? "secondary" : "primary"} size="sm" disabled={busy || offline || !canGenerate} loading={busy && generating} onClick={() => void generate()}>{/* Plus creates the first set; the refresh arrows only redo an existing one. */}{cards.length ? <RefreshCw aria-hidden className="size-4" /> : <Plus aria-hidden className="size-4" />}{t(cards.length ? "gapcards.refresh" : "gapcards.generate")}</Button>
         </div>
         <p role="status" aria-live="polite" className="mt-2 min-h-5 text-sm font-medium">{message ? t(message) : ""}</p>
         {cards.length === 0 ? <div className="mt-4"><EmptyState icon={<BookOpen aria-hidden className="size-6" />} title={t("gapcards.emptyTitle")} body={t(blockedReason ?? "gapcards.emptyBody")} /></div> : (
           <div className="mt-4">
-            <GapCardList
+            <CardDeck
               cards={cards}
               lectures={[{ id: lectureId, title: session?.lecture.title ?? "", reviewOpen: validPass }]}
               lectureId={lectureId}
