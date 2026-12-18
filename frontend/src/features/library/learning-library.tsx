@@ -158,11 +158,11 @@ export function LearningLibrary() {
             <table aria-labelledby="materials-title" className="w-full border-collapse text-[15px] md:table-fixed">
               <thead className="max-md:sr-only">
                 <tr className="border-b border-border">
-                  <th scope="col" className={cn(th, "w-[30%]")}>{t("study.lib.col.lecture")}</th>
+                  <th scope="col" className={cn(th, "w-[23%]")}>{t("study.lib.col.lecture")}</th>
                   <th scope="col" className={cn(th, "w-[14%]")}>{t("study.lib.col.when")}</th>
-                  <th scope="col" className={cn(th, "w-[17%]")}>{t("study.lib.col.moments")}</th>
-                  <th scope="col" className={cn(th, "w-[9%] text-center")}>{t("study.lib.col.cards")}</th>
-                  <th scope="col" className={cn(th, "w-[14%]")}>{t("study.lib.col.review")}</th>
+                  <th scope="col" className={cn(th, "w-[20%]")}>{t("study.lib.col.moments")}</th>
+                  <th scope="col" className={cn(th, "w-[10%] text-center md:px-1")}>{t("study.lib.col.cards")}</th>
+                  <th scope="col" className={cn(th, "w-[17%]")}>{t("study.lib.col.review")}</th>
                   <th scope="col" className={cn(th, "w-[16%]")}><span className="sr-only">{t("study.lib.col.actions")}</span></th>
                 </tr>
               </thead>
@@ -190,7 +190,7 @@ export function LearningLibrary() {
                           <span aria-hidden className="h-1.5 w-[72px] shrink-0 overflow-hidden rounded-full bg-neutral-soft">
                             <span className="block h-full rounded-full bg-primary" style={{ width: `${Math.round((100 * Math.min(reviewed, moments)) / moments)}%` }} />
                           </span>
-                          <span className="whitespace-nowrap text-[13px] text-muted">{t("study.lib.reviewed", { done: Math.min(reviewed, moments), total: moments })}</span>
+                          <span className="min-w-0 text-[13px] text-muted">{t("study.lib.reviewed", { done: Math.min(reviewed, moments), total: moments })}</span>
                         </span>
                       </> : <span className="text-muted"><span aria-hidden>—</span><span className="sr-only">{tn("study.moments", 0)}</span></span>}
                     </td>
@@ -202,7 +202,7 @@ export function LearningLibrary() {
                         <span className="inline-flex items-center gap-1.5 rounded-full bg-good-soft px-2.5 py-1 text-[13px] font-semibold text-good-ink">
                           <span aria-hidden className="size-[7px] rounded-full bg-good" />{t("study.lib.open")}
                         </span>
-                        <span className="mt-1.5 block whitespace-nowrap text-[13px] text-muted max-md:ml-2 max-md:mt-0 max-md:inline">{t("study.lib.until", { date: formatDate(session.replayTokenExpiresAt, locale, { time: true }) })}</span>
+                        <span className="mt-1.5 block text-[13px] text-muted max-md:ml-2 max-md:mt-0 max-md:inline">{t("study.lib.until", { date: formatDate(session.replayTokenExpiresAt, locale, { time: true }) })}</span>
                       </> : <span className="inline-flex rounded-full bg-neutral-soft px-2.5 py-1 text-[13px] font-semibold text-muted-strong">{t("study.lib.closed")}</span>}
                     </td>
                     <td className={cn(td, "max-md:w-full max-md:pt-3")}>
