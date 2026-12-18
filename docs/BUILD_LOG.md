@@ -1198,3 +1198,29 @@ $ E2E_BASE_URL=http://127.0.0.1:3100 pnpm exec playwright test e2e/accessibility
 ```
 
 The full e2e workflow spec was updated for the new ended panel but not run (it needs the full stack). Axe was also run by hand on /materials (with the menu and the dialog), /replay, the lecture's cards (turned over) and the ended screen, light and dark: no violations. The ending animation was checked frame by frame against a stubbed WebSocket.
+
+## Delete finished lectures; materials table columns (18 December 2026)
+
+API changes are additive: `DELETE /api/v1/lectures/{id}` (owner only, `ended` lectures only, 409 otherwise) and the public `GET /api/v1/student/lectures/{id}/availability` (one lecture per request, no token, rate limited). No migration: dependent rows cascade. Contracts regenerated.
+
+- Professor: a ⋯ menu with «Delete lecture» and a confirmation dialog, on the home list and the course page, for ended lectures only.
+- Student devices erase a deleted lecture the next time they open My materials, All cards, or that lecture's review or materials page while online — not instantly. Only an explicit `available: false` erases anything.
+- My materials table: column widths rebalanced and the «reviewed» / «until» lines wrap inside their cells (they spilled at 1024 px, and in Kazakh at every width).
+
+```text
+$ cd backend && ruff check app tests
+All checks passed!
+$ mypy app
+Success: no issues found in 101 source files
+$ pytest -q            # throwaway pgvector/pg16 container on :55432
+409 passed, 1 warning in 57.20s
+$ cd ../frontend && pnpm lint && pnpm typecheck
+(no errors)
+$ pnpm test
+ Test Files  52 passed (52)
+      Tests  422 passed (422)
+$ pnpm build
+(succeeded)
+```
+
+On the rebuilt Compose stack (Playwright, scratch scripts): no cell or header of the materials table overflows at 1024, 1280 and 1440 px in EN, RU and KK; a student joined a lecture, the professor ended and deleted it, and the student's next visit dropped the row and showed the notice. The committed e2e specs were not run.
