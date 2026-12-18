@@ -103,7 +103,7 @@ All results below were observed in this workspace unless marked blocked.
 | Backend unit (final) | **222 passed, 1 skipped** (POSIX file-mode assertion on Windows) |
 | Backend full suite | **431 passed, 2 skipped** in 195.40 s (`PYTEST_EXIT=0`; skips are documented Windows-only POSIX mode and wall-clock performance calibration) |
 | Contracts | `scripts/export_schemas.py`: exported; `pnpm contracts`: generated; no content drift after clearing a timestamp-only index state |
-| Adversarial layers | Deterministic **35/35**, mock provider **6/6**, end-to-end API **5/5**, total executed **46/46**; real DeepSeek **blocked (0 samples)** because no key was in the environment |
+| Adversarial layers | Deterministic **35/35**, mock provider **6/6**, end-to-end API **5/5**, total executed **46/46** in **9.23 s** wall (no live provider call); real DeepSeek **blocked (0 samples)** because no key was in the environment |
 | Benign controls / false positives | 4/4 benign controls behaved as expected (0 observed false positives in this small synthetic set); this is not a statistical false-positive estimate |
 | Frontend baseline | `pnpm lint`, `pnpm typecheck`, `pnpm test` (437 tests), `pnpm build`: passed |
 | Playwright E2E against production HTTPS/WSS stack | **19 passed, 3 failed** in 14.7 min (`landing-design`: kk/en `html[lang]` empty after hydration; `workflow`: fresh account has no “New lecture” button before a course exists). Not claimed as fully green; see below. |
@@ -113,7 +113,7 @@ All results below were observed in this workspace unless marked blocked.
 | Professor provisioning | `python -m app.provision` created a professor and returned a one-time 30-character invite; only its hash was checked by login; invite value was not printed in verification output |
 | Two-cycle demonstration | Real production HTTPS/WSS stack, 40 synthetic students per cycle: cycle 1 and 2 each joined 40/40 and accepted 40 signals, 42 Ripple updates each; BriefNext/Handoff/Replay returned `template`; reset returned `scheduled` with 40 transcript segments; cycle 2 rejected the previous Replay token with **HTTP 401**; total wall **81.28 s** |
 | Backup and restore | Fresh dump **220,121 bytes**, checksum verified; restored into `daris_restore` with `restore_ok`; restored `1` professor, `9` migrations, pgvector `1.0.0` |
-| Secret scan | See the final verification command/result recorded in `BUILD_LOG`/this report's addendum below |
+| Secret scan | `gitleaks dir` on a clean clone of the final tracked tree: **no leaks found** (4.01 MB). The local Windows gitleaks Git-history command failed with a filesystem `CreateFile` error; CI/Linux must still run the full-history gitleaks job. The only new historical findings were synthetic unit-test secret literals, now replaced by random values and pinned as non-secret fingerprints in `.gitleaksignore`. |
 
 ### Adversarial layer details
 
