@@ -121,6 +121,34 @@ class ReplayStartOut(ApiModel):
     source: Literal["template", "prebaked", "live"]
 
 
+class ReplayExcerptsRequest(ApiModel):
+    lecture_id: UUID
+    offsets_ms: list[int] = Field(min_length=1, max_length=50)
+
+    @field_validator("offsets_ms")
+    @classmethod
+    def validate_offsets(cls, values: list[int]) -> list[int]:
+        if any(value < 0 for value in values):
+            raise ValueError("offsets must be non-negative")
+        return values
+
+
+class ReplayExcerptOut(ApiModel):
+    """What the lecture said around one signal: the line it fell on, with a line either side."""
+
+    offset_ms: int
+    start_ms: int
+    end_ms: int
+    before: str = ""
+    focus: str
+    after: str = ""
+
+
+class ReplayExcerptsOut(ApiModel):
+    lecture_id: UUID
+    excerpts: list[ReplayExcerptOut]
+
+
 class ReplayHistoryItem(ApiModel):
     role: Literal["axiom", "student"]
     text: str = Field(min_length=1, max_length=2_000)

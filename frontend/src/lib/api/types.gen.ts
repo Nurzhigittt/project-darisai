@@ -641,6 +641,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/replay/excerpts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Replay Excerpts */
+        post: operations["replay_excerpts_api_v1_replay_excerpts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/status": {
         parameters: {
             query?: never;
@@ -1863,6 +1880,50 @@ export interface components {
             language: "ru" | "kk" | "en";
             /** Course Title */
             course_title?: string | null;
+        };
+        /**
+         * ReplayExcerptOut
+         * @description What the lecture said around one signal: the line it fell on, with a line either side.
+         */
+        ReplayExcerptOut: {
+            /** Offset Ms */
+            offset_ms: number;
+            /** Start Ms */
+            start_ms: number;
+            /** End Ms */
+            end_ms: number;
+            /**
+             * Before
+             * @default
+             */
+            before: string;
+            /** Focus */
+            focus: string;
+            /**
+             * After
+             * @default
+             */
+            after: string;
+        };
+        /** ReplayExcerptsOut */
+        ReplayExcerptsOut: {
+            /**
+             * Lecture Id
+             * Format: uuid
+             */
+            lecture_id: string;
+            /** Excerpts */
+            excerpts: components["schemas"]["ReplayExcerptOut"][];
+        };
+        /** ReplayExcerptsRequest */
+        ReplayExcerptsRequest: {
+            /**
+             * Lecture Id
+             * Format: uuid
+             */
+            lecture_id: string;
+            /** Offsets Ms */
+            offsets_ms: number[];
         };
         /** ReplayHistoryItem */
         ReplayHistoryItem: {
@@ -3644,6 +3705,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReplayTurnOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    replay_excerpts_api_v1_replay_excerpts_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Replay-Token"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplayExcerptsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReplayExcerptsOut"];
                 };
             };
             /** @description Validation Error */

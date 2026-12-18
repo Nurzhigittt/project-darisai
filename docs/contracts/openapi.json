@@ -2530,6 +2530,65 @@
         }
       }
     },
+    "/api/v1/replay/excerpts": {
+      "post": {
+        "tags": [
+          "replay"
+        ],
+        "summary": "Replay Excerpts",
+        "operationId": "replay_excerpts_api_v1_replay_excerpts_post",
+        "parameters": [
+          {
+            "name": "X-Replay-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Replay-Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplayExcerptsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplayExcerptsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/status": {
       "get": {
         "tags": [
@@ -5645,6 +5704,94 @@
           "language"
         ],
         "title": "PublicLecture"
+      },
+      "ReplayExcerptOut": {
+        "properties": {
+          "offset_ms": {
+            "type": "integer",
+            "title": "Offset Ms"
+          },
+          "start_ms": {
+            "type": "integer",
+            "title": "Start Ms"
+          },
+          "end_ms": {
+            "type": "integer",
+            "title": "End Ms"
+          },
+          "before": {
+            "type": "string",
+            "title": "Before",
+            "default": ""
+          },
+          "focus": {
+            "type": "string",
+            "title": "Focus"
+          },
+          "after": {
+            "type": "string",
+            "title": "After",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "offset_ms",
+          "start_ms",
+          "end_ms",
+          "focus"
+        ],
+        "title": "ReplayExcerptOut",
+        "description": "What the lecture said around one signal: the line it fell on, with a line either side."
+      },
+      "ReplayExcerptsOut": {
+        "properties": {
+          "lecture_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Lecture Id"
+          },
+          "excerpts": {
+            "items": {
+              "$ref": "#/components/schemas/ReplayExcerptOut"
+            },
+            "type": "array",
+            "title": "Excerpts"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "lecture_id",
+          "excerpts"
+        ],
+        "title": "ReplayExcerptsOut"
+      },
+      "ReplayExcerptsRequest": {
+        "properties": {
+          "lecture_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Lecture Id"
+          },
+          "offsets_ms": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Offsets Ms"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "lecture_id",
+          "offsets_ms"
+        ],
+        "title": "ReplayExcerptsRequest"
       },
       "ReplayHistoryItem": {
         "properties": {
