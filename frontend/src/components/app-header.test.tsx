@@ -133,7 +133,6 @@ describe("LectureTabs", () => {
     const recs = screen.getByTitle(label("shell.tabs.afterEnd"));
     expect(recs).toHaveAttribute("aria-disabled", "true");
     expect(recs).toHaveTextContent(label("shell.tabs.recs"));
-    expect(recs).toHaveTextContent(label("shell.tabs.afterEndShort"));
   });
 
   it("opens every tab after the lecture ends", () => {

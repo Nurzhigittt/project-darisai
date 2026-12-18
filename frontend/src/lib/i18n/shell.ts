@@ -33,10 +33,7 @@ const en = {
   "shell.tabs.recs": "Recommendations",
   "shell.tabs.afterEnd": "Available after the lecture ends",
   "shell.tabs.liveEnded": "The live view closed when the lecture ended",
-  "shell.tabs.afterEndShort": "After the lecture",
   "shell.tabs.afterStart": "Available once the lecture starts",
-  "shell.tabs.afterStartShort": "After the start",
-  "shell.tabs.liveEndedShort": "Closed",
   "shell.moments.label": "Moments to explain",
 
   "lectures.title": "Lectures",
@@ -189,10 +186,7 @@ const ru: Record<ShellKey, string> & Record<string, string> = {
   "shell.tabs.recs": "Рекомендации",
   "shell.tabs.afterEnd": "Появятся после завершения лекции",
   "shell.tabs.liveEnded": "Эфир закрылся вместе с лекцией",
-  "shell.tabs.afterEndShort": "После лекции",
   "shell.tabs.afterStart": "Появятся после начала лекции",
-  "shell.tabs.afterStartShort": "После начала",
-  "shell.tabs.liveEndedShort": "Закрыт",
   "shell.moments.label": "Моменты для пояснения",
 
   "lectures.title": "Лекции",
@@ -337,10 +331,7 @@ const kk: Record<ShellKey, string> & Record<string, string> = {
   "shell.tabs.recs": "Ұсыныстар",
   "shell.tabs.afterEnd": "Дәріс аяқталғаннан кейін ашылады",
   "shell.tabs.liveEnded": "Эфир дәріспен бірге жабылды",
-  "shell.tabs.afterEndShort": "Дәрістен кейін",
   "shell.tabs.afterStart": "Дәріс басталғаннан кейін ашылады",
-  "shell.tabs.afterStartShort": "Басталғаннан кейін",
-  "shell.tabs.liveEndedShort": "Жабық",
   "shell.moments.label": "Түсіндіру сәттері",
 
   "lectures.title": "Дәрістер",

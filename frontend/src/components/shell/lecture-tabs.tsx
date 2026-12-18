@@ -1,5 +1,6 @@
 "use client";
 
+import { Lock } from "lucide-react";
 import Link from "next/link";
 
 import type { Lecture } from "@/lib/api/client";
@@ -32,15 +33,15 @@ export function LectureTabs({
     { id: "recs", href: `/brief/${lectureId}`, label: t("shell.tabs.recs"), available: status === "ended" },
   ];
   return (
-    <nav aria-label={t("shell.tabs.label")} className={cn("flex flex-wrap items-stretch gap-x-2 gap-y-1", className)}>
+    <nav aria-label={t("shell.tabs.label")} className={cn("flex flex-wrap items-end gap-x-2 gap-y-1", className)}>
       {tabs.map((tab) => {
         const active = tab.id === current;
         const locked = !tab.available && !active;
-        // Every tab is a column: its name on the top line, any reason under it, so names share one top edge.
-        const base = "inline-flex min-h-11 flex-col justify-start px-2 py-2.5 font-medium sm:px-3";
+        // One line per tab, one height for all of them, so every name sits on the same baseline.
+        const base = "inline-flex min-h-11 items-center px-2 font-medium sm:px-3";
         if (locked) {
-          // The reason sits inside the disabled tab, on its own line under the name.
-          // Each tab says its own condition: results open at the start, recommendations at the end.
+          // A locked tab is its name, dimmed, with a small lock. Its condition (results open at the start,
+          // recommendations at the end) is the tooltip and is read out, never printed into the tab row.
           const key = tab.id === "live" ? "liveEnded" : tab.id === "results" ? "afterStart" : "afterEnd";
           const reason = t(`shell.tabs.${key}`);
           return (
@@ -48,10 +49,10 @@ export function LectureTabs({
               key={tab.id}
               aria-disabled="true"
               title={reason}
-              className={cn(base, "cursor-not-allowed text-control")}
+              className={cn(base, "cursor-not-allowed gap-1.5 text-control")}
             >
-              <span className="leading-6">{tab.label}</span>
-              <span aria-hidden className="mt-0.5 font-sans text-xs font-normal leading-4 text-muted">{t(`shell.tabs.${key}Short`)}</span>
+              <Lock aria-hidden className="size-3.5 shrink-0" strokeWidth={2.25} />
+              {tab.label}
               <span className="sr-only">, {reason}</span>
             </span>
           );
@@ -68,7 +69,7 @@ export function LectureTabs({
                 : "text-muted hover:text-foreground",
             )}
           >
-            <span className="leading-6">{tab.label}</span>
+            {tab.label}
           </Link>
         );
       })}
