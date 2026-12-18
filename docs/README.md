@@ -22,9 +22,11 @@ Two files stay at this level: [ROADMAP.md](ROADMAP.md) (what is done and what is
 
 - [ONBOARDING.md](guides/ONBOARDING.md): from a clean checkout to a working local lecture
 - [DEPLOYMENT.md](guides/DEPLOYMENT.md): Docker Compose, environment variables, hosting requirements
+- [ROLLBACK.md](guides/ROLLBACK.md): application rollback and database restore policy
 - [AI_PROVIDER_SETUP.md](guides/AI_PROVIDER_SETUP.md): configuring LLM and speech-to-text providers
 - [LOCAL_AI.md](guides/LOCAL_AI.md): the local Faster-Whisper and Ollama path, with measured latency
 - [JUDGE_DEMO.md](guides/JUDGE_DEMO.md): the 40-student, 90-second demo run by `scripts/judge_demo.py`
+- [CyberKórme final verification](reports/CYBERKORME_FINAL_VERIFICATION.md): current test, adversarial, demo and deployment evidence
 - [SMARTPHONE_ACCEPTANCE.md](guides/SMARTPHONE_ACCEPTANCE.md): manual checklist for real phones
 
 ## Architecture
@@ -51,6 +53,8 @@ Two files stay at this level: [ROADMAP.md](ROADMAP.md) (what is done and what is
 - [GUARDRAILS_REPORT.md](reports/GUARDRAILS_REPORT.md): Axiom evaluation and adversarial results
 - [AI_PRODUCTION_READINESS.md](reports/AI_PRODUCTION_READINESS.md): prewarm, cache, cost and limits
 - [FINAL_PUBLICATION.md](reports/FINAL_PUBLICATION.md): the 26 November 2026 merge and public demo check
+- [CYBERKORME_AUDIT.md](reports/CYBERKORME_AUDIT.md): prioritized CyberKórme audit and execution plan
+- [CYBERKORME_FINAL_VERIFICATION.md](reports/CYBERKORME_FINAL_VERIFICATION.md): final verified results and unresolved blockers
 
 Raw evidence for these reports (JSON results, audio fixtures) is in [`artifacts/`](../artifacts/).
 
