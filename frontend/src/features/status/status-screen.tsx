@@ -41,7 +41,7 @@ const COMPONENT_ICONS: Record<string, LucideIcon> = {
 
 function ComponentIcon({ name }: { name: string }) {
   const Icon = COMPONENT_ICONS[name] ?? CircleDot;
-  return <Icon aria-hidden className="size-5 text-primary" />;
+  return <Icon aria-hidden className="size-[18px] shrink-0 text-muted" />;
 }
 
 export function StatusScreen() {
@@ -72,7 +72,7 @@ export function StatusScreen() {
             <h1 className="type-page-title">
               {t("status.title")}
             </h1>
-            <p className="mt-4 max-w-2xl text-lg leading-8 text-muted">{t("status.intro")}</p>
+            <p className="mt-3 max-w-2xl text-lg leading-8 text-muted">{t("status.intro")}</p>
           </div>
           <Button variant="secondary" onClick={() => void reload()} loading={loading}>
             <RefreshCw aria-hidden className="size-4" />
@@ -96,8 +96,8 @@ export function StatusScreen() {
           </div>
         ) : (
           <>
-            <div className="app-panel app-panel-mint mt-7 flex flex-wrap items-center justify-between gap-5 p-6 sm:p-8">
-              <h2 className="text-2xl font-bold">{overallLabel}</h2>
+            <div className="app-panel app-panel-mint mt-8 flex flex-wrap items-center justify-between gap-4 p-6">
+              <h2 className="text-xl font-medium">{overallLabel}</h2>
               <div className="flex flex-wrap items-center gap-3">
                 <Badge tone={tone[status.status]}>{t(`status.badge.${status.status}`)}</Badge>
                 <span className="text-xs text-muted">
@@ -108,38 +108,39 @@ export function StatusScreen() {
               </div>
             </div>
 
-            <div className="mt-5 grid gap-5 md:grid-cols-3">
+            {/* One row per component: name, what the probe said, latency in one right-hand column. */}
+            <ul className="app-panel mt-4 divide-y divide-border px-6">
               {status.components.map((component) => (
-                <div
+                <li
                   key={component.name}
-                  className="app-panel min-w-0 p-6"
+                  className="grid min-w-0 gap-x-6 gap-y-1 py-4 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)_minmax(6rem,auto)_6.5rem] sm:items-center"
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex items-center gap-2">
-                      <ComponentIcon name={component.name} />
-                      <h2 className="text-lg font-bold">{component.name}</h2>
-                    </div>
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <ComponentIcon name={component.name} />
+                    <h2 className="min-w-0 break-words text-base font-medium">{component.name}</h2>
+                  </div>
+                  <p className="min-w-0 break-words text-sm leading-6 text-muted">
+                    {component.detail ?? t("status.probe")}
+                  </p>
+                  {typeof component.latency_ms === "number" ? (
+                    <p className="text-sm tabular-nums sm:text-right">
+                      {component.latency_ms.toFixed(1)}
+                      <span className="ml-1 text-muted">ms</span>
+                    </p>
+                  ) : (
+                    <p className="text-sm text-muted sm:text-right">{t("status.noLatency")}</p>
+                  )}
+                  <div className="sm:justify-self-end">
                     <Badge tone={componentTone[component.status]}>
                       {t(`status.badge.${component.status}`)}
                     </Badge>
                   </div>
-                  <p className="mt-5 break-words border-t border-border/70 pt-4 text-sm leading-6 text-muted">
-                    {component.detail ?? t("status.probe")}
-                  </p>
-                  {typeof component.latency_ms === "number" ? (
-                    <p className="mt-3 font-display text-2xl font-bold tabular-nums">
-                      {component.latency_ms.toFixed(1)}
-                      <span className="ml-1 text-xs font-normal text-muted">ms</span>
-                    </p>
-                  ) : (
-                    <p className="mt-3 text-xs text-muted">{t("status.noLatency")}</p>
-                  )}
-                </div>
+                </li>
               ))}
-            </div>
+            </ul>
 
             {/* Counters read as labelled values on one line each, not as a row of stat tiles. */}
-            <dl className="app-panel mt-5 grid gap-x-7 gap-y-1 p-6 sm:grid-cols-3">
+            <dl className="app-panel mt-4 grid gap-x-8 gap-y-1 px-6 py-4 sm:grid-cols-3">
               {([
                 ["status.connections", status.websocket_connections],
                 ["status.signals", status.accepted_signals_total],
@@ -147,13 +148,13 @@ export function StatusScreen() {
               ] as const).map(([key, value]) => (
                 <div key={key} className="flex min-w-0 items-baseline justify-between gap-3 py-2">
                   <dt className="min-w-0 break-words text-sm leading-5 text-muted">{t(key)}</dt>
-                  <dd className="font-display text-2xl font-bold tabular-nums">{value}</dd>
+                  <dd className="text-lg font-medium tabular-nums">{value}</dd>
                 </div>
               ))}
             </dl>
 
-            <section className="app-panel mt-7 p-6 sm:p-8">
-              <h2 className="text-2xl font-bold">{t("status.limits")}</h2>
+            <section className="app-panel mt-8 p-6 sm:p-8">
+              <h2 className="text-xl font-medium">{t("status.limits")}</h2>
               <dl className="mt-6 grid gap-x-7 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
                 {Object.entries(status.limits ?? {}).map(([key, value]) => (
                   <div key={key} className="flex items-baseline justify-between gap-3 border-b border-border/70 pb-2">

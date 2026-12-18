@@ -19,6 +19,8 @@ from app.schemas.axiom import (
     GapCardGenerateRequest,
     GapCardOut,
     GapCardsResponse,
+    ReplayExcerptOut,
+    ReplayExcerptsOut,
     ReplayHistoryItem,
     ReplayMomentOut,
     ReplayRecap,
@@ -40,6 +42,29 @@ def _clip(text: str, limit: int) -> str:
         return value
     cut = value[:limit].rsplit(" ", 1)[0]
     return cut or value[:limit]
+
+
+def _clip_tail(text: str, limit: int) -> str:
+    """The end of a line, for the words just before a signal."""
+    value = " ".join(text.split())
+    if len(value) <= limit:
+        return value
+    tail = value[-limit:]
+    if value[-limit - 1] == " ":
+        return tail
+    cut = tail.split(" ", 1)
+    return cut[1] if len(cut) == 2 and cut[1] else tail
+
+
+def _focus_segment(segments: Sequence[tuple[int, int, str]], offset: int) -> int | None:
+    """The segment spoken at `offset`, else the last one that ended within 30 s before it."""
+    best: int | None = None
+    for index, (start_ms, end_ms, _) in enumerate(segments):
+        if start_ms <= offset <= end_ms:
+            return index
+        if end_ms < offset and offset - end_ms <= 30_000:
+            best = index
+    return best
 
 
 class ReplayService:
@@ -90,6 +115,54 @@ class ReplayService:
                 "The professor has not made a transcript available for this lecture.",
             )
         return lecture
+
+    async def excerpts(
+        self,
+        *,
+        lecture_id: UUID,
+        replay_token: str,
+        offsets: Sequence[int],
+    ) -> ReplayExcerptsOut:
+        """The transcript lines each signal fell on, for the student to choose what to review.
+
+        Read-only and deterministic: no model call, no moment token. Each signal gets the
+        segment that was being spoken (or the last one before it, since a student reacts
+        after hearing a line) and one segment either side, clipped.
+        """
+        self._tokens.validate_replay_token(replay_token, lecture_id)
+        await self._guard.consume_token(replay_token, lecture_id)
+        await self._assert_replayable(lecture_id)
+        wanted = sorted(set(int(item) for item in offsets))
+        if not 1 <= len(wanted) <= 50 or wanted[0] < 0:
+            raise AppError(422, "INVALID_OFFSETS", "Provide between 1 and 50 signal offsets.")
+        rows = await self._db.fetch(
+            "SELECT start_ms, end_ms, text FROM transcript_segments "
+            "WHERE lecture_id = $1 AND kind = 'transcript' "
+            "AND end_ms >= $2 AND start_ms <= $3 ORDER BY start_ms, end_ms",
+            lecture_id,
+            max(0, wanted[0] - 120_000),
+            wanted[-1] + 30_000,
+        )
+        segments = [(int(row["start_ms"]), int(row["end_ms"]), str(row["text"])) for row in rows]
+        excerpts: list[ReplayExcerptOut] = []
+        for offset in wanted:
+            index = _focus_segment(segments, offset)
+            if index is None:
+                continue
+            start_ms, end_ms, text = segments[index]
+            before = segments[index - 1][2] if index > 0 else ""
+            after = segments[index + 1][2] if index + 1 < len(segments) else ""
+            excerpts.append(
+                ReplayExcerptOut(
+                    offset_ms=offset,
+                    start_ms=start_ms,
+                    end_ms=end_ms,
+                    before=_clip_tail(before, 160),
+                    focus=_clip(text, 280),
+                    after=_clip(after, 160),
+                )
+            )
+        return ReplayExcerptsOut(lecture_id=lecture_id, excerpts=excerpts)
 
     async def start(
         self,

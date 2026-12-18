@@ -6,6 +6,8 @@ from fastapi import APIRouter, Header
 
 from app.api.deps import ContextDep
 from app.schemas.axiom import (
+    ReplayExcerptsOut,
+    ReplayExcerptsRequest,
     ReplayStartOut,
     ReplayStartRequest,
     ReplayTurnOut,
@@ -50,4 +52,21 @@ async def replay_turn(
         history=body.history,
         student_input=body.input,
         state_token=body.state_token,
+    )
+
+
+@router.post("/replay/excerpts", response_model=ReplayExcerptsOut)
+async def replay_excerpts(
+    body: ReplayExcerptsRequest,
+    ctx: ContextDep,
+    replay_token: Annotated[str | None, Header(alias="X-Replay-Token")] = None,
+) -> ReplayExcerptsOut:
+    if not replay_token:
+        from app.errors import AppError
+
+        raise AppError(401, "UNAUTHORIZED", "A replay token is required.")
+    return await ctx.replay.excerpts(
+        lecture_id=body.lecture_id,
+        replay_token=replay_token,
+        offsets=body.offsets_ms,
     )

@@ -7,7 +7,8 @@ test("professor and student complete the Signal to Ripple workflow", async ({
   browser,
 }) => {
   const professorContext = await browser.newContext();
-  const studentContext = await browser.newContext();
+  // The student is on a narrow phone, where a caption that wraps would push the page down.
+  const studentContext = await browser.newContext({ viewport: { width: 320, height: 800 } });
   const professor = await professorContext.newPage();
   const student = await studentContext.newPage();
 
@@ -25,13 +26,15 @@ test("professor and student complete the Signal to Ripple workflow", async ({
   expect(lectureId).toBeTruthy();
 
   await expect(professor.getByRole("heading", { name: title })).toBeVisible();
-  const joinCode = await professor.getByTestId("join-code").innerText();
+  // The panel before the start also draws the code as tiles, so read the one plain copy of it.
+  const joinCode = await professor.getByTestId("join-code").locator(".sr-only").innerText();
   expect(joinCode).toMatch(/^[0-9A-HJKMNP-TV-Z]{6}$/);
 
   await student.goto(`/join/${joinCode}`);
   await expect(student.getByTestId("lecture-title")).toHaveText(title, {
     timeout: 15_000,
   });
+  await expect(student.locator('main a[href="/privacy"]')).toHaveCount(0);
   await student.getByRole("button", { name: "Join lecture" }).click();
   await expect(student).toHaveURL(new RegExp(`/s/${lectureId}$`), {
     timeout: 15_000,
@@ -45,10 +48,31 @@ test("professor and student complete the Signal to Ripple workflow", async ({
     { timeout: 15_000 },
   );
 
+  // Privacy is said once, beside the button; the screen has no separate privacy link.
+  await expect(student.getByText("No name or account. Your name is never sent.")).toHaveCount(1);
+  await expect(student.locator('main a[href="/privacy"]')).toHaveCount(0);
+
+  const mySignalsTop = async () => (await student.getByTestId("my-signals").boundingBox())?.y;
+  const topBefore = await mySignalsTop();
   await student.getByTestId("signal-button").click();
   await expect(student.getByText("Signal received").first()).toBeVisible({
     timeout: 15_000,
   });
+  // My signals are listed on the page itself, with no button to open them.
+  const mySignals = student.getByTestId("my-signals");
+  await expect(mySignals.getByRole("heading", { name: /My signals/ })).toBeVisible();
+  await expect(mySignals.getByRole("listitem")).toHaveCount(1, { timeout: 15_000 });
+  await expect(student.getByRole("button", { name: "My signals" })).toHaveCount(0);
+  // Then the ring drains inside the circle while the caption under it counts the seconds, on one line.
+  await expect(student.getByTestId("signal-button")).toHaveAttribute("data-state", "cooldown", { timeout: 15_000 });
+  await expect(student.getByTestId("signal-cooldown-ring")).toBeVisible();
+  await expect(student.getByTestId("signal-countdown")).toHaveCount(0);
+  const caption = student.getByTestId("signal-caption");
+  await expect(caption).toHaveText(/^Ready again in \d+ s$/);
+  const lines = await caption.evaluate((el) => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight));
+  expect(lines).toBeLessThan(1.5);
+  // Nothing under the button moved between the tap and the countdown.
+  expect(await mySignalsTop()).toBe(topBefore);
   await expect(professor.getByTestId("ripple-unique")).toHaveText("1", {
     timeout: 15_000,
   });
@@ -80,11 +104,11 @@ test("professor and student complete the Signal to Ripple workflow", async ({
   await expect(student.getByTestId("student-ended")).toBeVisible({
     timeout: 15_000,
   });
-  // The ended panel lists the student's own moments inline, under "My signals", and leads to the review.
+  // The ended panel counts the student's own moments, says until when the review is open, and leads to it.
   const ended = student.getByTestId("student-ended");
-  await expect(ended.getByRole("heading", { name: "My signals" })).toBeVisible();
-  await expect(ended.getByRole("listitem").filter({ hasText: /^\d{2}:\d{2}$/ }).first()).toBeVisible();
-  await expect(ended.getByRole("link", { name: "Review my signals" })).toHaveAttribute("href", `/replay/${lectureId}`);
+  await expect(ended.getByRole("heading", { name: "You marked 1 moment" })).toBeVisible();
+  await expect(ended.getByText("Review open until")).toBeVisible();
+  await expect(ended.getByRole("link", { name: "Review my moments" })).toHaveAttribute("href", `/replay/${lectureId}`);
 
   await professorContext.close();
   await studentContext.close();
@@ -103,8 +127,8 @@ test("landing page is keyboard reachable and localisable", async ({ page }) => {
   await page.goto("/");
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
-  // The header's select; the footer also offers the languages as links.
-  await page.getByRole("combobox", { name: "Language" }).selectOption("ru");
+  // Guests switch language in the footer, where each language is named in itself.
+  await page.getByRole("group", { name: "Language" }).getByRole("button", { name: "Русский" }).click();
   await expect(
     page.getByRole("heading", { name: "Не всё понятно? Это нормально." }),
   ).toBeVisible();

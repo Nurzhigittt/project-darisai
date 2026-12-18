@@ -20,10 +20,10 @@ export function ErrorState({
   return (
     <div
       role="alert"
-      className={framed ? "rounded-3xl border border-danger/30 bg-danger-soft/40 px-6 py-10 text-center" : "py-4 text-center"}
+      className={framed ? "rounded-[20px] border border-danger/25 bg-surface px-6 py-10 text-center" : "py-4 text-center"}
     >
-      <AlertCircle aria-hidden className="mx-auto size-8 text-danger" />
-      <Heading className={headingLevel === 1 ? "mt-4 text-2xl font-semibold" : "mt-4 text-lg font-semibold"}>{title}</Heading>
+      <AlertCircle aria-hidden className="mx-auto size-6 text-danger" />
+      <Heading className={headingLevel === 1 ? "mt-3 text-2xl font-medium" : "mt-3 text-lg font-medium"}>{title}</Heading>
       <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted">{body}</p>
       {action ? <div className="mt-5 flex justify-center">{action}</div> : null}
     </div>

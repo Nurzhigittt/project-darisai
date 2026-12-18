@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ProfessorLiveScreen } from "@/features/ripple/professor-live-screen";
@@ -103,7 +103,7 @@ describe("ProfessorLiveScreen session handling", () => {
 
   it("shows how a session works before the lecture starts, and only then", async () => {
     signInProfessor();
-    stubFetch(() => json(lecture({ status: "scheduled" })));
+    stubFetch((url) => url.pathname === "/api/v1/groups" ? json([]) : json(lecture({ status: "scheduled" })));
     const { unmount } = render(ui());
     expect((await screen.findByText(label("guide.title"))).closest("details")).toHaveAttribute("open");
     unmount();
@@ -178,51 +178,90 @@ describe("ProfessorLiveScreen session handling", () => {
   });
 });
 
-describe("ProfessorLiveScreen keyboard shortcuts", () => {
-  it("pauses with P by physical key, in any keyboard layout", async () => {
+describe("ProfessorLiveScreen without keyboard shortcuts", () => {
+  it("ignores P, S and E and shows no key hints", async () => {
     signInProfessor();
-    const transport = stubFetch((url) =>
-      url.pathname.endsWith("/control")
-        ? json({ status: "paused", offset_ms: 1000, started_at: "2026-11-25T12:00:00Z", ended_at: null })
-        : json(lecture()));
-    render(ui());
+    const transport = stubFetch(() => json(lecture()));
+    const { container } = render(ui());
     await screen.findByRole("button", { name: label("prof.live.pause") });
-    // Russian layout: the P key types "з", but the physical key is still KeyP.
-    fireEvent.keyDown(window, { key: "з", code: "KeyP" });
-    await waitFor(() => expect(transport.mock.calls.some(([url]) => String(url).endsWith("/control"))).toBe(true));
-    const control = transport.mock.calls.find(([url]) => String(url).endsWith("/control"));
-    expect(JSON.parse(String(control?.[1]?.body))).toMatchObject({ action: "pause" });
+    for (const code of ["KeyP", "KeyS", "KeyE"]) fireEvent.keyDown(window, { key: code.slice(3).toLowerCase(), code });
+    expect(transport.mock.calls.some(([url]) => String(url).endsWith("/control"))).toBe(false);
+    expect(navigation.push).not.toHaveBeenCalled();
+    expect(document.querySelector("dialog[open]")).toBeNull();
+    expect(container.querySelector("kbd, [aria-keyshortcuts]")).toBeNull();
   });
 
-  it("only opens the end confirmation with E and ignores keys typed into fields", async () => {
+  it("asks before ending, starting on the safe choice", async () => {
     signInProfessor();
     const transport = stubFetch(() => json(lecture()));
     Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
       configurable: true, value: function (this: HTMLDialogElement) { this.setAttribute("open", ""); },
     });
     render(ui());
-    await screen.findByRole("button", { name: label("prof.live.pause") });
-    const field = document.createElement("input");
-    document.body.append(field);
-    fireEvent.keyDown(field, { key: "p", code: "KeyP" });
-    fireEvent.keyDown(field, { key: "e", code: "KeyE" });
-    expect(transport.mock.calls.some(([url]) => String(url).endsWith("/control"))).toBe(false);
-    expect(document.querySelector("dialog[open]")).toBeNull();
-    field.remove();
-    fireEvent.keyDown(window, { key: "e", code: "KeyE" });
+    fireEvent.click(await screen.findByTestId("end-lecture"));
     await waitFor(() => expect(document.querySelector("dialog[open]")).toHaveTextContent(label("prof.live.confirmEndTitle")));
     expect(transport.mock.calls.some(([url]) => String(url).endsWith("/control"))).toBe(false);
-    // The confirmation starts on the safe choice and says that ending is final.
     expect(document.activeElement).toHaveTextContent(label("common.cancel"));
     expect(document.querySelector("dialog[open]")).toHaveTextContent(label("prof.live.confirmEndBody"));
   });
+});
 
-  it("opens the presentation with S", async () => {
+describe("ProfessorLiveScreen groups", () => {
+  const is21 = { id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1", label: "IS-21" };
+  const is22 = { id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2", label: "IS-22" };
+  const all = [
+    { ...is21, lecture_count: 3, created_at: "2026-11-01T12:00:00Z" },
+    { ...is22, lecture_count: 1, created_at: "2026-11-01T12:00:00Z" },
+  ];
+
+  it("lets the lecturer change the groups before the start", async () => {
     signInProfessor();
-    stubFetch(() => json(lecture()));
+    const transport = stubFetch((url, init) => {
+      if (url.pathname === "/api/v1/groups") return json(all);
+      if (url.pathname.endsWith("/groups") && init.method === "PUT") return json(lecture({ status: "scheduled", groups: [is21, is22] }));
+      return json(lecture({ status: "scheduled", groups: [is21] }));
+    });
     render(ui());
-    await screen.findByRole("button", { name: label("prof.live.pause") });
-    fireEvent.keyDown(window, { key: "s", code: "KeyS" });
-    expect(navigation.push).toHaveBeenCalledWith(`/p/${lectureId}/present`);
+    const picker = await screen.findByRole("group", { name: label("groups.lecture.title") });
+    expect(await within(picker).findByRole("button", { name: "IS-22" })).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(within(picker).getByRole("button", { name: "IS-22" }));
+    await waitFor(() => expect(within(picker).getByRole("button", { name: "IS-22" })).toHaveAttribute("aria-pressed", "true"));
+    const put = transport.mock.calls.find(([, init]) => (init as RequestInit).method === "PUT");
+    expect(String(put?.[0])).toContain(`/api/v1/lectures/${lectureId}/groups`);
+    expect(JSON.parse(String((put?.[1] as RequestInit).body))).toEqual({ group_ids: [is21.id, is22.id] });
+    expect(await screen.findByText(/One lecture and one code for IS-21 and IS-22/)).toBeInTheDocument();
+  });
+
+  it("puts the groups back when the server refuses the change", async () => {
+    signInProfessor();
+    stubFetch((url, init) => {
+      if (url.pathname === "/api/v1/groups") return json(all);
+      if (url.pathname.endsWith("/groups") && init.method === "PUT") return apiFailure(500);
+      return json(lecture({ status: "scheduled", groups: [is21] }));
+    });
+    render(ui());
+    const picker = await screen.findByRole("group", { name: label("groups.lecture.title") });
+    fireEvent.click(await within(picker).findByRole("button", { name: "IS-22" }));
+    expect(await screen.findByText(label("groups.lecture.saveFailed"))).toBeInTheDocument();
+    expect(within(picker).getByRole("button", { name: "IS-22" })).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("shows the code with a copy button and the projector link before the start", async () => {
+    signInProfessor();
+    stubFetch((url) => url.pathname === "/api/v1/groups" ? json([]) : json(lecture({ status: "scheduled" })));
+    render(ui());
+    expect(within(await screen.findByTestId("join-code")).getByText("ABC123")).toHaveClass("sr-only");
+    expect(screen.getByRole("button", { name: label("common.copyCode") })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: label("common.copyLink") })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: label("live.showOnScreen") })).toHaveAttribute("href", `/p/${lectureId}/present`);
+  });
+
+  it("names the fixed groups once the lecture runs, without a picker", async () => {
+    signInProfessor();
+    stubFetch(() => json(lecture({ groups: [is21, is22] })));
+    render(ui());
+    await screen.findByRole("heading", { name: "Bernoulli's principle" });
+    expect(screen.queryByRole("group", { name: label("groups.lecture.title") })).not.toBeInTheDocument();
+    expect(screen.getByText(/Groups IS-21 and IS-22: fixed until the lecture ends/)).toBeInTheDocument();
   });
 });

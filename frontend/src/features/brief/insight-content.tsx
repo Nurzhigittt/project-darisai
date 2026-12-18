@@ -34,7 +34,7 @@ export function InsightContentView({ content, audience = "lecturer" }: { content
   const { t } = useI18n();
   return (
     <div className={styles.content}>
-      <h2 className="max-w-4xl text-2xl font-bold leading-tight tracking-tight sm:text-3xl">{content.headline}</h2>
+      <h2 className="max-w-4xl text-2xl font-semibold leading-tight sm:text-3xl">{content.headline}</h2>
       <p className="mt-2 flex items-center gap-1.5 text-sm text-muted">
         <Clock3 aria-hidden className="size-4 shrink-0" />
         {t("insight.readTime", { seconds: content.read_time_sec })}
@@ -70,7 +70,7 @@ export function InsightContentView({ content, audience = "lecturer" }: { content
             <span className="flex items-center gap-2 text-foreground"><NotebookPen aria-hidden className="size-4 text-primary" />{t("insight.task")}</span>
             {content.task.duration_minutes ? <span>{t("insight.minutes", { minutes: content.task.duration_minutes })}</span> : null}
           </div>
-          <h3 className="mt-3 text-xl font-bold leading-snug tracking-tight">{content.task.title}</h3>
+          <h3 className="mt-3 text-xl font-semibold leading-snug">{content.task.title}</h3>
           <p className="mt-2 max-w-3xl whitespace-pre-wrap leading-7">{content.task.instructions}</p>
           <CitationList citations={content.task.grounded_in} />
         </section>

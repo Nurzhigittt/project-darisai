@@ -22,16 +22,22 @@ type Props = {
   cooldownTotalMs?: number;
   onClick: () => void;
   disabled?: boolean;
+  /** Extra classes for the circle, such as a fixed size where the button is shown in miniature. */
+  className?: string;
+  /** Id of text that explains the button, for example the caption of the landing example. */
+  describedBy?: string;
 };
 
 const stateClasses: Record<SignalVisualState, string> = {
   connecting: "border-border bg-surface text-muted",
   // Palette greens only; the 2 px edge keeps at least 3:1 against the card in both themes.
   ready:
-    "border-2 border-good bg-good-fill bg-[radial-gradient(circle_at_32%_18%,var(--good-fill-hi)_0%,var(--good-fill)_64%)] text-good-ink shadow-[0_18px_50px_-22px_rgb(var(--good-rgb)/0.7)] hover:brightness-105",
-  sending: "border-primary/30 bg-primary text-primary-foreground",
-  accepted: "border-2 border-good/70 bg-good-soft text-good-ink",
-  cooldown: "border-border bg-surface-raised text-foreground",
+    "border-2 border-good bg-good-fill bg-[radial-gradient(circle_at_32%_18%,var(--good-fill-hi)_0%,var(--good-fill)_64%)] text-good-ink shadow-[0_14px_36px_-18px_rgb(var(--good-rgb)/0.55)] hover:brightness-[1.03] hover:shadow-[0_18px_44px_-18px_rgb(var(--good-rgb)/0.6)]",
+  // Sending, accepted and cooldown stay in the green family, so one tap never flashes another colour.
+  sending: "border-2 border-good/60 bg-good-soft text-good-ink",
+  accepted: "border-2 border-good bg-good-soft text-good-ink",
+  // The edge is drawn by the cooldown ring instead of a border.
+  cooldown: "border-2 border-transparent bg-good-soft text-good-ink",
   // Offline still takes the tap: the signal waits in a local queue for the connection.
   offline: "border-2 border-dashed border-good bg-good-soft text-good-ink",
   paused: "border-ripple-attention/40 bg-ripple-attention/20 text-foreground",
@@ -45,6 +51,8 @@ export function SignalButton({
   cooldownTotalMs = 15_000,
   onClick,
   disabled,
+  className,
+  describedBy,
 }: Props) {
   const { t } = useI18n();
   const label =
@@ -66,16 +74,19 @@ export function SignalButton({
                     ? t("common.connecting")
                     : t("student.signal");
   const interactive = (state === "ready" || state === "offline") && !disabled;
-  const progress =
+  // The share of the cooldown still to wait: the ring shows it and shrinks to nothing.
+  const remaining =
     state === "cooldown"
       ? Math.max(0, Math.min(1, cooldownRemainingMs / Math.max(1, cooldownTotalMs)))
       : 0;
-  const circumference = 2 * Math.PI * 47;
   const icon =
     state === "sending" || state === "connecting" ? (
-      <LoaderCircle aria-hidden className="size-12 animate-spin" />
+      <LoaderCircle aria-hidden className="size-12 animate-spin motion-reduce:animate-none" />
     ) : state === "accepted" ? (
-      <Check aria-hidden className="size-14" />
+      <Check aria-hidden className="size-16 motion-safe:animate-pop" strokeWidth={2.25} />
+    ) : state === "cooldown" ? (
+      // The circle keeps the check and the draining ring; the seconds are counted in the caption under it.
+      <Check aria-hidden className="size-16" strokeWidth={2.25} />
     ) : state === "offline" ? (
       <WifiOff aria-hidden className="size-12" />
     ) : state === "paused" ? (
@@ -84,15 +95,17 @@ export function SignalButton({
       <X aria-hidden className="size-12" />
     ) : (
       // A question mark, not a target: the button says "I don't understand", the same mark the landing example uses.
-      <CircleQuestionMark aria-hidden className="size-24" strokeWidth={1.75} />
+      <CircleQuestionMark aria-hidden className="size-24 motion-safe:animate-pop" strokeWidth={1.75} />
     );
 
   return (
-    <div className="relative isolate flex flex-col items-center">
+    <div className="flex flex-col items-center">
+      {/* The halo hugs the circle only, so it never runs under the label below. */}
+      <div className="relative isolate">
       {state === "ready" ? (
         <span
           aria-hidden
-          className="absolute -inset-4 -z-10 rounded-full border border-ripple-low/15 bg-ripple-low/5 motion-safe:animate-breathe"
+          className="absolute -inset-3 -z-10 rounded-full bg-good/10 motion-safe:animate-breathe"
         />
       ) : null}
       <button
@@ -113,41 +126,35 @@ export function SignalButton({
         // above ignores the press.
         aria-disabled={!interactive}
         aria-label={label}
+        aria-describedby={describedBy}
         data-testid="signal-button"
         data-state={state}
         className={cn(
           "relative grid size-[min(66vw,286px)] touch-manipulation place-items-center rounded-full border",
-          "before:pointer-events-none before:absolute before:inset-2 before:rounded-full before:border before:border-white/25",
-          "transition-[transform,background-color,box-shadow] duration-200",
-          interactive ? "active:scale-[0.97]" : "cursor-default",
+          "transition-[transform,background-color,border-color,box-shadow,filter,color] duration-300 ease-out motion-reduce:transition-none",
+          "focus-visible:outline-offset-[6px]",
+          interactive ? "hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.97]" : "cursor-default",
           stateClasses[state],
+          className,
         )}
       >
         {state === "cooldown" ? (
-          <svg
-            aria-hidden
-            viewBox="0 0 100 100"
-            className="absolute inset-2 size-[calc(100%-1rem)] -rotate-90"
-          >
+          <svg aria-hidden viewBox="0 0 100 100" className="absolute inset-[-2px] size-[calc(100%+4px)] -rotate-90">
+            <circle cx="50" cy="50" r="48.5" fill="none" stroke="rgb(var(--good-rgb) / 0.18)" strokeWidth="3" />
             <circle
+              data-testid="signal-cooldown-ring"
               cx="50"
               cy="50"
-              r="47"
+              r="48.5"
               fill="none"
-              stroke="var(--border)"
-              strokeWidth="2.5"
-            />
-            <circle
-              cx="50"
-              cy="50"
-              r="47"
-              fill="none"
-              stroke="var(--primary)"
-              strokeWidth="2.5"
+              stroke="var(--good)"
+              strokeWidth="3"
               strokeLinecap="round"
-              strokeDasharray={circumference}
-              strokeDashoffset={circumference * (1 - progress)}
-              className="transition-[stroke-dashoffset] duration-300"
+              pathLength={100}
+              strokeDasharray="100"
+              strokeDashoffset={String(100 - remaining * 100)}
+              // The screen ticks four times a second; a matching linear transition makes the sweep continuous.
+              className="transition-[stroke-dashoffset] duration-[250ms] ease-linear motion-reduce:transition-none"
             />
           </svg>
         ) : null}
@@ -157,9 +164,16 @@ export function SignalButton({
           <span className="sr-only">{label}</span>
         </span>
       </button>
+      </div>
+      {/* Every state of a tap (ready, sending, received, counting down) is one line, so the caption never
+          grows a line mid-countdown and nothing under it moves. Only the long offline and error notes wrap. */}
       <p
         aria-hidden
-        className="mt-6 max-w-[18rem] text-balance text-center text-[clamp(1.25rem,4.8vw,1.6rem)] font-bold leading-tight tracking-[-0.03em]"
+        data-testid="signal-caption"
+        className={cn(
+          "mt-6 text-center text-[clamp(1.125rem,4.8vw,1.6rem)] font-semibold leading-tight tabular-nums",
+          state === "offline" || state === "error" ? "max-w-[18rem] text-balance" : "whitespace-nowrap",
+        )}
       >
         {label}
       </p>

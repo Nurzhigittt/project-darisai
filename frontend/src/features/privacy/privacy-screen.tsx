@@ -22,7 +22,7 @@ const PLAIN_SECTIONS = [
 function ManifestList({ title, items }: { title: string; items: string[] }) {
   return (
     <section className="min-w-0">
-      <h3 className="text-base font-bold">{title}</h3>
+      <h3 className="text-base font-semibold">{title}</h3>
       <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-6 text-muted marker:text-primary/60">
         {items.map((item) => <li key={item}>{item}</li>)}
       </ul>
@@ -50,7 +50,7 @@ export function PrivacyScreen() {
         <div className="mt-10 border-t border-border">
           {PLAIN_SECTIONS.map(({ id, title, items }) => (
             <section key={id} aria-labelledby={`privacy-${id}`} className="grid gap-3 border-b border-border py-7 md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] md:gap-10">
-              <h2 id={`privacy-${id}`} className="text-xl font-bold leading-7">{t(title)}</h2>
+              <h2 id={`privacy-${id}`} className="text-xl font-semibold leading-7">{t(title)}</h2>
               <ul className="max-w-[65ch] space-y-3 text-base leading-7">
                 {items.map((item) => <li key={item}>{t(item)}</li>)}
               </ul>
@@ -84,7 +84,7 @@ export function PrivacyScreen() {
                 <ManifestList title={t("privacy.verification")} items={manifest.verification} />
               </div>
 
-              <h3 className="mt-10 text-lg font-bold">{t("privacy.credentials")}</h3>
+              <h3 className="mt-10 text-lg font-semibold">{t("privacy.credentials")}</h3>
               <dl className="mt-3 divide-y divide-border border-y border-border">
                 {manifest.temporary_credentials.map((credential) => (
                   <div key={credential.name} className="grid gap-1 py-4 md:grid-cols-[minmax(0,14rem)_minmax(0,1fr)] md:gap-6">
@@ -94,7 +94,7 @@ export function PrivacyScreen() {
                 ))}
               </dl>
 
-              <h3 className="mt-10 text-lg font-bold">{t("privacy.collected")}</h3>
+              <h3 className="mt-10 text-lg font-semibold">{t("privacy.collected")}</h3>
               <div className="mt-3 divide-y divide-border border-y border-border">
                 {manifest.tables.map((table) => (
                   <details key={table.name} className="min-w-0 py-3">

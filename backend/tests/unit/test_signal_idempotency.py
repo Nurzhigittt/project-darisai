@@ -36,6 +36,10 @@ class FakeRedisClient:
         assert source == SIGNAL_SCRIPT
         return self.script
 
+    async def get(self, key: str) -> None:
+        # Signal token metadata: this student chose no group.
+        return None
+
 
 class FakeRedis:
     def __init__(self) -> None:

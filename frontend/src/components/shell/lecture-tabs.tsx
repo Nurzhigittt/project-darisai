@@ -1,5 +1,6 @@
 "use client";
 
+import { Lock } from "lucide-react";
 import Link from "next/link";
 
 import type { Lecture } from "@/lib/api/client";
@@ -36,10 +37,11 @@ export function LectureTabs({
       {tabs.map((tab) => {
         const active = tab.id === current;
         const locked = !tab.available && !active;
-        const base = "inline-flex min-h-11 items-center px-2 font-semibold sm:px-3";
+        // One line per tab, one height for all of them, so every name sits on the same baseline.
+        const base = "inline-flex min-h-11 items-center px-2 font-medium sm:px-3";
         if (locked) {
-          // The reason sits inside the disabled tab, so nothing trails the row and wraps onto its underline.
-          // Each tab says its own condition: results open at the start, recommendations at the end.
+          // A locked tab is its name, dimmed, with a small lock. Its condition (results open at the start,
+          // recommendations at the end) is the tooltip and is read out, never printed into the tab row.
           const key = tab.id === "live" ? "liveEnded" : tab.id === "results" ? "afterStart" : "afterEnd";
           const reason = t(`shell.tabs.${key}`);
           return (
@@ -47,12 +49,10 @@ export function LectureTabs({
               key={tab.id}
               aria-disabled="true"
               title={reason}
-              className={cn(base, "cursor-not-allowed flex-col items-start justify-center py-1 text-control")}
+              className={cn(base, "cursor-not-allowed gap-1.5 text-control")}
             >
-              <span className="leading-5">{tab.label}</span>
-              <span aria-hidden className="text-xs font-medium leading-4 text-muted">
-                {t(`shell.tabs.${key}Short`)}
-              </span>
+              <Lock aria-hidden className="size-3.5 shrink-0" strokeWidth={2.25} />
+              {tab.label}
               <span className="sr-only">, {reason}</span>
             </span>
           );

@@ -42,17 +42,17 @@ export function Input({
       </label>
       <div
         className={cn(
-          "flex min-h-12 items-center gap-2 rounded-xl border bg-surface px-4 transition-colors",
+          "flex h-12 items-center gap-2 rounded-xl border bg-surface px-4 transition-colors",
           error
             ? "border-danger"
             : "border-control focus-within:border-primary focus-within:ring-1 focus-within:ring-primary",
         )}
       >
-        {leading ? <span className="text-muted">{leading}</span> : null}
+        {leading ? <span className="flex text-muted">{leading}</span> : null}
         <input
           id={inputId}
           className={cn(
-            "min-w-0 flex-1 bg-transparent py-3 text-base text-foreground outline-none",
+            "h-full min-w-0 flex-1 bg-transparent text-base text-foreground outline-none",
             "placeholder:text-muted",
             className,
           )}
@@ -60,7 +60,7 @@ export function Input({
           aria-describedby={describedBy || undefined}
           {...props}
         />
-        {trailing ? <span className="text-muted">{trailing}</span> : null}
+        {trailing ? <span className="flex text-muted">{trailing}</span> : null}
       </div>
       {hint ? (
         <p id={`${inputId}-hint`} className="text-sm text-muted">

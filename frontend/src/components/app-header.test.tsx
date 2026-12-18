@@ -31,11 +31,12 @@ describe("AppHeader", () => {
     expect(within(nav).getByRole("link", { name: label("shell.nav.lectures") })).not.toHaveAttribute("aria-current");
   });
 
-  it("shows the professor's initials and signs out from the account menu", async () => {
+  it("shows a neutral silhouette, not initials, and signs out from the account menu", async () => {
     signInProfessor();
     wrap(<AppHeader variant="professor" current="lectures" />);
     const account = screen.getByRole("button", { name: label("shell.account.menu") });
-    expect(account).toHaveTextContent("TP");
+    expect(account.querySelector("svg circle")).not.toBeNull();
+    expect(within(account).queryByText("TP")).not.toBeInTheDocument();
     expect(account).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(account);
     expect(account).toHaveAttribute("aria-expanded", "true");
@@ -56,6 +57,39 @@ describe("AppHeader", () => {
     expect(account).toHaveFocus();
   });
 
+  it("keeps language and theme in the account menu, not in the professor bar", () => {
+    signInProfessor();
+    wrap(<AppHeader variant="professor" current="lectures" />);
+    expect(screen.queryByRole("combobox", { name: label("language.label") })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: label("theme.toggle") })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: label("shell.account.menu") }));
+    const kazakh = screen.getByRole("menuitemradio", { name: "Қазақша" });
+    expect(kazakh).toHaveFocus();
+    fireEvent.keyDown(kazakh, { key: "ArrowDown" });
+    const russian = screen.getByRole("menuitemradio", { name: "Русский" });
+    expect(russian).toHaveFocus();
+    fireEvent.keyDown(russian, { key: "End" });
+    expect(screen.getByRole("menuitem", { name: label("shell.account.signOut") })).toHaveFocus();
+    fireEvent.click(screen.getByRole("menuitemradio", { name: label("theme.dark") }));
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(screen.getByRole("menuitemradio", { name: label("theme.dark") })).toHaveAttribute("aria-checked", "true");
+    fireEvent.click(russian);
+    expect(screen.getByRole("menuitemradio", { name: "Русский" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("menuitem", { name: label("shell.account.signOut", "ru") })).toBeInTheDocument();
+  });
+
+  it("gives the minimal header one settings button for language and theme", () => {
+    wrap(<AppHeader variant="minimal" />);
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+    const settings = screen.getByRole("button", { name: label("settings.open") });
+    fireEvent.click(settings);
+    expect(screen.getByRole("menu", { name: label("settings.open") })).toBeInTheDocument();
+    expect(screen.getAllByRole("menuitemradio")).toHaveLength(5);
+    fireEvent.keyDown(screen.getAllByRole("menuitemradio")[0]!, { key: "Escape" });
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    expect(settings).toHaveFocus();
+  });
+
   it("lets a protected screen take over sign-out", () => {
     signInProfessor();
     const onSignOut = vi.fn();
@@ -68,22 +102,27 @@ describe("AppHeader", () => {
 
   it("offers the lecturer login on public pages, in Kazakh too", async () => {
     localStorage.setItem("daris.locale", "kk");
-    wrap(<AppHeader variant="public" current="privacy" />);
+    wrap(<AppHeader variant="public" current="materials" />);
     expect(await screen.findByRole("link", { name: label("shell.nav.teacherLogin", "kk") })).toHaveAttribute("href", "/login");
     const nav = screen.getByRole("navigation", { name: label("nav.main", "kk") });
-    expect(within(nav).getByRole("link", { name: label("shell.nav.privacy", "kk") })).toHaveAttribute("aria-current", "page");
+    expect(within(nav).getByRole("link", { name: label("shell.nav.materials", "kk") })).toHaveAttribute("aria-current", "page");
+    // Privacy lives in the footer only, not in the main navigation.
+    expect(within(nav).queryByRole("link", { name: label("shell.nav.privacy", "kk") })).not.toBeInTheDocument();
   });
 });
 
 describe("LectureTabs", () => {
   const lectureId = "11111111-1111-4111-8111-111111111111";
 
-  it("keeps the language switcher in the public bar instead of behind the phone menu", () => {
+  it("leaves language and theme out of the public bar and offers them in the phone menu", () => {
     wrap(<AppHeader variant="public" current="home" />);
-    const language = screen.getByRole("combobox", { name: label("language.label") });
-    expect(language.closest(".hidden")).toBeNull();
+    expect(screen.queryByRole("combobox", { name: label("language.label") })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: label("theme.toggle") })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: label("nav.menu") }));
-    expect(screen.getAllByRole("combobox", { name: label("language.label") })).toHaveLength(1);
+    const languages = screen.getByRole("group", { name: label("language.label") });
+    fireEvent.click(within(languages).getByRole("button", { name: "Қазақша" }));
+    expect(within(languages).getByRole("button", { name: "Қазақша" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("group", { name: label("theme.label", "kk") })).toBeInTheDocument();
   });
 
   it("keeps recommendations disabled until the lecture ends", () => {
@@ -94,7 +133,6 @@ describe("LectureTabs", () => {
     const recs = screen.getByTitle(label("shell.tabs.afterEnd"));
     expect(recs).toHaveAttribute("aria-disabled", "true");
     expect(recs).toHaveTextContent(label("shell.tabs.recs"));
-    expect(recs).toHaveTextContent(label("shell.tabs.afterEndShort"));
   });
 
   it("opens every tab after the lecture ends", () => {

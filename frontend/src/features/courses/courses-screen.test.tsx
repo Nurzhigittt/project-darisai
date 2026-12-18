@@ -145,3 +145,20 @@ describe("CourseScreen", () => {
     expect(await screen.findByText(label("courses.notFound"))).toBeInTheDocument();
   });
 });
+
+describe("CourseScreen new lecture", () => {
+  it("preselects the groups of the course's last lecture", async () => {
+    signInProfessor();
+    const group = { id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1", label: "IS-21" };
+    stubFetch((url) => {
+      if (url.pathname === "/api/v1/courses") return json(courses);
+      if (url.pathname === "/api/v1/groups") return json([{ ...group, lecture_count: 1, created_at: "2026-11-01T12:00:00Z" }]);
+      if (url.pathname === "/api/v1/lectures") return json([{ ...lectures[0], groups: [group] }]);
+      return apiFailure(404);
+    });
+    wrap(<CourseScreen courseId={physics} />);
+    fireEvent.click(await screen.findByRole("button", { name: label("prof.home.new") }));
+    const chip = await within(screen.getByRole("dialog")).findByRole("button", { name: "IS-21" });
+    await waitFor(() => expect(chip).toHaveAttribute("aria-pressed", "true"));
+  });
+});

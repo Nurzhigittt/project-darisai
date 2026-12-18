@@ -161,4 +161,80 @@ describe("Join screen", () => {
     expect(navigation.replace).not.toHaveBeenCalled();
     expect(screen.getAllByText(/server could not be reached/i).length).toBeGreaterThan(0);
   });
+
+  describe("with several groups on one lecture", () => {
+    const groups = [
+      { id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1", label: "IS-21" },
+      { id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2", label: "IS-22" },
+    ];
+    const grouped: JoinPreview = { ...preview, lecture: { ...lecture, groups } };
+
+    function groupedApi() {
+      return stubFetch((url, init) => {
+        if (url.pathname === "/api/v1/join" && init.method === "POST") return json({ ...joined, group: groups[1] });
+        return json(grouped);
+      });
+    }
+
+    it("asks for the group instead of a plain join button", async () => {
+      groupedApi();
+      renderJoin();
+      expect(await screen.findByRole("heading", { name: "Your group" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /^IS-21/ })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /^IS-22/ })).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Join lecture" })).not.toBeInTheDocument();
+    });
+
+    it("confirms the tapped group and joins with it at once on Yes", async () => {
+      const transport = groupedApi();
+      renderJoin();
+      fireEvent.click(await screen.findByRole("button", { name: /^IS-22/ }));
+      expect(screen.getByRole("heading", { name: "Are you from IS-22?" })).toBeInTheDocument();
+      expect(screen.getByRole("timer")).toHaveAccessibleName("5 s left");
+      const yes = screen.getByRole("button", { name: "Yes, this is my group" });
+      expect(yes).toHaveFocus();
+      fireEvent.click(yes);
+      await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith(`/s/${lectureId}`));
+      const call = transport.mock.calls.find(([url]) => String(url).endsWith("/api/v1/join"));
+      expect(JSON.parse(String(call?.[1]?.body))).toEqual({ join_code: "ABC234", group_id: groups[1]?.id });
+    });
+
+    it("goes back to the list on cancel, with focus on the tapped group", async () => {
+      const transport = groupedApi();
+      renderJoin();
+      fireEvent.click(await screen.findByRole("button", { name: /^IS-21/ }));
+      fireEvent.click(screen.getByRole("button", { name: "Cancel, choose another" }));
+      const card = await screen.findByRole("button", { name: /^IS-21/ });
+      await waitFor(() => expect(card).toHaveFocus());
+      expect(transport.mock.calls.some(([url]) => String(url).endsWith("/api/v1/join"))).toBe(false);
+    });
+
+    it("joins by itself when the countdown runs out", async () => {
+      const transport = groupedApi();
+      renderJoin();
+      const card = await screen.findByRole("button", { name: /^IS-21/ });
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+      try {
+        fireEvent.click(card);
+        for (let second = 4; second >= 1; second -= 1) {
+          act(() => { vi.advanceTimersByTime(1_000); });
+          expect(screen.getByRole("timer")).toHaveAccessibleName(`${second} s left`);
+        }
+        expect(transport.mock.calls.some(([url]) => String(url).endsWith("/api/v1/join"))).toBe(false);
+        act(() => { vi.advanceTimersByTime(1_000); });
+      } finally {
+        vi.useRealTimers();
+      }
+      await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith(`/s/${lectureId}`));
+      const call = transport.mock.calls.find(([url]) => String(url).endsWith("/api/v1/join"));
+      expect(JSON.parse(String(call?.[1]?.body))).toEqual({ join_code: "ABC234", group_id: groups[0]?.id });
+    });
+
+    it("shows the only group on the lecture without asking", async () => {
+      stubFetch(() => json({ ...preview, lecture: { ...lecture, groups: [groups[0]] } }));
+      renderJoin();
+      expect(await screen.findByText("IS-21")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Join lecture" })).toBeEnabled();
+    });
+  });
 });

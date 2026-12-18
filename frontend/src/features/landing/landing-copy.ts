@@ -33,12 +33,8 @@ export interface LandingCopy {
     student: string;
     teacher: string;
     timer: string;
-    signal: string;
-    signalSent: string;
-    before: string;
     after: string;
     caption: string;
-    reset: string;
   };
   statement: { title: string; body: string };
   roles: {
@@ -53,8 +49,13 @@ export interface LandingCopy {
     title: string;
     steps: { title: string; body: string }[];
   };
-  faq: { title: string; items: { question: string; answer: string }[] };
-  closing: { title: string; body: string; teacherCta: string; studentCta: string };
+  faq: {
+    title: string;
+    /** Real numbers from the product's own settings, shown beside the questions. */
+    facts: { value: string; label: string }[];
+    items: { question: string; answer: string }[];
+  };
+  closing: { title: string; body: string; studentCta: string };
 }
 
 export const landingCopy: Record<"en" | "ru" | "kk", LandingCopy> = {
@@ -69,7 +70,7 @@ export const landingCopy: Record<"en" | "ru" | "kk", LandingCopy> = {
       close: "Close menu"
     },
     hero: {
-      title: "Didn’t understand everything?",
+      title: "Didn’t get it?",
       accent: "That’s okay.",
       body: "Join your lecture and tap “I don’t understand” when you need an explanation. Your lecturer sees the audience’s combined signal.",
       teacherCta: "Lecturer login",
@@ -97,15 +98,11 @@ export const landingCopy: Record<"en" | "ru" | "kk", LandingCopy> = {
       student: "Your screen",
       teacher: "Lecturer’s screen",
       timer: "During the lecture",
-      signal: "I don’t understand",
-      signalSent: "That was an example",
-      before: "Few signals",
       after: "An explanation may help",
-      caption: "You can try the button. This is an example, not a live lecture. In a real lecture the room signal is built from many students' taps together, and it never shows who tapped.",
-      reset: "Try again"
+      caption: "You can try the button. This is an example, not a live lecture. In a real lecture the room signal is built from many students' taps together, and it never shows who tapped."
     },
     statement: {
-      title: "Asking can be harder than it looks.",
+      title: "Asking can be harder than it looks",
       body: "A new topic, a quick explanation, an unfamiliar example. It happens. One tap lets you say you need a little more explanation."
     },
     roles: {
@@ -116,7 +113,7 @@ export const landingCopy: Record<"en" | "ru" | "kk", LandingCopy> = {
         "No name, email or account needed",
         "Send a signal without interrupting"
       ],
-      teacherTitle: "Know when to explain a little more.",
+      teacherTitle: "Know when to explain a little more",
       teacherBody: "The audience’s combined signal helps you notice when an explanation may help. You decide whether to pause, give an example or go over an idea again.",
       teacherPoints: [
         "Share a lecture code or QR",
@@ -143,6 +140,12 @@ export const landingCopy: Record<"en" | "ru" | "kk", LandingCopy> = {
     },
     faq: {
       title: "Good to know",
+      facts: [
+        { value: "6", label: "characters in a lecture code. No account, nothing to install." },
+        { value: "15 s", label: "between two signals from one phone, so one person can’t fill the room." },
+        { value: "3", label: "students have to take part before the lecturer sees a room signal." },
+        { value: "0", label: "names or emails travel with a signal." }
+      ],
       items: [
         {
           question: "Do I need an account?",
@@ -165,7 +168,6 @@ export const landingCopy: Record<"en" | "ru" | "kk", LandingCopy> = {
     closing: {
       title: "Got your lecture code?",
       body: "Enter it and join your class.",
-      teacherCta: "Lecturer login",
       studentCta: "Enter a code"
     }
   },
@@ -208,15 +210,11 @@ export const landingCopy: Record<"en" | "ru" | "kk", LandingCopy> = {
       student: "Ваш экран",
       teacher: "Экран преподавателя",
       timer: "Во время лекции",
-      signal: "Я не понимаю",
-      signalSent: "Это был пример",
-      before: "Мало сигналов",
       after: "Пояснение может помочь",
-      caption: "Кнопку можно нажать. Это пример, а не настоящая лекция. В настоящей лекции сигнал аудитории складывается из нажатий многих студентов и никогда не показывает, кто нажал.",
-      reset: "Попробовать ещё раз"
+      caption: "Кнопку можно нажать. Это пример, а не настоящая лекция. В настоящей лекции сигнал аудитории складывается из нажатий многих студентов и никогда не показывает, кто нажал."
     },
     statement: {
-      title: "Спросить бывает сложнее, чем кажется.",
+      title: "Спросить бывает сложнее, чем кажется",
       body: "Новая тема, быстрый темп, сложный пример — потерять нить может каждый. Одно касание поможет сказать, что вам нужно пояснение."
     },
     roles: {
@@ -227,7 +225,7 @@ export const landingCopy: Record<"en" | "ru" | "kk", LandingCopy> = {
         "Без имени, email и аккаунта",
         "Подайте сигнал, не прерывая лекцию"
       ],
-      teacherTitle: "Замечайте, когда нужно пояснение.",
+      teacherTitle: "Замечайте, когда нужно пояснение",
       teacherBody: "Общий сигнал аудитории помогает заметить, когда стоит остановиться. Привести пример или разобрать мысль ещё раз — решаете вы.",
       teacherPoints: [
         "Поделитесь кодом или QR лекции",
@@ -254,6 +252,12 @@ export const landingCopy: Record<"en" | "ru" | "kk", LandingCopy> = {
     },
     faq: {
       title: "Что ещё нужно знать",
+      facts: [
+        { value: "6", label: "символов в коде лекции. Без аккаунта и установки." },
+        { value: "15 с", label: "между двумя сигналами с одного телефона: один человек не заполнит весь экран." },
+        { value: "3", label: "студента должны участвовать, прежде чем преподаватель увидит сигнал аудитории." },
+        { value: "0", label: "имён и адресов почты уходит вместе с сигналом." }
+      ],
       items: [
         {
           question: "Мне нужен аккаунт?",
@@ -276,7 +280,6 @@ export const landingCopy: Record<"en" | "ru" | "kk", LandingCopy> = {
     closing: {
       title: "Код лекции уже есть?",
       body: "Введите его и присоединяйтесь к занятию.",
-      teacherCta: "Вход для преподавателя",
       studentCta: "Ввести код"
     }
   },
@@ -291,7 +294,7 @@ export const landingCopy: Record<"en" | "ru" | "kk", LandingCopy> = {
       close: "Мәзірді жабу"
     },
     hero: {
-      title: "Түсінбей қалдыңыз ба?",
+      title: "Түсінбедіңіз бе?",
       accent: "Ондай болады.",
       body: "Дәріске қосылып, түсіндіру қажет болса, «Түсінбедім» батырмасын басыңыз. Оқытушы аудиторияның ортақ белгісін көреді.",
       teacherCta: "Оқытушы кабинеті",
@@ -319,15 +322,11 @@ export const landingCopy: Record<"en" | "ru" | "kk", LandingCopy> = {
       student: "Сіздің экраныңыз",
       teacher: "Оқытушы экраны",
       timer: "Дәріс кезінде",
-      signal: "Түсінбедім",
-      signalSent: "Бұл мысал еді",
-      before: "Белгілер аз",
       after: "Түсіндіру көмектесуі мүмкін",
-      caption: "Батырманы басып көруге болады. Бұл — мысал, нақты дәріс емес. Нақты дәрісте аудитория белгісі көп студенттің басуларынан құралады және кім басқанын ешқашан көрсетпейді.",
-      reset: "Қайта көру"
+      caption: "Батырманы басып көруге болады. Бұл — мысал, нақты дәріс емес. Нақты дәрісте аудитория белгісі көп студенттің басуларынан құралады және кім басқанын ешқашан көрсетпейді."
     },
     statement: {
-      title: "Сұрақ қою әрдайым оңай емес.",
+      title: "Сұрақ қою әрдайым оңай емес",
       body: "Жаңа тақырып, жылдам түсіндіру, күрделі мысал — кез келген адам түсінбей қалуы мүмкін. Бір рет басып, қосымша түсіндіру қажет екенін білдіре аласыз."
     },
     roles: {
@@ -338,7 +337,7 @@ export const landingCopy: Record<"en" | "ru" | "kk", LandingCopy> = {
         "Аты-жөн, email және аккаунт қажет емес",
         "Дәрісті бөлмей белгі беріңіз"
       ],
-      teacherTitle: "Түсіндіру қажет сәтті байқаңыз.",
+      teacherTitle: "Түсіндіру қажет сәтті байқаңыз",
       teacherBody: "Аудиторияның ортақ белгісі қашан кідіру керегін байқауға көмектеседі. Мысал келтіруді немесе ойды қайта түсіндіруді өзіңіз шешесіз.",
       teacherPoints: [
         "Дәріс кодын немесе QR көрсетіңіз",
@@ -365,6 +364,12 @@ export const landingCopy: Record<"en" | "ru" | "kk", LandingCopy> = {
     },
     faq: {
       title: "Сізде осындай сұрақтар болуы мүмкін",
+      facts: [
+        { value: "6", label: "таңбадан тұрады дәріс коды. Аккаунт пен қолданба керек емес." },
+        { value: "15 с", label: "бір телефоннан жіберілетін екі белгінің арасы: бір адам бүкіл экранды толтыра алмайды." },
+        { value: "3", label: "студент қатысқанда ғана оқытушы аудитория белгісін көреді." },
+        { value: "0", label: "аты-жөн не email белгімен бірге жіберіледі." }
+      ],
       items: [
         {
           question: "Маған аккаунт керек пе?",
@@ -387,7 +392,6 @@ export const landingCopy: Record<"en" | "ru" | "kk", LandingCopy> = {
     closing: {
       title: "Дәріс коды бар ма?",
       body: "Оны енгізіп, сабаққа қосылыңыз.",
-      teacherCta: "Оқытушы кабинеті",
       studentCta: "Кодты енгізу"
     }
   }

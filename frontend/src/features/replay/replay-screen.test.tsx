@@ -11,6 +11,9 @@ import { ThemeProvider } from "@/lib/theme";
 import { boundedReplayHistory } from "./replay-helpers";
 import { ReplayScreen } from "./replay-screen";
 
+// Deletion pruning needs the app router and toasts; it is covered by use-pruned-lecture.test.tsx.
+vi.mock("@/lib/hooks/use-pruned-lecture", () => ({ usePrunedLecture: () => {} }));
+
 const lectureId = "11111111-1111-4111-8111-111111111111";
 const replayToken = "private-replay-access-test";
 const momentToken = "signed-moment-test-only-12345678";
@@ -72,6 +75,11 @@ function deferred() {
 }
 
 type Override = (url: URL, options: RequestInit) => Response | Promise<Response> | undefined;
+/** The excerpts read on load are answered on their own, so the counts below are of review requests only. */
+const excerptRequests = vi.fn<(url: URL, options: RequestInit) => Response>(() => json({
+  lecture_id: lectureId,
+  excerpts: [{ offset_ms: offset, start_ms: 248_000, end_ms: 256_000, before: "We said mass matters.", focus: "Acceleration follows the net force.", after: "Then friction." }],
+}));
 function mockApi(override?: Override) {
   const transport = vi.fn<typeof fetch>(async (input, options = {}) => {
     const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
@@ -81,7 +89,11 @@ function mockApi(override?: Override) {
     if (url.pathname === "/api/v1/replay/turn") return json(turn());
     return failure(404, "NOT_FOUND");
   });
-  vi.stubGlobal("fetch", transport);
+  vi.stubGlobal("fetch", (async (input: RequestInfo | URL, options: RequestInit = {}) => {
+    const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
+    if (url.pathname === "/api/v1/replay/excerpts") return excerptRequests(url, options);
+    return transport(input, options);
+  }) as typeof fetch);
   return transport;
 }
 
@@ -104,10 +116,39 @@ beforeEach(async () => {
 
 afterEach(async () => {
   vi.unstubAllGlobals();
+  excerptRequests.mockClear();
   await resetLocalDbForTests();
 });
 
 describe("ReplayScreen with real local storage and API client", () => {
+  it("shows what was said at each marked moment, read with the Replay header only", async () => {
+    await seed();
+    mockApi();
+    render(ui());
+    const mark = await screen.findByText("Acceleration follows the net force.");
+    expect(mark.tagName).toBe("MARK");
+    expect(screen.getByText(/We said mass matters\./)).toBeInTheDocument();
+    expect(screen.getByText("Transcript excerpt 04:08–04:16")).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: label("replay.mark").replace("{time}", "04:10") })).toBeChecked();
+    const [, options] = excerptRequests.mock.calls[0]!;
+    expect(options.headers).toMatchObject({ "X-Replay-Token": replayToken });
+    expect(JSON.parse(String(options.body))).toEqual({ lecture_id: lectureId, offsets_ms: [offset] });
+    expect(JSON.stringify(options)).not.toContain("private-signal-token-test");
+    fireEvent.click(screen.getByRole("button", { name: label("study.review.clearAll") }));
+    expect(screen.getByRole("button", { name: label("replay.find") })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: label("study.review.selectAll") }));
+    expect(screen.getByRole("button", { name: label("replay.find") })).toBeEnabled();
+  });
+
+  it("keeps the list usable when the excerpts cannot be read", async () => {
+    await seed();
+    mockApi();
+    excerptRequests.mockReturnValueOnce(failure(503, "UNAVAILABLE"));
+    render(ui());
+    expect(await screen.findByText(label("study.review.noExcerpt"))).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: label("replay.find") })).toBeEnabled();
+  });
+
   it("does not request Replay without local credentials or fabricate confirmed moments", async () => {
     const transport = mockApi();
     render(ui());

@@ -177,9 +177,9 @@ The realtime path is deterministic and browser-free. No LLM sits in the Signal �
 | Production build | Next.js production build passed |
 | Contracts | OpenAPI and TypeScript generation stable |
 
-Sources: [`docs/BUILD_LOG.md`](docs/BUILD_LOG.md), [`docs/PERFORMANCE_REPORT.md`](docs/PERFORMANCE_REPORT.md), [`artifacts/loadtest/loadtest-20261126T075720Z.json`](artifacts/loadtest/loadtest-20261126T075720Z.json).
+Sources: [`docs/BUILD_LOG.md`](docs/BUILD_LOG.md), [`docs/reports/PERFORMANCE_REPORT.md`](docs/reports/PERFORMANCE_REPORT.md), [`artifacts/loadtest/loadtest-20261126T075720Z.json`](artifacts/loadtest/loadtest-20261126T075720Z.json).
 
-These are single-environment engineering measurements, not production SLAs. Docker and permanent cloud deployment were not executed locally. A temporary HTTPS competition demonstration was verified after integration; see [final publication evidence](docs/FINAL_PUBLICATION.md).
+These are single-environment engineering measurements, not production SLAs. Docker and permanent cloud deployment were not executed locally. A temporary HTTPS competition demonstration was verified after integration; see [final publication evidence](docs/reports/FINAL_PUBLICATION.md).
 
 ## Quick start
 
@@ -207,7 +207,7 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open <http://localhost:3000>, use the development invite code **`DARIS-TEACH-2026`**, and create a lecture. See [`docs/ONBOARDING.md`](docs/ONBOARDING.md) for the full path.
+Open <http://localhost:3000>, use the development invite code **`DARIS-TEACH-2026`**, and create a lecture. See [`docs/guides/ONBOARDING.md`](docs/guides/ONBOARDING.md) for the full path.
 
 ### Docker
 
@@ -220,7 +220,7 @@ The Compose files are committed, but Docker was not available in the verificatio
 
 ### Local AI
 
-The core lecture loop does not call an LLM. Local Faster-Whisper `small` CPU INT8 transcription is verified for EN/RU/KK; Kazakh output is imperfect. Ollama `qwen2.5:1.5b` verification is partial: BriefNext and Handoff returned live local generation, while Replay start and GapCards used templates; a local Replay turn took 147.92 s. The local adapter does not silently switch to a cloud provider. DeepSeek remains an optional server-configured interactive provider. See [`docs/LOCAL_AI.md`](docs/LOCAL_AI.md) for evidence and latency limits.
+The core lecture loop does not call an LLM. Local Faster-Whisper `small` CPU INT8 transcription is verified for EN/RU/KK; Kazakh output is imperfect. Ollama `qwen2.5:1.5b` verification is partial: BriefNext and Handoff returned live local generation, while Replay start and GapCards used templates; a local Replay turn took 147.92 s. The local adapter does not silently switch to a cloud provider. DeepSeek remains an optional server-configured interactive provider. See [`docs/guides/LOCAL_AI.md`](docs/guides/LOCAL_AI.md) for evidence and latency limits.
 
 ## Repository map
 
@@ -235,33 +235,35 @@ artifacts/  raw synthetic load and evaluation evidence
 
 ## Documentation
 
+The full map of every document is in [`docs/README.md`](docs/README.md). The main entry points:
+
 - [Architecture](ARCHITECTURE.md) — containers, sequences, token boundaries
-- [API contracts](docs/API_CONTRACTS.md) — REST and WebSocket protocol
-- [Database schema](docs/DB_SCHEMA.md) — aggregates, privacy rules, migrations
-- [Security & privacy](docs/SECURITY_PRIVACY.md) — threat model and honest limits
+- [API contracts](docs/architecture/API_CONTRACTS.md) — REST and WebSocket protocol
+- [Database schema](docs/architecture/DB_SCHEMA.md) — aggregates, privacy rules, migrations
+- [Security & privacy](docs/architecture/SECURITY_PRIVACY.md) — threat model and honest limits
 - [P1 frontend handover](docs/handover/P1.md) — screens, accessibility, real integration
-- [P2 backend handover](docs/P2_HANDOVER.md) — cohort, autonomy, Handoff, demo backend
-- [P3 Axiom handover](docs/P3_HANDOVER.md) — retrieval, providers, guardrails
-- [Local AI](docs/LOCAL_AI.md) — verified local STT, partial local LLM evidence and latency limits
-- [Final publication](docs/FINAL_PUBLICATION.md) — merge, main CI/E2E and temporary demo verification
-- [AI production readiness](docs/AI_PRODUCTION_READINESS.md) — prewarm, cache, cost, limits
-- [Performance report](docs/PERFORMANCE_REPORT.md) — 300-client methodology
-- [Retrieval benchmark](docs/RETRIEVAL_BENCHMARK.md) — dense vs lexical vs hybrid
-- [Developer onboarding](docs/ONBOARDING.md) — setup, tests and contribution path
-- [Judge demo](docs/JUDGE_DEMO.md) — real 40-student backend orchestration
-- [Deployment](docs/DEPLOYMENT.md) — Docker, environment and current infrastructure blocker
-- [Smartphone acceptance](docs/SMARTPHONE_ACCEPTANCE.md) — manual device checklist
-- [Brand guide](docs/BRAND.md) — palette, logo, typography and asset rules
+- [P2 backend handover](docs/handover/P2.md) — cohort, autonomy, Handoff, demo backend
+- [P3 Axiom handover](docs/handover/P3.md) — retrieval, providers, guardrails
+- [Local AI](docs/guides/LOCAL_AI.md) — verified local STT, partial local LLM evidence and latency limits
+- [Final publication](docs/reports/FINAL_PUBLICATION.md) — merge, main CI/E2E and temporary demo verification
+- [AI production readiness](docs/reports/AI_PRODUCTION_READINESS.md) — prewarm, cache, cost, limits
+- [Performance report](docs/reports/PERFORMANCE_REPORT.md) — 300-client methodology
+- [Retrieval benchmark](docs/reports/RETRIEVAL_BENCHMARK.md) — dense vs lexical vs hybrid
+- [Developer onboarding](docs/guides/ONBOARDING.md) — setup, tests and contribution path
+- [Judge demo](docs/guides/JUDGE_DEMO.md) — real 40-student backend orchestration
+- [Deployment](docs/guides/DEPLOYMENT.md) — Docker, environment and current infrastructure blocker
+- [Smartphone acceptance](docs/guides/SMARTPHONE_ACCEPTANCE.md) — manual device checklist
+- [Brand guide](docs/design/BRAND.md) — palette, logo, typography and asset rules
 - [Build log](docs/BUILD_LOG.md) — actual commands and results
 - [Русский README](README.ru.md) · [Қазақша README](README.kk.md)
 
 ## Judge demo
 
-The real 40-student orchestration is reproducible with [`scripts/judge_demo.py`](scripts/judge_demo.py): 40 synthetic WebSocket clients, real Ripple, Replay/GapCards, template BriefNext/Handoff, Cohort Memory and a reset. Actual 90-second evidence: 40/40 students, 40 accepted signals, 41 Ripple updates, 87.53 s. See [`docs/JUDGE_DEMO.md`](docs/JUDGE_DEMO.md).
+The real 40-student orchestration is reproducible with [`scripts/judge_demo.py`](scripts/judge_demo.py): 40 synthetic WebSocket clients, real Ripple, Replay/GapCards, template BriefNext/Handoff, Cohort Memory and a reset. Actual 90-second evidence: 40/40 students, 40 accepted signals, 41 Ripple updates, 87.53 s. See [`docs/guides/JUDGE_DEMO.md`](docs/guides/JUDGE_DEMO.md).
 
 ## Privacy in one paragraph
 
-A temporary Signal Token is pseudonymous, not proof of absolute anonymity. The server stores only token hashes in Redis, never in PostgreSQL. There is no student account, name, email, phone, device ID or individual signal history. Confirmed moments live in the student’s IndexedDB and can be cleared locally. Replay state is signed, not encrypted; a Replay Token is a capability, not a unique person. Read the [security and privacy note](docs/SECURITY_PRIVACY.md) or open `/privacy` in the app.
+A temporary Signal Token is pseudonymous, not proof of absolute anonymity. The server stores only token hashes in Redis, never in PostgreSQL. There is no student account, name, email, phone, device ID or individual signal history. Confirmed moments live in the student’s IndexedDB and can be cleared locally. Replay state is signed, not encrypted; a Replay Token is a capability, not a unique person. Read the [security and privacy note](docs/architecture/SECURITY_PRIVACY.md) or open `/privacy` in the app.
 
 ## Brand
 
@@ -269,7 +271,7 @@ A temporary Signal Token is pseudonymous, not proof of absolute anonymity. The s
 
 <p align="center"><img src="brand/logo/daris-logo-light.svg" alt="DärisAI official lockup" width="420" /></p>
 
-The official mark is the stylized lowercase **ä** in Vintage Berry on Mint Cream. Assets: [`brand/logo`](brand/logo) · [`brand/icons`](brand/icons) · [brand guide](docs/BRAND.md). Do not replace the mark with a generic AI sparkle, book, brain or chatbot icon.
+The official mark is the stylized lowercase **ä** in Vintage Berry on Mint Cream. Assets: [`brand/logo`](brand/logo) · [`brand/icons`](brand/icons) · [brand guide](docs/design/BRAND.md). Do not replace the mark with a generic AI sparkle, book, brain or chatbot icon.
 
 ## Status and limits
 
@@ -283,7 +285,7 @@ The official mark is the stylized lowercase **ä** in Vintage Berry on Mint Crea
 
 ## Contributing
 
-Read [`docs/ONBOARDING.md`](docs/ONBOARDING.md), keep the privacy invariants, add tests for behaviour, regenerate contracts, and run the local checks before opening a PR. Security reports: see [`SECURITY.md`](SECURITY.md).
+Read [`docs/guides/ONBOARDING.md`](docs/guides/ONBOARDING.md), keep the privacy invariants, add tests for behaviour, regenerate contracts, and run the local checks before opening a PR. Security reports: see [`SECURITY.md`](SECURITY.md).
 
 ## Team and license
 

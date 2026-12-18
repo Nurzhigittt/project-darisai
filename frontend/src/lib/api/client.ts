@@ -3,6 +3,9 @@ import type { components } from "./types.gen";
 export type ProfessorLoginResponse = components["schemas"]["ProfessorLoginResponse"];
 export type Course = components["schemas"]["CourseOut"];
 export type Lecture = components["schemas"]["LectureOut"];
+export type Group = components["schemas"]["GroupOut"];
+export type GroupRef = components["schemas"]["GroupRef"];
+export type GroupSummary = components["schemas"]["GroupSummary"];
 export type JoinPreview = components["schemas"]["JoinPreview"];
 export type JoinResponse = components["schemas"]["JoinResponse"];
 export type Heatmap = components["schemas"]["HeatmapResponse"];
@@ -33,6 +36,9 @@ export type ReplayTurnRequest = components["schemas"]["ReplayTurnRequest"];
 export type ReplayTurnOut = components["schemas"]["ReplayTurnOut"];
 export type ReplayMoment = components["schemas"]["ReplayMomentOut"];
 export type ReplayHistoryItem = components["schemas"]["ReplayHistoryItem"];
+export type ReplayExcerptsRequest = components["schemas"]["ReplayExcerptsRequest"];
+export type ReplayExcerpt = components["schemas"]["ReplayExcerptOut"];
+export type ReplayExcerptsOut = components["schemas"]["ReplayExcerptsOut"];
 export type TranscriptCitation = components["schemas"]["TranscriptCitation-Output"];
 export type DocumentCitation = components["schemas"]["DocumentCitation"];
 export type Citation = TranscriptCitation | DocumentCitation;
@@ -69,7 +75,7 @@ export class ApiError extends Error {
 }
 
 type RequestOptions = {
-  method?: "GET" | "POST" | "PUT";
+  method?: "GET" | "POST" | "PUT" | "DELETE";
   body?: unknown;
   formData?: FormData;
   replayToken?: string;
@@ -139,15 +145,44 @@ export const api = {
       body: { title },
     }),
 
+  listGroups: (token: string, signal?: AbortSignal) =>
+    request<Group[]>("/api/v1/groups", { token, signal }),
+
+  createGroup: (token: string, label: string) =>
+    request<Group>("/api/v1/groups", {
+      method: "POST",
+      token,
+      body: { label },
+    }),
+
+  setLectureGroups: (token: string, lectureId: string, groupIds: string[]) =>
+    request<Lecture>(`/api/v1/lectures/${lectureId}/groups`, {
+      method: "PUT",
+      token,
+      body: { group_ids: groupIds },
+    }),
+
   createLecture: (
     token: string,
-    body: { course_id: string; title: string; language: "en" | "ru" | "kk" },
+    body: {
+      course_id: string;
+      title: string;
+      language: "en" | "ru" | "kk";
+      group_ids?: string[];
+      replay_closes_at?: string | null;
+    },
   ) =>
     request<Lecture>("/api/v1/lectures", {
       method: "POST",
       token,
       body,
     }),
+
+  lectureAvailability: (lectureId: string) =>
+    request<components["schemas"]["LectureAvailability"]>(`/api/v1/student/lectures/${lectureId}/availability`),
+
+  deleteLecture: (token: string, lectureId: string) =>
+    request<void>(`/api/v1/lectures/${lectureId}`, { method: "DELETE", token }),
 
   listLectures: (token: string) =>
     request<Lecture[]>("/api/v1/lectures", { token }),
@@ -175,10 +210,10 @@ export const api = {
   previewJoin: (code: string) =>
     request<JoinPreview>(`/api/v1/join/${encodeURIComponent(code)}/preview`),
 
-  join: (code: string) =>
+  join: (code: string, groupId?: string | null) =>
     request<JoinResponse>("/api/v1/join", {
       method: "POST",
-      body: { join_code: code },
+      body: groupId ? { join_code: code, group_id: groupId } : { join_code: code },
     }),
 
   getStatus: () => request<Status>("/api/v1/status"),
@@ -228,6 +263,9 @@ export const api = {
 
   replayTurn: (replayToken: string, body: ReplayTurnRequest, signal?: AbortSignal) =>
     request<ReplayTurnOut>("/api/v1/replay/turn", { method: "POST", replayToken, body, signal }),
+
+  replayExcerpts: (replayToken: string, body: ReplayExcerptsRequest, signal?: AbortSignal) =>
+    request<ReplayExcerptsOut>("/api/v1/replay/excerpts", { method: "POST", replayToken, body, signal }),
 
   generateGapCards: (replayToken: string, body: GapCardGenerateRequest, signal?: AbortSignal) =>
     request<GapCardsResponse>("/api/v1/gapcards/generate", { method: "POST", replayToken, body, signal }),

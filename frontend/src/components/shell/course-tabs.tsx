@@ -21,7 +21,7 @@ export function CourseTabs({ courseId, current }: { courseId: string; current: "
           href={tab.href}
           aria-current={tab.id === current ? "page" : undefined}
           className={cn(
-            "inline-flex min-h-11 items-center px-3 font-semibold",
+            "inline-flex min-h-11 items-center px-3 font-medium",
             tab.id === current
               ? "text-foreground shadow-[inset_0_-3px_0_var(--primary)]"
               : "text-muted hover:text-foreground",

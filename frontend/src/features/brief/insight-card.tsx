@@ -91,7 +91,7 @@ export function InsightCard({ insight, link, disabled, busy, onApprove, onEdit, 
   </>;
 
   return <article data-testid={`insight-${insight.insight_id}`} data-insight-card tabIndex={0} aria-label={insight.content.headline}
-    aria-keyshortcuts="J K A E R" onKeyDown={onKeyDown} className="rounded-[26px] focus-visible:outline-offset-4">
+    aria-keyshortcuts="J K A E R" onKeyDown={onKeyDown} className="rounded-[20px] focus-visible:outline-offset-4">
     <Card className="overflow-hidden p-5 sm:p-8 lg:p-10">
       <div className="mb-7 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2">

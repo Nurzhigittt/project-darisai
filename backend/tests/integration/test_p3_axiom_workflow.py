@@ -175,6 +175,17 @@ def test_transcript_replay_and_gapcards_are_lecture_scoped(client: TestClient) -
     assert cards.json()["cards"]
     assert cards.json()["cards"][0]["back"]["quote"]
 
+    excerpts = client.post(
+        "/api/v1/replay/excerpts",
+        headers=headers,
+        json={"lecture_id": lecture["lecture_id"], "offsets_ms": [1_000, 25_000]},
+    )
+    assert excerpts.status_code == 200, excerpts.text
+    lines = excerpts.json()["excerpts"]
+    assert [line["offset_ms"] for line in lines] == [1_000, 25_000]
+    assert all(line["focus"] for line in lines)
+    assert lines[0]["start_ms"] <= 1_000 <= lines[0]["end_ms"]
+
     other = _lecture(client, professor)
     cross = client.post(
         "/api/v1/replay/start",
@@ -182,6 +193,12 @@ def test_transcript_replay_and_gapcards_are_lecture_scoped(client: TestClient) -
         json={"lecture_id": other["lecture_id"], "flagged_offsets_ms": [1_000]},
     )
     assert cross.status_code == 401
+    cross_excerpts = client.post(
+        "/api/v1/replay/excerpts",
+        headers=headers,
+        json={"lecture_id": other["lecture_id"], "offsets_ms": [1_000]},
+    )
+    assert cross_excerpts.status_code == 401
 
 
 def test_replay_completes_with_reflection_then_gapcards(client: TestClient) -> None:

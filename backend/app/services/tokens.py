@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import math
 from datetime import UTC, datetime
 from uuid import UUID
 
@@ -23,7 +24,13 @@ class StudentTokenService:
         self._codec = codec
         self._settings = settings
 
-    async def issue(self, lecture_id: UUID) -> tuple[TokenClaims, TokenClaims]:
+    async def issue(
+        self,
+        lecture_id: UUID,
+        *,
+        group_id: UUID | None = None,
+        replay_closes_at: datetime | None = None,
+    ) -> tuple[TokenClaims, TokenClaims]:
         signal = self._codec.issue(
             scope="signal",
             lecture_id=lecture_id,
@@ -32,7 +39,7 @@ class StudentTokenService:
         replay = self._codec.issue(
             scope="replay",
             lecture_id=lecture_id,
-            ttl_seconds=self._settings.replay_token_ttl_seconds,
+            ttl_seconds=self.replay_ttl_seconds(replay_closes_at),
         )
         key = f"daris:signal_token:{signal.token_hash}"
         payload = {
@@ -41,12 +48,37 @@ class StudentTokenService:
             "issued_at": signal.issued_at,
             "expires_at": signal.expires_at,
         }
+        if group_id is not None:
+            # The chosen group is a label, not an identity. It only lets signals be
+            # counted per group and expires with the token.
+            payload["group_id"] = str(group_id)
         await self._redis.client.set(
             key,
             json.dumps(payload, separators=(",", ":")),
             ex=self._settings.signal_token_ttl_seconds,
         )
         return signal, replay
+
+    def replay_ttl_seconds(self, replay_closes_at: datetime | None) -> int:
+        """Replay lifetime: the professor's closing time when set, else the default."""
+
+        if replay_closes_at is None:
+            return self._settings.replay_token_ttl_seconds
+        # Rounded up: tokens count whole seconds from a floored "now", so the review
+        # closes at the professor's exact minute, not one second before it.
+        remaining = math.ceil((replay_closes_at - datetime.now(UTC)).total_seconds())
+        return max(60, remaining)
+
+    async def signal_token_group(self, token_hash: str) -> str | None:
+        stored = await self._redis.client.get(f"daris:signal_token:{token_hash}")
+        if stored is None:
+            return None
+        try:
+            metadata = json.loads(stored)
+        except json.JSONDecodeError:
+            return None
+        group = metadata.get("group_id") if isinstance(metadata, dict) else None
+        return str(group) if group else None
 
     async def validate_signal_token(self, raw_token: str, lecture_id: UUID) -> TokenClaims:
         try:

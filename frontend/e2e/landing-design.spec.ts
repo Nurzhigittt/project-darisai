@@ -67,10 +67,12 @@ test("landing: Russian desktop supports code errors, FAQ and keyboard joining", 
   await expect(input).toBeFocused();
   await expect(page).toHaveURL(/\/$/);
 
-  const accountFaq = copy.faq.items[0];
-  if (!accountFaq) throw new Error("The Russian account FAQ must be present");
-  await page.locator("summary").filter({ hasText: accountFaq.question }).click();
+  const [accountFaq, privacyFaq] = copy.faq.items;
+  if (!accountFaq || !privacyFaq) throw new Error("The Russian FAQ must have its first two questions");
+  // The first answer is open from the start, so the block never reads as an empty list.
   await expect(page.getByText(accountFaq.answer, { exact: true })).toBeVisible();
+  await page.locator("summary").filter({ hasText: privacyFaq.question }).click();
+  await expect(page.getByText(privacyFaq.answer, { exact: true })).toBeVisible();
   await assertAccessibleAndFits(page);
 
   await input.fill("abc123");
@@ -82,7 +84,9 @@ test("landing: Russian desktop supports code errors, FAQ and keyboard joining", 
 
 test("landing: Kazakh dark theme fits 320px with accessible menu and form states", async ({ page }, testInfo) => {
   const copy = await openLanding(page, "kk", 320);
-  await page.getByRole("button", { name: label("kk", "theme.toggle"), exact: true }).click();
+  // Guests pick the theme in the footer.
+  await page.getByRole("group", { name: label("kk", "theme.label"), exact: true })
+    .getByRole("button", { name: label("kk", "theme.dark"), exact: true }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await waitForCssTransitions(page);
   await page.screenshot({ path: testInfo.outputPath("landing-kk-mobile-dark.png"), fullPage: true });
@@ -94,7 +98,7 @@ test("landing: Kazakh dark theme fits 320px with accessible menu and form states
   await expect(panel.getByRole("link", { name: label("kk", "materials.title"), exact: true }))
     .toHaveAttribute("href", "/materials");
   await assertAccessibleAndFits(page);
-  await panel.getByRole("link", { name: label("kk", "shell.nav.privacy"), exact: true }).focus();
+  await panel.getByRole("link", { name: label("kk", "materials.title"), exact: true }).focus();
   await page.keyboard.press("Escape");
   await expect(panel).toHaveCount(0);
   await expect(page.getByRole("button", { name: label("kk", "nav.menu"), exact: true })).toBeFocused();
@@ -108,9 +112,9 @@ test("landing: Kazakh dark theme fits 320px with accessible menu and form states
   if (!silenceFaq) throw new Error("The Kazakh silence FAQ must be present");
   await page.locator("summary").filter({ hasText: silenceFaq.question }).click();
   await expect(page.getByText(silenceFaq.answer, { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: copy.demo.signal, exact: true }).click();
-  await expect(page.getByRole("button", { name: copy.demo.signalSent, exact: true }))
-    .toHaveAttribute("aria-pressed", "true");
+  const example = page.locator("figure").getByTestId("signal-button");
+  await example.click();
+  await expect(example).toHaveAttribute("data-state", "accepted");
   await assertAccessibleAndFits(page);
 });
 
@@ -124,4 +128,16 @@ test("landing: English 390px join link returns keyboard focus to the code field"
   await expect(page).toHaveURL(/\/#join$/);
   await expect(page.getByLabel(copy.join.label)).toBeFocused();
   await assertAccessibleAndFits(page);
+});
+
+test("landing: the hero title fits on two lines in every language and width", async ({ page }) => {
+  for (const locale of ["en", "ru", "kk"] as const) {
+    for (const width of [320, 360, 390, 768, 1024, 1366, 1440]) {
+      await openLanding(page, locale, width);
+      // Height over line height counts rendered lines; the accent underline is absolutely placed.
+      const lines = await page.locator("#hero-title").evaluate((heading) =>
+        Math.round(heading.getBoundingClientRect().height / parseFloat(getComputedStyle(heading).lineHeight)));
+      expect(lines, `${locale} at ${width}px`).toBeLessThanOrEqual(2);
+    }
+  }
 });

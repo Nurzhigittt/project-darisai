@@ -10,6 +10,8 @@ import { shellDictionaries } from "./shell";
 import { statusDictionaries } from "./status";
 import { privacyDictionaries } from "./privacy";
 import { metaDictionaries } from "./meta";
+import { groupDictionaries } from "./groups";
+import { studyDictionaries } from "./study";
 
 export const locales = ["en", "ru", "kk"] as const;
 export type Locale = (typeof locales)[number];
@@ -28,6 +30,8 @@ export const dictionaries: Record<Locale, Dictionary> = {
     ...shellDictionaries.en,
     ...statusDictionaries.en,
     ...privacyDictionaries.en,
+    ...studyDictionaries.en,
+    ...groupDictionaries.en,
     ...metaDictionaries.en,
     "brand.name": "DärisAI",
     "brand.tagline": "Make understanding visible.",
@@ -107,11 +111,8 @@ export const dictionaries: Record<Locale, Dictionary> = {
     "join.failed": "Could not join. Try again.",
     "join.title": "Join without a name",
     "join.codeLabel": "Lecture code",
-    "join.anonymous":
-      "No account is created. The server receives only a temporary pseudonymous token.",
     "join.cta": "Join lecture",
     "join.joining": "Creating your temporary pass…",
-    "join.privacy": "What is stored?",
     "join.waiting": "Waiting for the lecturer to begin",
     "join.waitForStart": "After you join, the “I don’t understand” button turns on when the lecture starts.",
     "join.scheduled": "The lecture has not started yet.",
@@ -141,11 +142,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
     "student.privacy": "No name or account. Your name is never sent.",
     "student.history": "My signals",
     "student.historyEmpty": "No confirmed signals yet. Press “I don’t understand” during a live lecture.",
-    "student.historyEntry": "Signal at {time}",
-    "student.historyLocalNote":
-      "Only moments confirmed by the server are saved here. This history stays on this device.",
-    "student.historyClearWarning":
-      "Clearing your browser data will remove this local study history.",
+    "student.historyEntry": "{time} into the lecture",
     "student.rejoin": "Join again",
     "student.noPass.title": "This device has no pass for this lecture",
     "student.noPass.body": "Join again with the six-character code on the board or screen.",
@@ -187,9 +184,8 @@ export const dictionaries: Record<Locale, Dictionary> = {
     "prof.live.joinTitle": "Join the lecture",
     "prof.live.joinBody":
       "Students open the link, scan the code, or enter the six characters. No account is needed.",
-    "prof.live.joinWays": "Students open the link, scan the code, or enter the six characters.",
+    "prof.live.joinWays": "Scan the QR code, or enter the code on the DärisAI home page.",
     "prof.live.code": "Lecture code",
-    "prof.live.openSite": "Open {host} and enter this code",
     "prof.live.controls": "Lecture controls",
     "prof.live.showQr": "Show QR code and link",
     "prof.live.qrLabel": "QR code to join “{title}”",
@@ -310,6 +306,8 @@ export const dictionaries: Record<Locale, Dictionary> = {
     ...shellDictionaries.ru,
     ...statusDictionaries.ru,
     ...privacyDictionaries.ru,
+    ...studyDictionaries.ru,
+    ...groupDictionaries.ru,
     ...metaDictionaries.ru,
     "brand.name": "DärisAI",
     "brand.tagline": "Сделайте понимание видимым.",
@@ -389,11 +387,8 @@ export const dictionaries: Record<Locale, Dictionary> = {
     "join.failed": "Не удалось войти. Попробуйте снова.",
     "join.title": "Вход без имени",
     "join.codeLabel": "Код лекции",
-    "join.anonymous":
-      "Аккаунт не создаётся. Сервер получает только временный псевдонимный токен.",
     "join.cta": "Войти на лекцию",
     "join.joining": "Создаём временный пропуск…",
-    "join.privacy": "Что хранится?",
     "join.waiting": "Ждём начала лекции",
     "join.waitForStart": "После входа кнопка «Я не понимаю» включится, когда лекция начнётся.",
     "join.scheduled": "Лекция ещё не началась.",
@@ -423,11 +418,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
     "student.privacy": "Без имени и аккаунта. Ваше имя не отправляется.",
     "student.history": "Мои сигналы",
     "student.historyEmpty": "Подтверждённых сигналов пока нет. Нажмите «Я не понимаю» на лекции.",
-    "student.historyEntry": "Сигнал в {time}",
-    "student.historyLocalNote":
-      "Здесь сохраняются только подтверждённые сервером моменты. История остаётся на устройстве.",
-    "student.historyClearWarning":
-      "Очистка данных браузера удалит эту локальную историю.",
+    "student.historyEntry": "{time} от начала лекции",
     "student.rejoin": "Войти снова",
     "student.noPass.title": "На этом устройстве нет пропуска на эту лекцию",
     "student.noPass.body": "Войдите снова по коду из шести символов с доски или экрана.",
@@ -468,9 +459,8 @@ export const dictionaries: Record<Locale, Dictionary> = {
     "prof.live.joinTitle": "Подключиться к лекции",
     "prof.live.joinBody":
       "Студенты открывают ссылку, сканируют QR или вводят шесть символов. Аккаунт не нужен.",
-    "prof.live.joinWays": "Студенты открывают ссылку, сканируют QR или вводят шесть символов.",
+    "prof.live.joinWays": "Отсканируйте QR или введите код на главной странице DärisAI.",
     "prof.live.code": "Код лекции",
-    "prof.live.openSite": "Откройте {host} и введите этот код",
     "prof.live.controls": "Управление лекцией",
     "prof.live.showQr": "Показать QR-код и ссылку",
     "prof.live.qrLabel": "QR-код для входа на лекцию «{title}»",
@@ -590,6 +580,8 @@ export const dictionaries: Record<Locale, Dictionary> = {
     ...shellDictionaries.kk,
     ...statusDictionaries.kk,
     ...privacyDictionaries.kk,
+    ...studyDictionaries.kk,
+    ...groupDictionaries.kk,
     ...metaDictionaries.kk,
     "brand.name": "DärisAI",
     "brand.tagline": "Түсінуді көрінетін етіңіз.",
@@ -669,11 +661,8 @@ export const dictionaries: Record<Locale, Dictionary> = {
     "join.failed": "Қосылу мүмкін болмады. Қайталап көріңіз.",
     "join.title": "Атсыз қосылу",
     "join.codeLabel": "Дәріс коды",
-    "join.anonymous":
-      "Аккаунт жасалмайды. Сервер тек уақытша бүркеншік токенді алады.",
     "join.cta": "Дәріске кіру",
     "join.joining": "Уақытша рұқсат жасалуда…",
-    "join.privacy": "Не сақталады?",
     "join.waiting": "Оқытушының бастауын күтудеміз",
     "join.waitForStart": "Қосылғаннан кейін «Түсінбедім» батырмасы дәріс басталғанда қосылады.",
     "join.scheduled": "Дәріс әлі басталған жоқ.",
@@ -688,7 +677,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
     "student.accepted": "Сигнал қабылданды",
     "student.acceptedBody": "Оқытушы аудитория сигналын көреді.",
     "student.cooldown": "Сигнал қабылданды. Жақында қайта жіберуге болады.",
-    "student.readyAgain": "{seconds} с кейін қайта басуға болады",
+    "student.readyAgain": "Қайта басуға {seconds} с қалды",
     "student.passExpired": "Осы дәріске рұқсатыңыздың мерзімі өтті. Дәріс кодымен қайта қосылыңыз.",
     "student.offline": "Байланыс жоқ. Сигнал жіберілмеді.",
     "student.signalOffline": "Байланыс жоқ. Бәрібір басыңыз: байланыс қалпына келгенде жібереміз",
@@ -703,11 +692,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
     "student.privacy": "Атсыз және аккаунтсыз. Есіміңіз ешқашан жіберілмейді.",
     "student.history": "Менің сигналдарым",
     "student.historyEmpty": "Расталған сигнал жоқ. Дәріс кезінде «Түсінбедім» басыңыз.",
-    "student.historyEntry": "{time} кезіндегі сигнал",
-    "student.historyLocalNote":
-      "Мұнда тек сервер растаған сәттер сақталады. Тарих осы құрылғыда қалады.",
-    "student.historyClearWarning":
-      "Браузер деректерін тазалау осы жергілікті тарихты жояды.",
+    "student.historyEntry": "Дәріс басталғаннан {time} кейін",
     "student.rejoin": "Қайта қосылу",
     "student.noPass.title": "Бұл құрылғыда осы дәріске рұқсат жоқ",
     "student.noPass.body": "Тақтадағы немесе экрандағы алты таңбалы кодпен қайта кіріңіз.",
@@ -748,9 +733,8 @@ export const dictionaries: Record<Locale, Dictionary> = {
     "prof.live.joinTitle": "Дәріске қосылу",
     "prof.live.joinBody":
       "Студенттер сілтемені ашады, QR сканерлейді немесе алты таңбаны енгізеді. Аккаунт қажет емес.",
-    "prof.live.joinWays": "Студенттер сілтемені ашады, QR сканерлейді немесе алты таңбаны енгізеді.",
+    "prof.live.joinWays": "QR-ды сканерлеңіз немесе кодты DärisAI басты бетінде енгізіңіз.",
     "prof.live.code": "Дәріс коды",
-    "prof.live.openSite": "{host} ашып, осы кодты енгізіңіз",
     "prof.live.controls": "Дәрісті басқару",
     "prof.live.showQr": "QR-код пен сілтемені көрсету",
     "prof.live.qrLabel": "«{title}» дәрісіне кіру QR-коды",

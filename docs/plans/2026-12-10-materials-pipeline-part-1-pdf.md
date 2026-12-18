@@ -8,7 +8,7 @@
 
 **Tech Stack:** FastAPI 0.136.1 · asyncpg · PostgreSQL 16 + pgvector · Redis 7 · pypdf 7.3.1 with `cryptography` · Pydantic 2.13 · pytest on real PostgreSQL · (minimal) Next.js 16 / vitest.
 
-**Spec:** [`docs/MATERIALS_PIPELINE.md`](../MATERIALS_PIPELINE.md) (accepted 10 December 2026, with its *Revision 1* note) and [ADR-010](../adr/0010-materials-pipeline.md). `§n` below points into the spec. Where this plan refines the spec, the refinement is listed under *Decisions taken while planning* and recorded in the spec's Revision 1 note, which is committed together with this plan.
+**Spec:** [`docs/architecture/MATERIALS_PIPELINE.md`](../architecture/MATERIALS_PIPELINE.md) (accepted 10 December 2026, with its *Revision 1* note) and [ADR-010](../adr/0010-materials-pipeline.md). `§n` below points into the spec. Where this plan refines the spec, the refinement is listed under *Decisions taken while planning* and recorded in the spec's Revision 1 note, which is committed together with this plan.
 
 **In this part:** slices S1 and S2 (§13). **Not in this part:** audio and STT (S3), AI providers (S4), privacy manifest and retention documentation beyond what this part makes untrue (S5), the upload UI (S6), the end-to-end kit and roadmap item 2.12 (S7).
 
@@ -779,7 +779,7 @@ class RetrievalContext:  semantic_segments: list[TranscriptSegment | DocumentFra
 
 **Files:**
 - Create: `backend/evals/documents.py`, `backend/evals/cases/documents.json`, `backend/tests/unit/test_evals_documents.py`
-- Modify: `backend/evals/runner.py` (`--lexical-only`; a `"documents"` section in the report), `docs/RETRIEVAL_BENCHMARK.md` (a section "PDF fragments")
+- Modify: `backend/evals/runner.py` (`--lexical-only`; a `"documents"` section in the report), `docs/reports/RETRIEVAL_BENCHMARK.md` (a section "PDF fragments")
 
 **Interfaces — Produces:**
 - `documents.json`: `{"version": "1", "note": "…", "fragments": [{"page": int, "language": "ru|kk|en", "text": str}], "cases": [{"id": "doc-01", "language": "ru|kk|en", "query": str, "relevant": [fragment indices], "type": "exact" | "paraphrase", "split": "tune" | "holdout"}]}` — ≈ 12 fragments (RU, KK and EN across pages 1–6) and ≈ 20 cases: 10 *exact* (the query shares content words with the gold fragment) and 10 *paraphrase* (it shares none).
@@ -792,7 +792,7 @@ class RetrievalContext:  semantic_segments: list[TranscriptSegment | DocumentFra
   - `test_documents_corpus_is_consistent` — every `relevant` index exists, ids are unique, all three languages occur, at least 8 cases per type.
   - `test_lexical_only_run_never_builds_the_onnx_provider` — with `OnnxE5EmbeddingProvider.__init__` patched to raise, `runner.main()` with `--lexical-only --output <tmp>` writes a report that has `documents.lexical` and no `retrieval` key.
 - [ ] **Step 2: Run** `pytest -q tests/unit/test_evals_documents.py` → FAIL (`ModuleNotFoundError: evals.documents`).
-- [ ] **Step 3: Implement** the corpus, `run_documents` and the flag. Run `python -m evals.runner --lexical-only --output <a temporary file outside the repository>` and record the printed numbers in `docs/RETRIEVAL_BENCHMARK.md` under "PDF fragments (lexical only)"; state plainly that dense and hybrid numbers for documents need the e5 model and were **not measured here** (risk R5).
+- [ ] **Step 3: Implement** the corpus, `run_documents` and the flag. Run `python -m evals.runner --lexical-only --output <a temporary file outside the repository>` and record the printed numbers in `docs/reports/RETRIEVAL_BENCHMARK.md` under "PDF fragments (lexical only)"; state plainly that dense and hybrid numbers for documents need the e5 model and were **not measured here** (risk R5).
 - [ ] **Step 4: Run** the unit test → PASS; backend gate.
 - [ ] **Step 5: Commit** `test(backend): add a PDF-fragment retrieval benchmark corpus`.
 
@@ -801,7 +801,7 @@ class RetrievalContext:  semantic_segments: list[TranscriptSegment | DocumentFra
 ## Task 22: Docs, verification, mutation checks, patches
 
 **Files:**
-- Modify: `docs/MATERIALS_PIPELINE.md` (status table: S1 and S2, only for what was verified), `docs/adr/0010-materials-pipeline.md` (status line), `docs/DB_SCHEMA.md` (table `materials`; new `transcript_segments` columns and the locator rule), `docs/API_CONTRACTS.md` (five endpoints, error codes, upload-guard behaviour, citation union), `docs/SECURITY_PRIVACY.md` (a "Lecture materials (PDF)" paragraph: originals kept 24 h after success and 168 h after failure, fragments kept until deleted, nothing leaves the machine during PDF processing; the full S5 rewrite stays open), `AGENTS.md` (layout line for `backend/app/materials/` and `python -m app.worker`), `docs/BUILD_LOG.md`
+- Modify: `docs/architecture/MATERIALS_PIPELINE.md` (status table: S1 and S2, only for what was verified), `docs/adr/0010-materials-pipeline.md` (status line), `docs/architecture/DB_SCHEMA.md` (table `materials`; new `transcript_segments` columns and the locator rule), `docs/architecture/API_CONTRACTS.md` (five endpoints, error codes, upload-guard behaviour, citation union), `docs/architecture/SECURITY_PRIVACY.md` (a "Lecture materials (PDF)" paragraph: originals kept 24 h after success and 168 h after failure, fragments kept until deleted, nothing leaves the machine during PDF processing; the full S5 rewrite stays open), `AGENTS.md` (layout line for `backend/app/materials/` and `python -m app.worker`), `docs/BUILD_LOG.md`
 
 - [ ] **Step 1: Full verification, output recorded verbatim in `docs/BUILD_LOG.md`:** backend `ruff check app tests`, `mypy app`, `pytest -q`; frontend `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`; contract drift, from the repository root: `python scripts/export_schemas.py && (cd frontend && pnpm contracts) && git status --porcelain docs/contracts frontend/src/lib/api` prints nothing.
 - [ ] **Step 2: Four mutation checks** — break, run, record the failing test name, restore, rerun green: (1) delete the `locked_by` condition in `Claim._fenced` → `test_every_fenced_write_raises_lease_lost_after_takeover` and `test_deleting_a_material_during_processing_leaves_nothing` fail; (2) delete `AND kind = 'transcript'` in `_assert_replayable` → `test_pdf_only_lecture_is_not_replayable` fails; (3) delete the `DELETE FROM transcript_segments WHERE material_id` statement in `Indexer.replace` → `test_second_replace_leaves_exactly_the_new_set` fails; (4) delete the page comparison in `DocumentFragment.verify` → `test_document_citation_with_the_wrong_page_is_rejected` fails.

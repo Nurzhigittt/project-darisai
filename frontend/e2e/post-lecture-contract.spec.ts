@@ -90,9 +90,9 @@ test("contract fixture: mobile, keyboard, light and dark accessibility", async (
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   };
   await scan();
-  // On a phone the theme switch lives in the account menu.
+  // The theme lives in the account menu.
   await page.getByRole("button", { name: "Account" }).click();
-  await page.getByRole("button", { name: "Switch theme" }).click();
+  await page.getByRole("menuitemradio", { name: "Dark" }).click();
   await page.keyboard.press("Escape");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await scan();

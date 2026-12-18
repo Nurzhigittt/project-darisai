@@ -28,7 +28,15 @@
 
 .page :is(h2, h3, h4, h5, h6) {
   font-weight: 600;
-  letter-spacing: -0.025em;
+}
+
+/* Only the large section headings tighten; small headings keep the face's own spacing. */
+.demoIntro h2,
+.process > h2,
+.roles h2,
+.faqAside h2,
+.closing h2 {
+  letter-spacing: -0.02em;
 }
 
 /* The display layer beyond headings: the join card's title and the example code. Navigation and
@@ -100,9 +108,9 @@
   margin-top: 22px;
   margin-bottom: 30px;
   font-size: clamp(3.9rem, 5.6vw, 4.75rem);
-  font-weight: 750;
-  line-height: 1.03;
-  letter-spacing: -0.04em;
+  font-weight: 600;
+  line-height: 1.04;
+  letter-spacing: -0.03em;
   text-wrap: balance;
   overflow-wrap: break-word;
 }
@@ -193,7 +201,7 @@
   min-width: 0;
   padding: 32px;
   border: 1px solid rgb(255 255 255 / 0.18);
-  border-radius: 28px;
+  border-radius: 20px;
   color: #ffffff;
   background:
     radial-gradient(ellipse at 100% 0%, var(--landing-berry-glow) 0%, transparent 70%),
@@ -230,9 +238,9 @@
 .joinTitle {
   color: #ffffff;
   font-size: clamp(1.85rem, 2.7vw, 2.35rem);
-  font-weight: 700;
-  line-height: 1.13;
-  letter-spacing: -0.035em;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
   overflow-wrap: break-word;
 }
 
@@ -304,7 +312,7 @@
   margin-top: 9px;
   padding: 13px 20px;
   border: 1px solid transparent;
-  border-radius: 14px;
+  border-radius: 12px;
   color: var(--landing-ink);
   background: linear-gradient(115deg, var(--landing-mint), var(--landing-mint-deep));
   font-size: 16px;
@@ -366,7 +374,7 @@
   gap: 48px;
   padding: 48px;
   border: 1px solid var(--border);
-  border-radius: 28px;
+  border-radius: 20px;
   background:
     radial-gradient(ellipse at 0% 100%, rgb(var(--landing-wash-mint) / 0.3), transparent 67%),
     radial-gradient(ellipse at 100% 0%, rgb(var(--landing-wash-accent) / 0.16), transparent 60%),
@@ -477,28 +485,6 @@
   text-align: right;
 }
 
-.signalChart {
-  display: block;
-  width: 100%;
-  height: auto;
-  margin-top: 8px;
-  overflow: visible;
-  color: var(--primary);
-}
-
-.chartGrid {
-  stroke: var(--border);
-  stroke-width: 1;
-  opacity: 0.65;
-}
-
-.chartMarker {
-  stroke: var(--primary);
-  stroke-width: 1;
-  stroke-dasharray: 3 5;
-  opacity: 0.3;
-}
-
 .roomStatus {
   display: flex;
   min-height: 24px;
@@ -521,10 +507,12 @@
   background: var(--state-rising);
 }
 
+/* The orb sits right of centre, leaving the lower left free for the student's phone. */
 .demoOrb {
   display: grid;
   margin-top: 6px;
-  place-items: center;
+  place-items: center end;
+  padding-right: clamp(8px, 6%, 48px);
 }
 
 .roomStatusActive {
@@ -538,100 +526,78 @@
 .studentWindow {
   position: relative;
   z-index: 2;
-  width: 250px;
+  width: 236px;
   max-width: calc(100% - 8px);
-  margin-top: -15px;
-  margin-left: -14px;
-  padding: 15px 17px 17px;
-  border: 1px solid var(--border);
-  border-radius: 18px;
-  background: var(--surface);
-  box-shadow: 0 7px 16px -12px rgb(var(--shadow-color) / 0.28);
+  /* Lifted over the lecturer's window, into its empty lower-left corner. */
+  margin-top: -210px;
+  margin-left: 18px;
   transform: rotate(-2deg);
 }
 
-.studentWindow > div {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+.studentLabel {
+  margin: 0 0 8px 12px;
+  color: var(--muted);
   font-size: 14px;
   line-height: 1.5;
 }
 
-.studentLabel {
-  color: var(--muted);
+/* A phone held in front of the lecturer's screen: a plain bezel, no fake notch or buttons. */
+.phone {
+  overflow: hidden;
+  padding: 7px;
+  border: 1px solid var(--border);
+  border-radius: 30px;
+  background: var(--surface);
+  box-shadow: 0 18px 40px -22px rgb(var(--shadow-color) / 0.45);
 }
 
-.studentDevice {
-  font-weight: 500;
+/* The real student screen, laid out at phone width and zoomed down, so every size matches /s/[id]. */
+.phoneScreen {
+  width: 390px;
+  padding: 14px 16px 18px;
+  border-radius: 44px;
+  background:
+    radial-gradient(ellipse at 15% 0%, rgb(var(--wash-mint) / 0.3), transparent 55%),
+    var(--background);
+  zoom: 0.5578;
 }
 
-.studentWindow > p {
-  margin-top: 12px;
-  font-size: 16px;
-  font-weight: 500;
-  line-height: 1.5;
+.phoneHeader {
+  margin-top: 16px;
+  text-align: center;
 }
 
-.signalButton {
-  position: relative;
+.phoneTitle {
+  margin-top: 8px;
+  font-family: Geologica, ui-sans-serif, system-ui, sans-serif;
+  font-size: 1.9rem;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.phoneStage {
   display: flex;
-  width: 100%;
-  min-height: 46px;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 12px;
-  padding: 10px;
-  /* The same green, edge and "?" as the real signal button, so the example teaches the real control. */
-  border: 2px solid var(--good);
-  border-radius: 11px;
-  color: var(--good-ink);
-  background: radial-gradient(circle at 32% 18%, var(--good-fill-hi) 0%, var(--good-fill) 64%);
+  margin-top: 22px;
+  padding: 26px 16px 14px;
+  border-radius: 22px;
+  background:
+    radial-gradient(ellipse at 50% 38%, color-mix(in srgb, var(--ripple-low) 12%, transparent), transparent 65%),
+    color-mix(in srgb, var(--surface) 85%, transparent);
+}
+
+.phoneSupport {
+  max-width: 330px;
+  min-height: 3.3em;
+  margin-top: 20px;
+  color: var(--muted);
   font-size: 15px;
-  font-weight: 500;
-  line-height: 1.45;
-  /* Fill and label colour swap atomically: tweening an inverted pair washes the label out mid-way. */
-  transition: transform 120ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.signalButton:hover {
-  filter: brightness(1.05);
-}
-
-.signalButton:active {
-  transform: scale(0.98);
-}
-
-.signalButton[aria-pressed="true"] {
-  border-color: rgb(var(--good-rgb) / 0.7);
-  color: var(--good-ink);
-  background: var(--good-soft);
-}
-
-/* One ring leaves the button when the example signal is sent: the product's ripple, once. */
-.signalButton[aria-pressed="true"]::after {
-  position: absolute;
-  inset: -1px;
-  border-radius: inherit;
-  pointer-events: none;
-  content: "";
-  animation: demoRipple 640ms cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-@keyframes demoRipple {
-  from {
-    box-shadow: 0 0 0 0 rgb(var(--good-rgb) / 0.45);
-  }
-  to {
-    box-shadow: 0 0 0 16px rgb(var(--good-rgb) / 0);
-  }
-}
-
-.signalButton svg {
-  flex-shrink: 0;
+  line-height: 1.65;
+  text-align: center;
+  text-wrap: balance;
 }
 
 .demo figcaption {
@@ -672,13 +638,6 @@
   justify-content: flex-start;
 }
 
-.stepVisual .signalChart {
-  width: 85%;
-  max-width: 265px;
-  max-height: 85px;
-  margin: 0;
-}
-
 .codeVisual {
   display: flex;
   gap: 5px;
@@ -702,36 +661,62 @@
   transform: translateY(4px);
 }
 
-.signalVisual {
-  display: flex;
-  align-items: center;
-}
-
-.signalVisual > span:first-child,
-.signalVisual > span:last-child {
+.tapVisual {
+  position: relative;
   display: grid;
-  width: 47px;
-  height: 47px;
+  width: 96px;
+  height: 96px;
   place-items: center;
-  border: 1px solid var(--primary);
-  border-radius: 15px;
-  color: var(--primary);
-  background: var(--primary-soft);
-  font-size: 24px;
-  transform: rotate(4deg);
 }
 
-.signalVisual > span:first-child {
-  color: var(--primary-foreground);
-  background: var(--primary);
-  transform: rotate(-5deg);
+/* The same green disc and question mark as the real signal button. */
+.tapDisc {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  width: 64px;
+  height: 64px;
+  place-items: center;
+  border: 2px solid var(--good);
+  border-radius: 999px;
+  color: var(--good-ink);
+  background: radial-gradient(circle at 32% 18%, var(--good-fill-hi) 0%, var(--good-fill) 64%);
 }
 
-.visualLine {
-  width: 74px;
-  height: 1px;
-  margin-inline: 13px;
-  border-top: 1px dashed var(--muted);
+.tapDisc svg {
+  width: 34px;
+  height: 34px;
+}
+
+.tapRing {
+  position: absolute;
+  inset: 16px;
+  border: 1.5px solid rgb(var(--good-rgb) / 0.35);
+  border-radius: 999px;
+}
+
+.tapRing + .tapRing {
+  inset: 2px;
+  border-color: rgb(var(--good-rgb) / 0.16);
+}
+
+.tapFinger {
+  position: absolute;
+  z-index: 2;
+  right: 4px;
+  bottom: 0;
+  width: 34px;
+  height: 34px;
+  color: var(--foreground);
+  fill: var(--surface);
+  transform: rotate(-12deg);
+}
+
+/* The live screen's orb is 192 px; the step shows it at about half size. */
+.orbVisual {
+  width: 192px;
+  height: 192px;
+  zoom: 0.56;
 }
 
 .steps h3 {
@@ -772,7 +757,7 @@
 .teacherRole {
   padding: 32px;
   border: 1px solid var(--border);
-  border-radius: 28px;
+  border-radius: 20px;
   background: linear-gradient(135deg, rgb(var(--surface-rgb) / 0.45), transparent), var(--primary-soft);
 }
 
@@ -835,7 +820,42 @@
   scroll-margin-top: 28px;
 }
 
-.faq > h2 {
+.faqAside {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+}
+
+/* The mechanism in four numbers. Ink, not berry: they inform, they don't sell. */
+.faqFacts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px 32px;
+  max-width: 420px;
+}
+
+.faqFacts > div {
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.faqFacts dt {
+  font-family: "Geologica", ui-sans-serif, system-ui, sans-serif;
+  font-size: 2.25rem;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.faqFacts dd {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.faqAside h2 {
   max-width: 390px;
   font-size: clamp(2.1rem, 3.4vw, 2.8rem);
   line-height: 1.15;
@@ -900,6 +920,10 @@
   padding-block: 64px;
 }
 
+.closingInner > .lightButton {
+  justify-self: start;
+}
+
 .closing h2 {
   max-width: 720px;
   font-size: clamp(2.2rem, 3.6vw, 3rem);
@@ -913,14 +937,6 @@
   font-size: 16px;
   font-weight: 400;
   line-height: 1.75;
-}
-
-.closingActions {
-  display: flex;
-  max-width: 325px;
-  flex-direction: column;
-  align-items: center;
-  gap: 18px;
 }
 
 .lightButton,
@@ -955,13 +971,6 @@
 
 .primaryButton:hover {
   background: var(--primary-strong);
-}
-
-.closingActions > a:last-child {
-  padding-block: 5px;
-  font-size: 14px;
-  text-decoration: underline;
-  text-underline-offset: 5px;
 }
 
 /* Keep the former layout usable while the isolated landing is being reviewed. */
@@ -1180,16 +1189,7 @@
     font-size: 16px;
   }
 
-  .signalVisual > span:first-child,
-  .signalVisual > span:last-child {
-    width: 40px;
-    height: 40px;
-  }
 
-  .visualLine {
-    width: 37px;
-    margin-inline: 10px;
-  }
 
   .steps h3 {
     font-size: 21px;
@@ -1212,7 +1212,7 @@
     gap: 24px;
   }
 
-  .faq > h2 {
+  .faqAside h2 {
     max-width: 620px;
     font-size: 38px;
   }
@@ -1221,13 +1221,6 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 28px;
     padding-block: 51px;
-  }
-
-  .closingActions {
-    max-width: none;
-    flex-direction: row;
-    justify-content: flex-start;
-    gap: 24px;
   }
 
   .statement {
@@ -1252,7 +1245,7 @@
   .joinCard {
     width: 100%;
     padding: 25px 23px;
-    border-radius: 24px;
+    border-radius: 16px;
     scroll-margin-top: 14px;
   }
 
@@ -1306,9 +1299,10 @@
   .hero h1 {
     margin-top: 18px;
     margin-bottom: 24px;
-    font-size: clamp(2.65rem, 10.3vw, 3.4rem);
+    /* The longest line (RU, KK) is about 7.8em wide: this keeps every language on two lines from 320 px. */
+    font-size: clamp(2rem, 11.2vw - 0.25rem, 3.4rem);
     line-height: 1.06;
-    letter-spacing: -0.04em;
+    letter-spacing: -0.03em;
   }
 
   .hero h1 > span {
@@ -1345,7 +1339,7 @@
   .demoSection {
     gap: 26px;
     padding: 25px 20px;
-    border-radius: 24px;
+    border-radius: 16px;
   }
 
   .demoIntro h2 {
@@ -1397,11 +1391,10 @@
   }
 
   .studentWindow {
-    width: 242px;
+    width: 220px;
     max-width: 100%;
-    margin-top: -9px;
+    margin-top: 16px;
     margin-left: 0;
-    padding: 14px;
     transform: none;
   }
 
@@ -1416,11 +1409,11 @@
 
   .process > h2,
   .roles h2,
-  .faq > h2,
+  .faqAside h2,
   .closing h2 {
     font-size: clamp(1.95rem, 7.9vw, 2.4rem);
     line-height: 1.16;
-    letter-spacing: -0.035em;
+    letter-spacing: -0.02em;
   }
 
   .process > h2 {
@@ -1447,16 +1440,7 @@
     font-size: 18px;
   }
 
-  .signalVisual > span:first-child,
-  .signalVisual > span:last-child {
-    width: 46px;
-    height: 46px;
-  }
 
-  .visualLine {
-    width: 70px;
-    margin-inline: 13px;
-  }
 
   .steps h3 {
     margin-top: 14px;
@@ -1483,7 +1467,7 @@
 
   .teacherRole {
     padding: 25px 23px;
-    border-radius: 24px;
+    border-radius: 16px;
   }
 
   .roles h2 {
@@ -1526,12 +1510,6 @@
 
   .closing p {
     font-size: 15px;
-  }
-
-  .closingActions {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 18px;
   }
 
   .lightButton {

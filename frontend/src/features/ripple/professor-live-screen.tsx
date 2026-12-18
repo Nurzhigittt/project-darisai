@@ -1,9 +1,9 @@
 "use client";
 
-import { Clock3, Expand, Pause, Play, Square } from "lucide-react";
+import { Clock3, Expand, Lock, Pause, Play, Square } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { AppHeader } from "@/components/app-header";
 import { DocumentTitle } from "@/components/document-title";
@@ -15,7 +15,6 @@ import { Banner } from "@/components/ui/banner";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { ErrorState } from "@/components/ui/error-state";
-import { Kbd } from "@/components/ui/kbd";
 import { QRCodePanel } from "@/components/ui/qr-code-panel";
 import {
   RippleOrb,
@@ -26,9 +25,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { StatusIndicator } from "@/components/ui/status-indicator";
 import { useToast } from "@/components/ui/toast";
 import { JoinCode } from "@/components/ui/join-code";
+import { GroupChip, listLabels } from "@/features/groups/group-chip";
+import { GroupPicker } from "@/features/groups/group-picker";
 import {
   api,
   ApiError,
+  type Group,
+  type GroupRef,
   type Lecture,
 } from "@/lib/api/client";
 import type { ProfessorSession } from "@/lib/auth/professor";
@@ -44,6 +47,7 @@ import {
   type WsStatus,
 } from "@/lib/ws/client";
 
+import { JoinInvitePanel } from "./join-invite-panel";
 import styles from "./live.module.css";
 
 type RippleView = {
@@ -87,6 +91,8 @@ export function ProfessorLiveScreen({ lectureId }: { lectureId: string }) {
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [endOpen, setEndOpen] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [allGroups, setAllGroups] = useState<Group[]>([]);
+  const [savingGroups, setSavingGroups] = useState(false);
   const socketRef = useRef<DarisSocket | null>(null);
   const lectureRef = useRef<Lecture | null>(null);
   const eventRef = useRef<(event: WsEvent) => void>(() => {});
@@ -140,6 +146,48 @@ export function ProfessorLiveScreen({ lectureId }: { lectureId: string }) {
   useEffect(() => {
     lectureRef.current = lecture;
   }, [lecture]);
+
+  // Before the start the lecturer can still change the groups, so the full list is needed only then.
+  const scheduledNow = lecture?.status === "scheduled";
+  useEffect(() => {
+    if (!session || !scheduledNow) return;
+    const controller = new AbortController();
+    api.listGroups(session.accessToken, controller.signal).then(setAllGroups, () => undefined);
+    return () => controller.abort();
+  }, [session, scheduledNow]);
+
+  async function saveGroups(groupIds: string[]) {
+    if (!session || !lecture) return;
+    const previous = lecture.groups ?? [];
+    const byId = new Map<string, GroupRef>([...allGroups, ...previous].map((group) => [group.id, group]));
+    // Shown at once; put back if the server refuses.
+    setLecture({ ...lecture, groups: groupIds.flatMap((id) => (byId.has(id) ? [byId.get(id) as GroupRef] : [])) });
+    setSavingGroups(true);
+    try {
+      const updated = await api.setLectureGroups(session.accessToken, lectureId, groupIds);
+      setLecture((current) => (current ? { ...current, groups: updated.groups } : current));
+    } catch (caught) {
+      setLecture((current) => (current ? { ...current, groups: previous } : current));
+      if (handleUnauthorized(caught)) return;
+      if (caught instanceof ApiError && caught.code === "GROUPS_LOCKED") setAttempt((value) => value + 1);
+      push({ title: t("groups.lecture.saveFailed"), tone: "error" });
+    } finally {
+      setSavingGroups(false);
+    }
+  }
+
+  async function createGroup(label: string): Promise<GroupRef | null> {
+    if (!session) return null;
+    try {
+      const group = await api.createGroup(session.accessToken, label);
+      setAllGroups((current) => (current.some((item) => item.id === group.id) ? current : [...current, group]));
+      return group;
+    } catch (caught) {
+      if (handleUnauthorized(caught)) return null;
+      push({ title: caught instanceof ApiError ? t("errors.generic") : t("errors.network"), tone: "error" });
+      return null;
+    }
+  }
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 1_000);
@@ -261,33 +309,6 @@ export function ProfessorLiveScreen({ lectureId }: { lectureId: string }) {
     }
   }
 
-  // Shortcuts by physical key, so P, S and E work in the Kazakh and Russian layouts too.
-  // End only opens its confirmation; nothing irreversible happens from a single key.
-  // A layout effect swaps the listener in the same commit that updates the screen: a passive
-  // effect runs later, so a key pressed in between reached the previous render's handler,
-  // which could still see no lecture and ignore it.
-  useLayoutEffect(() => {
-    function onKey(event: KeyboardEvent) {
-      if (event.defaultPrevented || event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
-      const target = event.target;
-      if (target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return;
-      if (!lecture || endOpen || busyAction || document.querySelector("dialog[open]")) return;
-      const running = lecture.status === "live" || lecture.status === "paused";
-      if (event.code === "KeyP" && running) {
-        event.preventDefault();
-        void control(lecture.status === "live" ? "pause" : "resume");
-      } else if (event.code === "KeyS") {
-        event.preventDefault();
-        router.push(`/p/${lectureId}/present`);
-      } else if (event.code === "KeyE" && running) {
-        event.preventDefault();
-        setEndOpen(true);
-      }
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  });
-
   if (loading) {
     return (
       <div className="app-page min-h-dvh">
@@ -330,6 +351,8 @@ export function ProfessorLiveScreen({ lectureId }: { lectureId: string }) {
   const rippleAvailability: RippleAvailability =
     wsStatus === "ready" ? ripple.availability : "connection_unavailable";
   const connected = wsStatus === "ready";
+  const lectureGroups = lecture.groups ?? [];
+  const groupList = listLabels(lectureGroups.map((group) => group.label), (rest, last) => t("groups.and", { rest, last }));
 
   const controls = (
     <div className={styles.controlBar} data-fixed-bottom-bar role="group" aria-label={t("prof.live.controls")}>
@@ -340,24 +363,21 @@ export function ProfessorLiveScreen({ lectureId }: { lectureId: string }) {
         </Button>
       ) : null}
       {live ? (
-        <Button variant="secondary" onClick={() => void control("pause")} loading={busyAction === "pause"} size="lg" aria-keyshortcuts="P">
+        <Button variant="secondary" onClick={() => void control("pause")} loading={busyAction === "pause"} size="lg">
           <Pause aria-hidden className="size-5" />
           {t("prof.live.pause")}
-          <Kbd>P</Kbd>
         </Button>
       ) : null}
       {paused ? (
-        <Button onClick={() => void control("resume")} loading={busyAction === "resume"} size="lg" aria-keyshortcuts="P">
+        <Button onClick={() => void control("resume")} loading={busyAction === "resume"} size="lg">
           <Play aria-hidden className="size-5" />
           {t("prof.live.resume")}
-          <Kbd>P</Kbd>
         </Button>
       ) : null}
       {!scheduled && lecture.status !== "ended" ? (
-        <Button variant="secondary" onClick={() => setEndOpen(true)} size="lg" data-testid="end-lecture" aria-keyshortcuts="E">
+        <Button variant="secondary" onClick={() => setEndOpen(true)} size="lg" data-testid="end-lecture">
           <Square aria-hidden className="size-4" />
           {t("prof.live.end")}
-          <Kbd>E</Kbd>
         </Button>
       ) : null}
       {lecture.status === "ended" ? (
@@ -373,7 +393,7 @@ export function ProfessorLiveScreen({ lectureId }: { lectureId: string }) {
       value={lecture.join_url}
       code={lecture.join_code}
       title={lecture.title}
-      size={scheduled ? 170 : 150}
+      size={150}
       showInstructions={false}
     />
   );
@@ -402,6 +422,7 @@ export function ProfessorLiveScreen({ lectureId }: { lectureId: string }) {
               <Badge tone={live ? "positive" : paused ? "attention" : "primary"}>
                 {t(`prof.live.badge.${lecture.status}`)}
               </Badge>
+              {lectureGroups.map((group) => <GroupChip key={group.id} label={group.label} />)}
               <StatusIndicator
                 state={connected ? "ready" : wsStatus === "connecting" ? "connecting" : "offline"}
                 label={
@@ -485,32 +506,60 @@ export function ProfessorLiveScreen({ lectureId }: { lectureId: string }) {
           </section>
 
           <section className={styles.aside} aria-labelledby="join-title">
-            {/* Berry invites before the lecture; once students are in, a quiet code strip lets the orb lead. */}
-            <div className={scheduled ? styles.invitation : `app-panel ${styles.codeStrip}`}>
-              <h2 id="join-title">{t("prof.live.joinTitle")}</h2>
-              {scheduled ? (
-                <>
-                  <p className="mt-1 text-sm leading-6">{t("prof.live.joinBody")}</p>
-                  <div className="mt-4">{qrPanel}</div>
-                </>
-              ) : (
-                <>
-                  <p className={styles.compactCode}>
-                    <span>{t("prof.live.code")}</span>
-                    <strong className="font-display"><JoinCode code={lecture.join_code} /></strong>
+            {scheduled ? (
+              <>
+                <div className="app-panel p-5 sm:p-6">
+                  <h2 id="lecture-groups" className="text-lg font-semibold">{t("groups.lecture.title")}</h2>
+                  <p className="mt-1 text-sm leading-6 text-muted">{t("groups.lecture.body")}</p>
+                  <GroupPicker
+                    className="mt-4"
+                    groups={allGroups.length > 0 ? allGroups : lectureGroups}
+                    selected={lectureGroups.map((group) => group.id)}
+                    onChange={(next) => void saveGroups(next)}
+                    onCreate={createGroup}
+                    disabled={savingGroups}
+                    labelledBy="lecture-groups"
+                  />
+                  {lectureGroups.length > 1 ? (
+                    <p className="mt-3 rounded-xl bg-primary-soft px-3 py-2 text-sm leading-6 text-primary-strong">
+                      {t("groups.oneLecture", { list: groupList })}
+                    </p>
+                  ) : null}
+                </div>
+                <JoinInvitePanel
+                  className="mt-5"
+                  code={lecture.join_code}
+                  url={lecture.join_url}
+                  title={lecture.title}
+                  presentHref={`/p/${lectureId}/present`}
+                />
+              </>
+            ) : (
+              /* Once students are in, a quiet code strip lets the orb lead. */
+              <div className={`app-panel ${styles.codeStrip}`}>
+                <h2 id="join-title">{t("prof.live.joinTitle")}</h2>
+                <p className={styles.compactCode}>
+                  <span>{t("prof.live.code")}</span>
+                  <strong className="font-display"><JoinCode code={lecture.join_code} /></strong>
+                </p>
+                {lectureGroups.length > 0 ? (
+                  <p className="mt-3 flex items-start gap-2 text-sm leading-6 text-muted">
+                    <Lock aria-hidden className="mt-1 size-3.5 shrink-0" />
+                    {t("groups.lecture.locked", {
+                      groups: t(lectureGroups.length === 1 ? "groups.lecture.one" : "groups.lecture.other", { list: groupList }),
+                    })}
                   </p>
-                  <details className={styles.qrDetails}>
-                    <summary>{t("prof.live.showQr")}</summary>
-                    <div className="mt-4">{qrPanel}</div>
-                  </details>
-                </>
-              )}
-              <Link href={`/p/${lectureId}/present`} className={scheduled ? styles.presentButton : `${buttonClasses({ variant: "secondary" })} mt-4 w-full`} aria-keyshortcuts="S">
-                <Expand aria-hidden className="size-4" />
-                {t("live.showOnScreen")}
-                <Kbd>S</Kbd>
-              </Link>
-            </div>
+                ) : null}
+                <details className={styles.qrDetails}>
+                  <summary>{t("prof.live.showQr")}</summary>
+                  <div className="mt-4">{qrPanel}</div>
+                </details>
+                <Link href={`/p/${lectureId}/present`} className={`${buttonClasses({ variant: "secondary" })} mt-4 w-full`}>
+                  <Expand aria-hidden className="size-4" />
+                  {t("live.showOnScreen")}
+                </Link>
+              </div>
+            )}
           </section>
         </div>
 

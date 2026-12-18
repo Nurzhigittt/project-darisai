@@ -18,7 +18,7 @@ from fontTools.varLib.instancer import instantiateVariableFont
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / "docs" / "assets" / "app-icon.png"
+SOURCE = ROOT / "brand" / "source" / "app-icon.png"
 OUT = ROOT / "brand"
 FONT = ROOT / "frontend" / "public" / "fonts" / "geologica" / "geologica-full-variable.woff2"
 BERRY = "#912F56"
@@ -73,7 +73,6 @@ def transparent_mark(bbox: tuple[int, int, int, int], size: int = 1024) -> None:
     result = Image.fromarray(rgba, "RGBA")
     result.thumbnail((size, size), Image.Resampling.LANCZOS)
     result.save(OUT / "logo" / "daris-mark.png")
-    result.save(OUT / "logo" / "daris-mark-transparent.png")
 
 
 def wordmark_path(size: int = 220) -> tuple[str, int, int]:

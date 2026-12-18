@@ -96,15 +96,15 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-<http://localhost:3000> ашыңыз, **`DARIS-TEACH-2026`** dev-кодын қолданып, дәріс жасаңыз. Толық жол — [онбордингте](docs/ONBOARDING.md).
+<http://localhost:3000> ашыңыз, **`DARIS-TEACH-2026`** dev-кодын қолданып, дәріс жасаңыз. Толық жол — [онбордингте](docs/guides/ONBOARDING.md).
 
 ## Құжаттама
 
-- [Архитектура](ARCHITECTURE.md) · [API](docs/API_CONTRACTS.md) · [Дерекқор](docs/DB_SCHEMA.md)
-- [Қауіпсіздік және құпиялылық](docs/SECURITY_PRIVACY.md)
-- [P1 frontend](docs/handover/P1.md) · [P2 backend](docs/P2_HANDOVER.md) · [P3 Axiom](docs/P3_HANDOVER.md)
-- [Онбординг](docs/ONBOARDING.md) · [Жергілікті AI](docs/LOCAL_AI.md) · [Провайдерлер](docs/AI_PROVIDER_SETUP.md)
-- [Бренд](docs/BRAND.md) · [Build log](docs/BUILD_LOG.md)
+- [Архитектура](ARCHITECTURE.md) · [API](docs/architecture/API_CONTRACTS.md) · [Дерекқор](docs/architecture/DB_SCHEMA.md)
+- [Қауіпсіздік және құпиялылық](docs/architecture/SECURITY_PRIVACY.md)
+- [P1 frontend](docs/handover/P1.md) · [P2 backend](docs/handover/P2.md) · [P3 Axiom](docs/handover/P3.md)
+- [Онбординг](docs/guides/ONBOARDING.md) · [Жергілікті AI](docs/guides/LOCAL_AI.md) · [Провайдерлер](docs/guides/AI_PROVIDER_SETUP.md)
+- [Бренд](docs/design/BRAND.md) · [Build log](docs/BUILD_LOG.md)
 
 ## Құпиялылық
 

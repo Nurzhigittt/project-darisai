@@ -34,14 +34,35 @@ describe("SignalButton", () => {
     );
   });
 
-  it("shows a disabled cooldown with remaining seconds", () => {
+  it("counts the cooldown in the line under the circle, not inside it", () => {
     const onClick = vi.fn();
     renderButton({ state: "cooldown", cooldownRemainingMs: 8_000, cooldownTotalMs: 15_000, onClick });
     const button = screen.getByTestId("signal-button");
     expect(button).toHaveAttribute("aria-disabled", "true");
     expect(button).toHaveAccessibleName("Ready again in 8 s");
+    // The circle holds the check and the ring only; the seconds live in the caption.
+    expect(screen.queryByTestId("signal-countdown")).toBeNull();
+    expect(Array.from(button.childNodes).filter((node) => !(node instanceof Element && node.querySelector(".sr-only"))).map((node) => node.textContent).join("")).not.toMatch(/\d/);
+    const caption = screen.getByTestId("signal-caption");
+    expect(caption).toHaveTextContent("Ready again in 8 s");
+    // One line, whatever the language: the caption never wraps, and its digits keep one width.
+    expect(caption).toHaveClass("whitespace-nowrap", "tabular-nums");
     fireEvent.click(button);
     expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it("keeps the wait as a quiet ring that drains by the time left", () => {
+    const { rerender } = renderButton({ state: "cooldown", cooldownRemainingMs: 7_200, cooldownTotalMs: 15_000 });
+    // 7.2 s of 15 s left: 48 % of the ring remains, so 52 of 100 path units are hidden.
+    expect(screen.getByTestId("signal-cooldown-ring")).toHaveAttribute("stroke-dashoffset", "52");
+    rerender(<I18nProvider><SignalButton state="cooldown" cooldownRemainingMs={1_000} cooldownTotalMs={15_000} onClick={() => {}} /></I18nProvider>);
+    expect(screen.getByTestId("signal-cooldown-ring").getAttribute("stroke-dashoffset")).toBe(String(100 - (1_000 / 15_000) * 100));
+  });
+
+  it("stays in the green family while sending, so the colour does not jump", () => {
+    renderButton({ state: "sending" });
+    expect(screen.getByTestId("signal-button").className).toMatch(/bg-good-soft/);
+    expect(screen.getByTestId("signal-button").className).not.toMatch(/bg-primary\b/);
   });
 
   it("keeps keyboard focus while it is sending and cooling down", () => {

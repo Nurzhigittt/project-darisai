@@ -68,6 +68,9 @@ async function setup(page: Page, holdMutations = false) {
     expect(request.headers()["authorization"]).toBe(`Bearer ${token}`);
     let body: unknown;
     if (request.method() === "GET" && url.pathname === "/api/v1/courses") body = [course];
+    else if (request.method() === "GET" && url.pathname === "/api/v1/lectures") {
+      body = Array.from({ length: 8 }, (_, index) => ({ ...lecture, lecture_id: `${lectureId.slice(0, -2)}${String(index).padStart(2, "0")}`, title: `Lecture ${index + 1}` }));
+    }
     else if (request.method() === "GET" && url.pathname === `/api/v1/courses/${courseId}/cohort-memory`) {
       expect(url.searchParams.get("limit")).toBe("200");
       body = cohort;
@@ -98,13 +101,13 @@ async function setup(page: Page, holdMutations = false) {
   };
 }
 
-// On a phone the theme switch lives in the account menu; open it, switch, and close it again.
+// Language and theme live in the account menu at every width: open it, pick the other theme, close it.
 async function switchTheme(page: Page) {
-  const toggle = page.getByRole("button", { name: label("theme.toggle") });
-  const inMenu = !(await toggle.isVisible());
-  if (inMenu) await page.getByRole("button", { name: label("shell.account.menu") }).click();
-  await toggle.click();
-  if (inMenu) await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: label("shell.account.menu") }).click();
+  const dark = page.getByRole("menuitemradio", { name: label("theme.dark") });
+  const target = (await dark.getAttribute("aria-checked")) === "true" ? label("theme.light") : label("theme.dark");
+  await page.getByRole("menuitemradio", { name: target }).click();
+  await page.keyboard.press("Escape");
 }
 
 async function assertAccessibleWithoutPageOverflow(page: Page) {
@@ -218,4 +221,22 @@ test("contract fixture: autonomy and confirmation dialog pass mobile light and d
     await expect(allow).toBeFocused();
   }
   expect(fixture.changes).toEqual([]);
+});
+
+test("contract fixture: lecture search and course filter share one height and one top edge", async ({ page }) => {
+  await setup(page);
+  for (const width of [1366, 640]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/professor");
+    const search = page.getByRole("searchbox", { name: label("lectures.search") });
+    const filter = page.getByRole("combobox", { name: label("lectures.filterCourse") });
+    await expect(search).toBeVisible();
+    // Compare the visible frames (the parents), not the bare controls inside them.
+    const [searchBox, filterBox] = await Promise.all([
+      search.evaluate((element) => element.parentElement!.getBoundingClientRect().toJSON()),
+      filter.evaluate((element) => element.parentElement!.getBoundingClientRect().toJSON()),
+    ]);
+    expect(Math.abs(searchBox.height - filterBox.height), `heights at ${width}px`).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(searchBox.top - filterBox.top), `top edges at ${width}px`).toBeLessThanOrEqual(0.5);
+  }
 });

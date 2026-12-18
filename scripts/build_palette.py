@@ -1,5 +1,4 @@
 ﻿from PIL import Image, ImageDraw, ImageFont
-from pathlib import Path
 W,H=1200,250
 colors=[('Mint Cream','#EAF2EF','#122C34'),('Vintage Berry','#912F56','#FFFFFF'),('Jet Black','#122C34','#FFFFFF'),('Yale Blue','#224870','#FFFFFF'),('Rose Kiss','#FF70A6','#122C34')]
 im=Image.new('RGB',(W,H),'#EAF2EF'); d=ImageDraw.Draw(im)

@@ -260,7 +260,8 @@ function AutonomyContent({ courseId }: { courseId: string }) {
                   <p className="mt-1 text-xs text-muted">{policy.updated_at ? t("autonomy.updated", { date: dateFormatter.format(new Date(policy.updated_at)) }) : t("autonomy.default")}</p>
                 </div>
                 {/* The server refuses a concept that has not met the requirements; say why instead of failing. */}
-                <Button variant={policy.mode === "locked" ? "primary" : "secondary"} className="justify-self-start md:justify-self-end" disabled={disabled || (policy.mode === "locked" && !policy.eligible)}
+                {/* Only a concept that can be allowed gets the filled button; the rest stay quiet. */}
+                <Button variant={policy.mode === "locked" && policy.eligible ? "primary" : "secondary"} className="justify-self-start md:justify-self-end" disabled={disabled || (policy.mode === "locked" && !policy.eligible)}
                   aria-describedby={policy.mode === "locked" && !policy.eligible ? "autonomy-requirements" : undefined}
                   onClick={() => { setActionError(null); setMessage(null); setSelected(policy); }}>
                   {policy.mode === "locked" ? <ShieldCheck aria-hidden className="size-4" /> : <ShieldOff aria-hidden className="size-4" />}{t(policy.mode === "locked" ? "autonomy.allow" : "autonomy.revoke")}

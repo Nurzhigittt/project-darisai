@@ -1,0 +1,46 @@
+/* Op art: thin rings that spread slowly from one point. Static under reduced motion. */
+@property --op-rip { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --op-rip2 { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --op-drift { syntax: "<length>"; inherits: false; initial-value: 0px; }
+
+.layer {
+  position: absolute;
+  pointer-events: none;
+  overflow: hidden;
+  --op-ring-mask: radial-gradient(ellipse 62% 600px at 50% var(--op-cy, 50%), transparent 0, transparent 32%, rgb(0 0 0 / 0.5) 46%, #000 60%, rgb(0 0 0 / 0.5) 78%, transparent 96%);
+  -webkit-mask-image: var(--op-ring-mask);
+  mask-image: var(--op-ring-mask);
+}
+/* On an open page the layer has no frame, so its top and bottom fade out too. */
+.edges {
+  --op-edge-mask: linear-gradient(to bottom, transparent 0, #000 110px, #000 calc(100% - 140px), transparent 100%);
+  -webkit-mask-image: var(--op-ring-mask), var(--op-edge-mask);
+  -webkit-mask-composite: source-in;
+  mask-image: var(--op-ring-mask), var(--op-edge-mask);
+  mask-composite: intersect;
+}
+.layer > i { position: absolute; inset: 0; display: block; }
+
+.first {
+  --op-ink: rgb(var(--primary-rgb) / 0.075);
+  background: repeating-radial-gradient(circle at 50% var(--op-cy, 50%),
+    var(--op-ink) var(--op-rip), var(--op-ink) calc(var(--op-rip) + 4px),
+    transparent calc(var(--op-rip) + 4px), transparent calc(var(--op-rip) + 12px));
+  animation: opRip 5.5s linear infinite;
+}
+.second {
+  --op-ink: rgb(var(--good-rgb) / 0.09);
+  background: repeating-radial-gradient(circle at calc(50% + var(--op-drift)) calc(var(--op-cy, 50%) - var(--op-drift) / 3),
+    var(--op-ink) var(--op-rip2), var(--op-ink) calc(var(--op-rip2) + 4px),
+    transparent calc(var(--op-rip2) + 4px), transparent calc(var(--op-rip2) + 12px));
+  animation: opRip2 8s linear infinite, opDrift 18s ease-in-out infinite alternate;
+}
+/* On the berry panel the rings are light. */
+.onBerry .first { --op-ink: rgb(255 255 255 / 0.13); }
+
+@keyframes opRip { from { --op-rip: 0px; } to { --op-rip: 12px; } }
+@keyframes opRip2 { from { --op-rip2: 0px; } to { --op-rip2: 12px; } }
+@keyframes opDrift { from { --op-drift: -40px; } to { --op-drift: 40px; } }
+@media (prefers-reduced-motion: reduce) {
+  .first, .second { animation: none; }
+}

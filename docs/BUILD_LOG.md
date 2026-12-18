@@ -111,7 +111,7 @@ signal-to-Ripple p95: 487.41 ms
 errors: 0
 ```
 
-The 300-client p95 is below the 500 ms target by 6.75 ms. This is a narrow margin; p99 is above target. See `docs/PERFORMANCE_REPORT.md` for limits.
+The 300-client p95 is below the 500 ms target by 6.75 ms. This is a narrow margin; p99 is above target. See `docs/reports/PERFORMANCE_REPORT.md` for limits.
 
 ### 6.5 Visual refresh for the new repository
 
@@ -192,7 +192,7 @@ Inspected the login screen in the built-in browser at desktop and 390×844 in bo
 
 ## User-supplied application icon — 2026-11-26
 
-Replaced the active header, browser and installed-app icon references with exports of the supplied PNG. The canonical `docs/assets/app-icon.png` is byte-identical to the user's original; 64/180/192/512-pixel exports preserve the image composition and background. Removed the old SVG favicon, added `src/app/icon.png`, and updated the exporter to derive future icons from the checked-in artwork. New asset filenames avoid the previous Next image-optimizer cache; service-worker cache version v5 refreshes the manifest and app-shell assets.
+Replaced the active header, browser and installed-app icon references with exports of the supplied PNG. The canonical `brand/source/app-icon.png` is byte-identical to the user's original; 64/180/192/512-pixel exports preserve the image composition and background. Removed the old SVG favicon, added `src/app/icon.png`, and updated the exporter to derive future icons from the checked-in artwork. New asset filenames avoid the previous Next image-optimizer cache; service-worker cache version v5 refreshes the manifest and app-shell assets.
 
 Verification: `pnpm lint`, `pnpm typecheck`, all 31 frontend tests (7 files), and `pnpm build --webpack` passed. The build includes `/icon.png`. Verified PNG dimensions, manifest targets, canonical-source hash equality and exporter Python syntax. The browser loaded the new header image and metadata links; inspected the mark in light/dark themes and saved a header screenshot as a session deliverable. No push or deployment was performed.
 
@@ -324,9 +324,9 @@ Merged the V3 frontend design (`eea9de8`) into the official brand branch manuall
 
 Regenerated framed README screenshots from the final V3 build with baked rounded corners, borders, shadows and consistent spacing (`scripts/render_readme_assets.py`). Added login, join, transcript, local learning library, public Handoff and Replay captures plus a desktop/mobile composite.
 
-Added an Ollama local LLM provider (`AXIOM_LLM_PROVIDER=ollama`) that uses `http://127.0.0.1:11434/v1`, no cloud API key and no silent cloud fallback. Actual integrated generation with `qwen2.5:1.5b` returned `source=live`, a validated cited concept and one citation in **33.69 s**. Evidence: `artifacts/evals/local/ollama-smoke.json`; limitations: `docs/LOCAL_AI.md`. Local Faster-Whisper `small` CPU INT8 was subsequently installed and verified through the audio API.
+Added an Ollama local LLM provider (`AXIOM_LLM_PROVIDER=ollama`) that uses `http://127.0.0.1:11434/v1`, no cloud API key and no silent cloud fallback. Actual integrated generation with `qwen2.5:1.5b` returned `source=live`, a validated cited concept and one citation in **33.69 s**. Evidence: `artifacts/evals/local/ollama-smoke.json`; limitations: `docs/guides/LOCAL_AI.md`. Local Faster-Whisper `small` CPU INT8 was subsequently installed and verified through the audio API.
 
-Final local checks after integration: backend **127 tests**, Ruff/mypy clean; frontend **188 tests**, ESLint/TypeScript clean; production build passed; Playwright **16/16** including real API Signal → Ripple and axe light/dark. Docker is not installed and no cloud/billing authorization is available, so no container or public deployment was run. Physical smartphone testing remains blocked on a public HTTPS URL; the manual checklist is in `docs/SMARTPHONE_ACCEPTANCE.md`.
+Final local checks after integration: backend **127 tests**, Ruff/mypy clean; frontend **188 tests**, ESLint/TypeScript clean; production build passed; Playwright **16/16** including real API Signal → Ripple and axe light/dark. Docker is not installed and no cloud/billing authorization is available, so no container or public deployment was run. Physical smartphone testing remains blocked on a public HTTPS URL; the manual checklist is in `docs/guides/SMARTPHONE_ACCEPTANCE.md`.
 
 ## Local STT and judge demo — 2026-11-26
 
@@ -348,7 +348,7 @@ The 40-student template demonstration passed in 85.55 s, including 40 accepted s
 
 Pre-publication local checks: Ruff 0.14.5 passed (the newer host Ruff 0.15.20 reports two ASYNC240 findings; the repository-pinned binary was used); mypy passed for 84 source files; pytest 127 passed in 27.38 s; frontend ESLint/TypeScript passed, 188 tests passed, production webpack build passed. Reused external node_modules caused standalone tracing warnings; the verified deployment uses next start with installed dependencies, not the standalone export.
 
-Description/topics updates returned HTTP 404 for the push-only account. Social preview requires an administrator. Permanent hosting and Docker remain unverified. See `docs/FINAL_PUBLICATION.md` for the publication boundary.
+Description/topics updates returned HTTP 404 for the push-only account. Social preview requires an administrator. Permanent hosting and Docker remain unverified. See `docs/reports/FINAL_PUBLICATION.md` for the publication boundary.
 
 ## Roadmap Stage 1 — UI/UX improvements (branch `feat/stage-1-ui-ux`)
 
@@ -368,7 +368,7 @@ Verification (local, this run):
 
 ## Roadmap Stage 1.5 — frontend refactoring (branch `refactor/frontend-hooks`)
 
-Stacked on `feat/stage-1-ui-ux`. No backend, contract or AI pipeline change. Audit, hook API, what stayed local and why: [FRONTEND_REFACTORING.md](FRONTEND_REFACTORING.md).
+Stacked on `feat/stage-1-ui-ux`. No backend, contract or AI pipeline change. Audit, hook API, what stayed local and why: [FRONTEND_REFACTORING.md](architecture/FRONTEND_REFACTORING.md).
 
 - **Session management:** `useProfessorSession` (require / expire / sign out / 401) and `useProtectedProfessorSession` (binds loaded data to one account, reconciles a new login in this or another tab). The account-binding code that existed twice in BriefNext and Autonomy now exists once.
 - **Request management:** `useRequestLifecycle` (named `AbortController` slots, mounted flag, abort on unmount) and `useApiResource` (loading / error / data, stale-result protection, reload) replace the copied mounted / controller / `cancelled` logic.
@@ -960,7 +960,7 @@ Task 13 of the part-1 plan (materials HTTP endpoints, embedded worker, CORS `DEL
 
 ### Not verified here
 
-- **PDFs beyond the LibreOffice fixtures (risk R1 in `docs/MATERIALS_PIPELINE.md` §15).** No real RU/KK lecture PDFs or other producers were tested; only the four LibreOffice-generated fixtures were used.
+- **PDFs beyond the LibreOffice fixtures (risk R1 in `docs/architecture/MATERIALS_PIPELINE.md` §15).** No real RU/KK lecture PDFs or other producers were tested; only the four LibreOffice-generated fixtures were used.
 - **Playwright end-to-end:** not run.
 - **Prometheus scraping of the external worker process (F8):** not scraped in Stage 2, by design; not run.
 - **Compose stop with an attempt in flight:** not run (see E.6); the 10 s default stop timeout is shorter than the 60 s grace.
@@ -1168,3 +1168,111 @@ exit=0
 ```
 
 Visual check: `next dev` on port 3001 in the built-in browser. The landing, login and privacy pages and the mobile menu were checked in EN, RU and KK, light and dark, down to 320 px. The privacy manifest could not load there because of CORS. The API's CORS list allows only port 3000, so the professor pages were checked with synthetic data, served from a `fetch` stub in the browser tab.
+
+## Student materials and review pages from the approved mockups (18 December 2026)
+
+Mockups: the design canvas Ram approved in the project thread. API change is additive: `POST /api/v1/replay/excerpts` (Replay token only) returns, for each marked offset, the transcript text before, at and after it. Contracts regenerated.
+
+- My materials: date and time per lecture, «N моментов» with an «X из N разобрано» bar, review status with its deadline, one action per row plus a ⋯ menu, filters and search, a new delete dialog.
+- Lecture pages share one header: breadcrumbs, title, course · date · review status, tabs with counts.
+- Review tab: each marked moment shows what was said there, the hit phrase highlighted; select all / clear all; a side panel with the count and «Начать разбор».
+- Lecture ended: marked count, review deadline with time left, one button «Разобрать мои моменты». When the lecture ends on screen, the signal button turns into the panel's check (none under reduced motion).
+- Cards: a flashcard deck (rotateX flip, slide-in paging, «Ещё повторю» / «Знаю» with counters, shuffle, arrow keys and Space) and the whole set as small cards, on the lecture tab and on All cards. Replaces the list view (`card-list.tsx`).
+
+```text
+$ cd backend && ruff check app tests
+All checks passed!
+$ mypy app
+Success: no issues found
+$ pytest -q
+402 passed, 1 warning in 49.03s
+$ cd ../frontend && pnpm lint && pnpm typecheck
+exit=0
+$ pnpm test
+ Test Files  50 passed (50)
+      Tests  404 passed (404)
+$ pnpm build
+exit=0
+$ E2E_BASE_URL=http://127.0.0.1:3100 pnpm exec playwright test e2e/accessibility.spec.ts
+  8 passed
+```
+
+The full e2e workflow spec was updated for the new ended panel but not run (it needs the full stack). Axe was also run by hand on /materials (with the menu and the dialog), /replay, the lecture's cards (turned over) and the ended screen, light and dark: no violations. The ending animation was checked frame by frame against a stubbed WebSocket.
+
+## Delete finished lectures; materials table columns (18 December 2026)
+
+API changes are additive: `DELETE /api/v1/lectures/{id}` (owner only, `ended` lectures only, 409 otherwise) and the public `GET /api/v1/student/lectures/{id}/availability` (one lecture per request, no token, rate limited). No migration: dependent rows cascade. Contracts regenerated.
+
+- Professor: a ⋯ menu with «Delete lecture» and a confirmation dialog, on the home list and the course page, for ended lectures only.
+- Student devices erase a deleted lecture the next time they open My materials, All cards, or that lecture's review or materials page while online — not instantly. Only an explicit `available: false` erases anything.
+- My materials table: column widths rebalanced and the «reviewed» / «until» lines wrap inside their cells (they spilled at 1024 px, and in Kazakh at every width).
+
+
+## Lecture groups, review closing time and group choice at join (18 December 2026)
+
+Mockups: the professor and student canvases Ram approved in the project thread. API change is additive (contracts regenerated):
+
+- `GET/POST /api/v1/groups`, `PUT /api/v1/lectures/{id}/groups` (scheduled lectures only, else 409 `GROUPS_LOCKED`).
+- `POST /api/v1/lectures` takes `group_ids` and `replay_closes_at`. Lectures, the join preview and summaries carry `groups`.
+- `POST /api/v1/join` takes `group_id`. With several groups and none given it answers 422 `GROUP_REQUIRED`.
+- Migration `600_lecture_groups.sql` adds `class_groups` (professor-owned label only), `lecture_groups` (per-group aggregate counts) and `lectures.replay_closes_at`. Both tables are in the privacy allowlist with their purpose. A group is a label, never a member list. Per-group counts are aggregates and are hidden below 3 participants.
+
+Frontend:
+
+- Lecture list: a Group column, a group filter, and a Groups panel with lecture counts and "add group".
+- New lecture: several groups per lecture (the course's last groups preselected), and the review window. The window is 1 day, 3 days, a week or custom: a month calendar, a time field and 12:00 / 18:00 / 23:59.
+- Lecture before the start: pick the groups (fixed after the start). The join panel has code tiles, a copy button as wide as the code, the link and "Show on screen".
+- Join: one card with the lecture on a berry op-art panel (left on a desktop, on top on a phone) and the choice beside it. With several groups the student picks one, then confirms with a 5-second ring and Cancel. The lecture then opens on the existing `/s/{id}` signal screen. The op-art rings are one shared component, `components/ui/op-art.tsx`.
+- Student lecture screen: quiet op-art rings behind the signal button while the lecture runs and after it ends (static under reduced motion). "Lecture ended" sits as a pill under the course name.
+
+```text
+$ cd backend && ruff check app tests
+All checks passed!
+$ mypy app
+Success: no issues found in 101 source files
+$ pytest -q            # throwaway pgvector/pg16 container on :55432
+409 passed, 1 warning in 57.20s
+$ cd ../frontend && pnpm lint && pnpm typecheck
+(no errors)
+$ pnpm test
+ Test Files  52 passed (52)
+      Tests  422 passed (422)
+$ pnpm build
+(succeeded)
+```
+
+On the rebuilt Compose stack (Playwright, scratch scripts): no cell or header of the materials table overflows at 1024, 1280 and 1440 px in EN, RU and KK; a student joined a lecture, the professor ended and deleted it, and the student's next visit dropped the row and showed the notice. The committed e2e specs were not run.
+
+Final widths differ from the plan (lecture 23 %, cards 10 % with tighter padding, not 25 % / 8 %): with 8 % the Kazakh «Карточкалар» header ran into «Талдау». The availability limit is 300 requests per minute per IP, so a whole class behind one NAT can hit it; devices then keep their data and ask again on the next visit.
+
+Commits: `1354c98` (API), `619e7a4` (professor UI), `4fdce96` (student pruning), `f598c45` (table).
+
+
+$ pytest -q
+409 passed, 1 warning in 50.70s
+$ cd ../frontend && pnpm lint && pnpm typecheck
+exit=0
+$ pnpm test
+ Test Files  50 passed (50)
+      Tests  417 passed (417)
+$ pnpm build
+exit=0
+```
+
+Visual check: API (uvicorn, a throwaway database) and `next start` on port 3000, driven with Playwright. Covered: the RU lecture list, the new-lecture dialog with the custom calendar, the scheduled lecture, and the join, confirm and wait screens on a phone. Also the live and ended student screens, in light and dark, on a phone and a desktop. E2E specs were not run.
+
+## Lecture groups merged with lecture deletion (18 December 2026, `feat/design-polish`)
+
+The four commits from the groups branch were cherry-picked onto the lecture deletion work (conflicts: the lectures router, the home screen, this log; contracts regenerated). Adjustments made while merging:
+
+- Deleting a lecture lowers the lecture count in the Groups panel; the group itself stays.
+- The course page passes its lectures to the new-lecture dialog, so the last groups are preselected there too.
+- The home sidebar moves below the lecture list under 1280 px: with the group column and the ⋯ menu the table spilled out of its panel (25 px in RU, 100 px in KK at 1024 px).
+
+```text
+ruff: All checks passed!   mypy: no issues found in 102 source files
+pytest -q: 417 passed
+pnpm lint, typecheck: clean   pnpm test: 437 passed   pnpm build: ran in the Docker image
+```
+
+On the rebuilt Compose stack (migration 600 applied): a two-group lecture, group choice and confirmation on a phone viewport, the signal screen, deletion and pruning. Per-group results are returned by the summary API but no screen shows them yet.

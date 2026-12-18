@@ -56,7 +56,7 @@ export function QRCodePanel({
 
   return (
     <div className={cn("flex flex-col items-center text-center", className)}>
-      <div className="max-w-full rounded-[24px] border border-black/5 bg-white p-4 shadow-[0_12px_28px_-18px_#122c3440] sm:p-5">
+      <div className="max-w-full rounded-[20px] border border-black/5 bg-white p-4 shadow-[0_12px_28px_-18px_#122c3440] sm:p-5">
         <QRCodeSVG
           value={value}
           size={size}
@@ -69,13 +69,13 @@ export function QRCodePanel({
           className="h-auto max-w-full"
         />
       </div>
-      {/* A plain label on the code's own baseline, not a tracked eyebrow above it. */}
+      {/* The label stands above the code on one centred axis; the code gives back its trailing tracking so it centres too. */}
       {/* The label takes the paragraph's colour so a host panel (the berry invitation) can recolour it. */}
-      <p className="mt-5 flex flex-wrap items-baseline justify-center gap-x-3 gap-y-1 text-muted">
-        <span className="text-sm">{t("prof.live.code")}</span>
+      <p className="mt-5 flex flex-col items-center gap-1.5 text-muted">
+        <span className="text-sm leading-5">{t("prof.live.code")}</span>
         <span
           data-testid="join-code"
-          className="font-display text-[clamp(1.9rem,7vw,2.65rem)] font-semibold tabular-nums text-foreground [--join-tracking:0.15em] [letter-spacing:var(--join-tracking)]"
+          className="font-display text-[clamp(1.9rem,7vw,2.65rem)] font-semibold leading-none tabular-nums text-foreground [--join-tracking:0.15em] [letter-spacing:var(--join-tracking)] [margin-inline-end:calc(-1*var(--join-tracking))]"
         >
           <JoinCode code={code} />
         </span>
@@ -85,7 +85,7 @@ export function QRCodePanel({
           {t("prof.live.joinBody")}
         </p>
       ) : null}
-      <div className="mt-4 flex flex-wrap justify-center gap-2">
+      <div className="mt-5 flex flex-wrap justify-center gap-2">
         <Button variant="secondary" size="sm" onClick={copyLink}>
           {copied === "link" ? (
             <Check aria-hidden className="size-4" />

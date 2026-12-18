@@ -1,6 +1,6 @@
 """Export application icons from the user-supplied canonical PNG.
 
-The original artwork lives in docs/assets/app-icon.png. Preserve its colors,
+The original artwork lives in brand/source/app-icon.png. Preserve its colors,
 background and proportions; only resize for browser and installed-app targets.
 Run with Pillow installed: python scripts/generate_icons.py
 """
@@ -10,7 +10,7 @@ from pathlib import Path
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
-SOURCE = ROOT / "docs" / "assets" / "app-icon.png"
+SOURCE = ROOT / "brand" / "source" / "app-icon.png"
 OUT = ROOT / "frontend" / "public" / "icons"
 
 

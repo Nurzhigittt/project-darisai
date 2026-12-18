@@ -2,7 +2,7 @@
 
 **Status:** Accepted (design approved 10 December 2026). Part 1 (slices S1 and S2, PDF) implemented on `feat/materials-pipeline` and verified on 12 December 2026, with open items named in the design's status table and in `BUILD_LOG.md`; S3–S7 not started.  
 **Date:** 10 December 2026  
-**Design:** [MATERIALS_PIPELINE.md](../MATERIALS_PIPELINE.md)
+**Design:** [MATERIALS_PIPELINE.md](../architecture/MATERIALS_PIPELINE.md)
 
 ## Context
 

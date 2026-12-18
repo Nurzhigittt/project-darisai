@@ -95,7 +95,7 @@ export function RippleOrb({
   const dimension = size === "lg" ? "size-[min(70vw,340px,max(220px,42dvh))]" : "size-48";
   const labelBlock = (
     <div className={cn("text-center", !showLabel && "sr-only")}>
-      <p className="max-w-md text-balance text-[clamp(1.35rem,4vw,2rem)] font-bold leading-tight tracking-[-0.035em]">
+      <p className="max-w-md text-balance text-[clamp(1.35rem,4vw,2rem)] font-semibold leading-tight">
         {label}
       </p>
       {meta}

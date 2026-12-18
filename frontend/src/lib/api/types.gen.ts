@@ -263,6 +263,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Groups */
+        get: operations["list_groups_api_v1_groups_get"];
+        put?: never;
+        /** Create Group */
+        post: operations["create_group_api_v1_groups_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/lectures/{lecture_id}/insights": {
         parameters: {
             query?: never;
@@ -480,6 +498,24 @@ export interface paths {
         get: operations["get_lecture_api_v1_lectures__lecture_id__get"];
         put?: never;
         post?: never;
+        /** Delete Lecture */
+        delete: operations["delete_lecture_api_v1_lectures__lecture_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lectures/{lecture_id}/groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Lecture Groups */
+        put: operations["set_lecture_groups_api_v1_lectures__lecture_id__groups_put"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -635,6 +671,43 @@ export interface paths {
         put?: never;
         /** Replay Turn */
         post: operations["replay_turn_api_v1_replay_turn_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/replay/excerpts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Replay Excerpts */
+        post: operations["replay_excerpts_api_v1_replay_excerpts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/student/lectures/{lecture_id}/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lecture Availability
+         * @description Lets a device learn that a lecture it stored was deleted. No token, one lecture per call.
+         */
+        get: operations["lecture_availability_api_v1_student_lectures__lecture_id__availability_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1206,6 +1279,57 @@ export interface components {
             /** Cards */
             cards: components["schemas"]["GapCardOut"][];
         };
+        /** GroupCreate */
+        GroupCreate: {
+            /** Label */
+            label: string;
+        };
+        /** GroupOut */
+        GroupOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Label */
+            label: string;
+            /** Lecture Count */
+            lecture_count: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** GroupRef */
+        GroupRef: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Label */
+            label: string;
+        };
+        /** GroupSummary */
+        GroupSummary: {
+            /**
+             * Group Id
+             * Format: uuid
+             */
+            group_id: string;
+            /** Label */
+            label: string;
+            /** Accepted Signals */
+            accepted_signals: number | null;
+            /** Unique Participants */
+            unique_participants: number | null;
+            /**
+             * Note
+             * @default Counts are hidden for a group with fewer than three participants so that a single student's activity cannot be singled out.
+             */
+            note: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -1555,6 +1679,8 @@ export interface components {
         JoinRequest: {
             /** Join Code */
             join_code: string;
+            /** Group Id */
+            group_id?: string | null;
         };
         /** JoinResponse */
         JoinResponse: {
@@ -1584,6 +1710,17 @@ export interface components {
              * Format: date-time
              */
             replay_token_expires_at: string;
+            group?: components["schemas"]["GroupRef"] | null;
+        };
+        /** LectureAvailability */
+        LectureAvailability: {
+            /**
+             * Lecture Id
+             * Format: uuid
+             */
+            lecture_id: string;
+            /** Available */
+            available: boolean;
         };
         /** LectureCreate */
         LectureCreate: {
@@ -1600,6 +1737,15 @@ export interface components {
              * @enum {string}
              */
             language: "ru" | "kk" | "en";
+            /** Group Ids */
+            group_ids?: string[];
+            /** Replay Closes At */
+            replay_closes_at?: string | null;
+        };
+        /** LectureGroupsUpdate */
+        LectureGroupsUpdate: {
+            /** Group Ids */
+            group_ids?: string[];
         };
         /** LectureOut */
         LectureOut: {
@@ -1646,6 +1792,10 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Groups */
+            groups?: components["schemas"]["GroupRef"][];
+            /** Replay Closes At */
+            replay_closes_at?: string | null;
         };
         /** LectureSummary */
         LectureSummary: {
@@ -1692,6 +1842,8 @@ export interface components {
              * Format: date-time
              */
             generated_at: string;
+            /** Groups */
+            groups?: components["schemas"]["GroupSummary"][];
             /**
              * Interpretation Note
              * @default These are measured participation signals and detected time windows. They do not measure learning outcomes and cannot establish that everyone understood.
@@ -1863,6 +2015,52 @@ export interface components {
             language: "ru" | "kk" | "en";
             /** Course Title */
             course_title?: string | null;
+            /** Groups */
+            groups?: components["schemas"]["GroupRef"][];
+        };
+        /**
+         * ReplayExcerptOut
+         * @description What the lecture said around one signal: the line it fell on, with a line either side.
+         */
+        ReplayExcerptOut: {
+            /** Offset Ms */
+            offset_ms: number;
+            /** Start Ms */
+            start_ms: number;
+            /** End Ms */
+            end_ms: number;
+            /**
+             * Before
+             * @default
+             */
+            before: string;
+            /** Focus */
+            focus: string;
+            /**
+             * After
+             * @default
+             */
+            after: string;
+        };
+        /** ReplayExcerptsOut */
+        ReplayExcerptsOut: {
+            /**
+             * Lecture Id
+             * Format: uuid
+             */
+            lecture_id: string;
+            /** Excerpts */
+            excerpts: components["schemas"]["ReplayExcerptOut"][];
+        };
+        /** ReplayExcerptsRequest */
+        ReplayExcerptsRequest: {
+            /**
+             * Lecture Id
+             * Format: uuid
+             */
+            lecture_id: string;
+            /** Offsets Ms */
+            offsets_ms: number[];
         };
         /** ReplayHistoryItem */
         ReplayHistoryItem: {
@@ -2768,6 +2966,72 @@ export interface operations {
             };
         };
     };
+    list_groups_api_v1_groups_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_group_api_v1_groups_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GroupCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_insights_api_v1_lectures__lecture_id__insights_get: {
         parameters: {
             query?: {
@@ -3293,6 +3557,74 @@ export interface operations {
             };
         };
     };
+    delete_lecture_api_v1_lectures__lecture_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                lecture_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_lecture_groups_api_v1_lectures__lecture_id__groups_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                lecture_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LectureGroupsUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LectureOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     control_lecture_api_v1_lectures__lecture_id__control_post: {
         parameters: {
             query?: never;
@@ -3644,6 +3976,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReplayTurnOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    replay_excerpts_api_v1_replay_excerpts_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Replay-Token"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplayExcerptsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReplayExcerptsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lecture_availability_api_v1_student_lectures__lecture_id__availability_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lecture_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LectureAvailability"];
                 };
             };
             /** @description Validation Error */

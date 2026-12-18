@@ -43,7 +43,6 @@
     font-feature-settings: "ss01" 1;
     font-variation-settings: "SHRP" 0, "slnt" 0;
     text-wrap: balance;
-    letter-spacing: -0.02em;
   }
 
   b,
@@ -104,9 +103,9 @@
   .type-page-title {
     font-family: theme("fontFamily.display");
     font-size: clamp(2rem, 4.2vw, 3rem);
-    font-weight: 700;
-    line-height: 1.08;
-    letter-spacing: -0.03em;
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
     text-wrap: balance;
     overflow-wrap: anywhere;
   }
@@ -205,21 +204,21 @@
     position: relative;
     padding: clamp(24px, 4vw, 48px);
     border: 1px solid var(--border);
-    border-radius: 28px;
+    border-radius: 20px;
     background:
       radial-gradient(ellipse at 100% 0, rgb(var(--wash-accent) / 0.22), transparent 70%),
       linear-gradient(120deg, rgb(var(--wash-mint) / 0.22), rgb(var(--surface-rgb) / 0.92));
   }
 
   .app-hero h1 {
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: -0.02em;
     overflow-wrap: anywhere;
   }
 
   .app-panel {
     border: 1px solid var(--border);
-    border-radius: 26px;
+    border-radius: 20px;
     background: var(--surface);
     box-shadow: 0 14px 40px -30px rgb(var(--shadow-color) / 0.2);
   }
@@ -252,6 +251,26 @@
 
   .app-primary-button:hover:not(:disabled) {
     background: var(--primary-strong);
+  }
+
+  /* The gradient is a background-image, so a disabled background-color alone would sit under it
+     and leave muted text on berry (1.0:1). Replace the whole background instead: 6.0:1 light, 5.8:1 dark. */
+  .app-primary-button:disabled {
+    background: var(--neutral-soft);
+    box-shadow: none;
+  }
+
+  /* The answer side of a review card: dark in both themes, so turning the card reads at a glance. */
+  .app-card-back {
+    --card-back-accent: #FF99BF;
+    background: #122C34;
+    color: #EAF2EF;
+    box-shadow: 0 24px 48px rgb(18 44 52 / 0.22);
+  }
+
+  [data-theme="dark"] .app-card-back {
+    background: #0B1E24;
+    box-shadow: 0 0 0 1px var(--border), 0 24px 48px rgb(0 0 0 / 0.35);
   }
 
   .app-dialog-heading {
@@ -319,7 +338,7 @@
 
     .app-hero {
       padding: 24px 20px;
-      border-radius: 24px;
+      border-radius: 16px;
     }
   }
 }
