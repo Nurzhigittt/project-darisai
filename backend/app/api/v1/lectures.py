@@ -39,6 +39,11 @@ async def get_lecture(lecture_id: UUID, ctx: ContextDep, professor: ProfessorDep
     return await ctx.lectures.get_owned_out(lecture_id, professor.professor_id)
 
 
+@router.delete("/lectures/{lecture_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_lecture(lecture_id: UUID, ctx: ContextDep, professor: ProfessorDep) -> None:
+    await ctx.lectures.delete(lecture_id, professor.professor_id)
+
+
 @router.post("/lectures/{lecture_id}/control", response_model=ControlResponse)
 async def control_lecture(
     lecture_id: UUID,

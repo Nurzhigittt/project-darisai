@@ -250,6 +250,14 @@ def main() -> None:
         },
     )
     write_json(
+        FIXTURES / "rest-lecture-delete.json",
+        {"method": "DELETE", "path": f"/api/v1/lectures/{LECTURE_ID}", "status": 204},
+    )
+    write_json(
+        FIXTURES / "rest-lecture-availability-response.json",
+        {"lecture_id": LECTURE_ID, "available": False},
+    )
+    write_json(
         FIXTURES / "rest-join-response.json",
         {
             "signal_token": "daris1.signal.<fixture-payload>.<fixture-signature>",
