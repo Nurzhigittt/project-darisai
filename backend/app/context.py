@@ -32,7 +32,7 @@ from app.services.cohort import CohortMemoryService
 from app.services.concepts import ConceptCatalogService
 from app.services.demo import DemoService
 from app.services.insights import InsightService
-from app.services.lectures import CourseService, LectureService
+from app.services.lectures import CourseService, GroupService, LectureService
 from app.services.rate_limit import RateLimiter
 from app.services.tokens import StudentTokenService
 from app.stt.whisper_client import build_stt_provider
@@ -47,6 +47,7 @@ class AppContext:
     counters: OperationalCounters
     auth: AuthService
     courses: CourseService
+    groups: GroupService
     lectures: LectureService
     student_tokens: StudentTokenService
     insights: InsightService
@@ -135,6 +136,7 @@ class AppContext:
             counters=counters,
             auth=AuthService(db, settings, codec),
             courses=courses,
+            groups=GroupService(db),
             lectures=lectures,
             student_tokens=student_tokens,
             insights=insights,

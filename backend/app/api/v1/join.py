@@ -34,7 +34,21 @@ async def join_lecture(body: JoinRequest, request: Request, ctx: ContextDep) -> 
     await ctx.rate_limiter.enforce_join(client_ip(request))
     lecture = await ctx.lectures.get_by_join_code(body.join_code)
     assert_joinable(lecture)
-    signal, replay = await ctx.student_tokens.issue(lecture["id"])
+    groups = await ctx.lectures.groups_for(lecture["id"])
+    group = None
+    if body.group_id is not None:
+        group = next((item for item in groups if item.id == body.group_id), None)
+        if group is None:
+            raise AppError(422, "GROUP_NOT_FOUND", "This group is not on the lecture.")
+    elif len(groups) == 1:
+        group = groups[0]
+    elif len(groups) > 1:
+        raise AppError(422, "GROUP_REQUIRED", "Choose your group to join this lecture.")
+    signal, replay = await ctx.student_tokens.issue(
+        lecture["id"],
+        group_id=group.id if group else None,
+        replay_closes_at=lecture.get("replay_closes_at"),
+    )
     signal_expiry, replay_expiry = StudentTokenService.expiries(signal, replay)
     public = await ctx.lectures.public_lecture(lecture)
     return JoinResponse(
@@ -46,6 +60,7 @@ async def join_lecture(body: JoinRequest, request: Request, ctx: ContextDep) -> 
         signal_cooldown_ms=ctx.settings.signal_cooldown_ms,
         signal_token_expires_at=signal_expiry,
         replay_token_expires_at=replay_expiry,
+        group=group,
     )
 
 

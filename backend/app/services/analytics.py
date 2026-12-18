@@ -10,11 +10,24 @@ from app.db import Database
 from app.redis_client import RedisClient
 from app.schemas.lectures import (
     ClusterOut,
+    GroupSummary,
     HeatmapBucket,
     HeatmapResponse,
     LectureSummary,
 )
 from app.services.lectures import elapsed_lecture_ms
+
+# Below this many distinct participants a group's counts are withheld, matching the
+# Ripple rule that small groups are insufficient participation.
+GROUP_MIN_PARTICIPANTS = 3
+
+
+def _group_totals_key(lecture_id: UUID) -> str:
+    return f"daris:group_total:{lecture_id}"
+
+
+def _group_unique_key(lecture_id: UUID, group_id: str) -> str:
+    return f"daris:group_unique:{lecture_id}:{group_id}"
 
 
 class AnalyticsService:
@@ -184,7 +197,51 @@ class AnalyticsService:
             timeline=heatmap.buckets,
             clarification_moments=clusters,
             generated_at=now,
+            groups=await self.group_summaries(lecture_id),
         )
+
+    async def _live_group_counts(
+        self, lecture_id: UUID, group_ids: list[str]
+    ) -> dict[str, tuple[int, int]]:
+        if not group_ids:
+            return {}
+        pipe = self._redis.client.pipeline()
+        pipe.hgetall(_group_totals_key(lecture_id))
+        for group_id in group_ids:
+            pipe.scard(_group_unique_key(lecture_id, group_id))
+        result = await pipe.execute()
+        totals = result[0] or {}
+        return {
+            group_id: (int(totals.get(group_id, 0) or 0), int(result[index + 1] or 0))
+            for index, group_id in enumerate(group_ids)
+        }
+
+    async def group_summaries(self, lecture_id: UUID) -> list[GroupSummary]:
+        rows = await self._db.fetch(
+            """
+            SELECT g.id, g.label, lg.accepted_signals, lg.unique_participants
+            FROM lecture_groups lg JOIN class_groups g ON g.id = lg.group_id
+            WHERE lg.lecture_id = $1
+            ORDER BY lg.position, g.label
+            """,
+            lecture_id,
+        )
+        live = await self._live_group_counts(lecture_id, [str(row["id"]) for row in rows])
+        summaries: list[GroupSummary] = []
+        for row in rows:
+            signals_live, unique_live = live.get(str(row["id"]), (0, 0))
+            signals = max(int(row["accepted_signals"] or 0), signals_live)
+            unique = max(int(row["unique_participants"] or 0), unique_live)
+            shown = unique >= GROUP_MIN_PARTICIPANTS
+            summaries.append(
+                GroupSummary(
+                    group_id=row["id"],
+                    label=row["label"],
+                    accepted_signals=signals if shown else None,
+                    unique_participants=unique if shown else None,
+                )
+            )
+        return summaries
 
     async def create_cluster(self, lecture_id: UUID, start_ms: int, peak_intensity: float) -> UUID:
         cluster_id = await self._db.fetchval(
@@ -279,3 +336,23 @@ class AnalyticsService:
             unique_total,
             peak_active,
         )
+        await self._persist_group_counts(lecture_id)
+
+    async def _persist_group_counts(self, lecture_id: UUID) -> None:
+        rows = await self._db.fetch(
+            "SELECT group_id FROM lecture_groups WHERE lecture_id = $1", lecture_id
+        )
+        live = await self._live_group_counts(lecture_id, [str(row["group_id"]) for row in rows])
+        for group_id, (signals, unique) in live.items():
+            await self._db.execute(
+                """
+                UPDATE lecture_groups
+                SET accepted_signals = GREATEST(accepted_signals, $3),
+                    unique_participants = GREATEST(COALESCE(unique_participants, 0), $4)
+                WHERE lecture_id = $1 AND group_id = $2::uuid
+                """,
+                lecture_id,
+                group_id,
+                signals,
+                unique,
+            )

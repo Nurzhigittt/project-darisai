@@ -46,6 +46,8 @@ TABLE_PURPOSES = {
         "Transcript and PDF text fragments with page or time locators "
         "and optional pgvector embeddings."
     ),
+    "class_groups": "Group labels a professor attaches to lectures; no membership list.",
+    "lecture_groups": "Which groups a lecture is for, with per-group aggregate signal counts.",
     "concepts": "Lecture concepts for future retrieval and analytics.",
     "signal_buckets": "Aggregated 10-second signal counts; no token identifiers.",
     "lecture_minutes": "Aggregated minute-level signal counts for the heatmap; no token identifiers.",

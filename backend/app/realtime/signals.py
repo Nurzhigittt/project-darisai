@@ -69,6 +69,14 @@ return {1, 0}
 """
 
 
+def group_totals_key(lecture_id: UUID) -> str:
+    return f"daris:group_total:{lecture_id}"
+
+
+def group_unique_key(lecture_id: UUID, group_id: str) -> str:
+    return f"daris:group_unique:{lecture_id}:{group_id}"
+
+
 @dataclass
 class SignalResult:
     accepted: bool
@@ -181,6 +189,7 @@ class SignalProcessor:
         await self.mark_heartbeat(lecture_id, token_hash)
         if status == 1:
             self._counters.accepted()
+            await self._count_for_group(lecture_id, token_hash)
             return SignalAckPayload(
                 client_seq=payload.client_seq,
                 accepted=True,
@@ -203,6 +212,28 @@ class SignalProcessor:
             reason="duplicate",
             duplicate=True,
         )
+
+    async def _count_for_group(self, lecture_id: UUID, token_hash: str) -> None:
+        """Add an accepted signal to its group's aggregate, if the student chose one."""
+
+        stored = await self._redis.client.get(f"daris:signal_token:{token_hash}")
+        if not isinstance(stored, str):
+            return
+        try:
+            metadata = json.loads(stored)
+        except json.JSONDecodeError:
+            return
+        group_id = metadata.get("group_id") if isinstance(metadata, dict) else None
+        if not group_id:
+            return
+        totals = group_totals_key(lecture_id)
+        unique = group_unique_key(lecture_id, str(group_id))
+        pipe = self._redis.client.pipeline()
+        pipe.hincrby(totals, str(group_id), 1)
+        pipe.expire(totals, 86400)
+        pipe.sadd(unique, token_hash)
+        pipe.expire(unique, 86400)
+        await pipe.execute()
 
     async def active_count(self, lecture_id: UUID) -> int:
         now_ms = int(time.time() * 1000)
