@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import math
 from datetime import UTC, datetime
 from uuid import UUID
 
@@ -63,7 +64,9 @@ class StudentTokenService:
 
         if replay_closes_at is None:
             return self._settings.replay_token_ttl_seconds
-        remaining = int((replay_closes_at - datetime.now(UTC)).total_seconds())
+        # Rounded up: tokens count whole seconds from a floored "now", so the review
+        # closes at the professor's exact minute, not one second before it.
+        remaining = math.ceil((replay_closes_at - datetime.now(UTC)).total_seconds())
         return max(60, remaining)
 
     async def signal_token_group(self, token_hash: str) -> str | None:

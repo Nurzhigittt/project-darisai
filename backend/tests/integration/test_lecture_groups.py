@@ -112,9 +112,8 @@ def test_one_lecture_for_several_groups_and_student_picks_one(client: TestClient
     assert joined.status_code == 200, joined.text
     body = joined.json()
     assert body["group"] == {"id": second["id"], "label": second["label"]}
-    # The review stays open until the professor's closing time, not the default lifetime.
-    replay_expiry = datetime.fromisoformat(body["replay_token_expires_at"])
-    assert abs((replay_expiry - closes).total_seconds()) < 5
+    # The review stays open until the professor's exact closing time, not the default lifetime.
+    assert datetime.fromisoformat(body["replay_token_expires_at"]) == closes
 
 
 def test_single_group_is_chosen_for_the_student(client: TestClient) -> None:
