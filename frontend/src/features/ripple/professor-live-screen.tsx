@@ -3,7 +3,7 @@
 import { Clock3, Expand, Pause, Play, Square } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { AppHeader } from "@/components/app-header";
 import { DocumentTitle } from "@/components/document-title";
@@ -15,7 +15,6 @@ import { Banner } from "@/components/ui/banner";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { ErrorState } from "@/components/ui/error-state";
-import { Kbd } from "@/components/ui/kbd";
 import { QRCodePanel } from "@/components/ui/qr-code-panel";
 import {
   RippleOrb,
@@ -261,33 +260,6 @@ export function ProfessorLiveScreen({ lectureId }: { lectureId: string }) {
     }
   }
 
-  // Shortcuts by physical key, so P, S and E work in the Kazakh and Russian layouts too.
-  // End only opens its confirmation; nothing irreversible happens from a single key.
-  // A layout effect swaps the listener in the same commit that updates the screen: a passive
-  // effect runs later, so a key pressed in between reached the previous render's handler,
-  // which could still see no lecture and ignore it.
-  useLayoutEffect(() => {
-    function onKey(event: KeyboardEvent) {
-      if (event.defaultPrevented || event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
-      const target = event.target;
-      if (target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return;
-      if (!lecture || endOpen || busyAction || document.querySelector("dialog[open]")) return;
-      const running = lecture.status === "live" || lecture.status === "paused";
-      if (event.code === "KeyP" && running) {
-        event.preventDefault();
-        void control(lecture.status === "live" ? "pause" : "resume");
-      } else if (event.code === "KeyS") {
-        event.preventDefault();
-        router.push(`/p/${lectureId}/present`);
-      } else if (event.code === "KeyE" && running) {
-        event.preventDefault();
-        setEndOpen(true);
-      }
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  });
-
   if (loading) {
     return (
       <div className="app-page min-h-dvh">
@@ -340,24 +312,21 @@ export function ProfessorLiveScreen({ lectureId }: { lectureId: string }) {
         </Button>
       ) : null}
       {live ? (
-        <Button variant="secondary" onClick={() => void control("pause")} loading={busyAction === "pause"} size="lg" aria-keyshortcuts="P">
+        <Button variant="secondary" onClick={() => void control("pause")} loading={busyAction === "pause"} size="lg">
           <Pause aria-hidden className="size-5" />
           {t("prof.live.pause")}
-          <Kbd>P</Kbd>
         </Button>
       ) : null}
       {paused ? (
-        <Button onClick={() => void control("resume")} loading={busyAction === "resume"} size="lg" aria-keyshortcuts="P">
+        <Button onClick={() => void control("resume")} loading={busyAction === "resume"} size="lg">
           <Play aria-hidden className="size-5" />
           {t("prof.live.resume")}
-          <Kbd>P</Kbd>
         </Button>
       ) : null}
       {!scheduled && lecture.status !== "ended" ? (
-        <Button variant="secondary" onClick={() => setEndOpen(true)} size="lg" data-testid="end-lecture" aria-keyshortcuts="E">
+        <Button variant="secondary" onClick={() => setEndOpen(true)} size="lg" data-testid="end-lecture">
           <Square aria-hidden className="size-4" />
           {t("prof.live.end")}
-          <Kbd>E</Kbd>
         </Button>
       ) : null}
       {lecture.status === "ended" ? (
@@ -505,10 +474,9 @@ export function ProfessorLiveScreen({ lectureId }: { lectureId: string }) {
                   </details>
                 </>
               )}
-              <Link href={`/p/${lectureId}/present`} className={scheduled ? styles.presentButton : `${buttonClasses({ variant: "secondary" })} mt-4 w-full`} aria-keyshortcuts="S">
+              <Link href={`/p/${lectureId}/present`} className={scheduled ? styles.presentButton : `${buttonClasses({ variant: "secondary" })} mt-4 w-full`}>
                 <Expand aria-hidden className="size-4" />
                 {t("live.showOnScreen")}
-                <Kbd>S</Kbd>
               </Link>
             </div>
           </section>

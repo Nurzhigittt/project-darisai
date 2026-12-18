@@ -34,26 +34,23 @@ describe("SignalButton", () => {
     );
   });
 
-  it("shows a disabled cooldown with remaining seconds", () => {
+  it("shows a disabled cooldown without counting seconds out loud or on screen", () => {
     const onClick = vi.fn();
-    renderButton({ state: "cooldown", cooldownRemainingMs: 8_000, cooldownTotalMs: 15_000, onClick });
+    const { container } = renderButton({ state: "cooldown", cooldownRemainingMs: 8_000, cooldownTotalMs: 15_000, onClick });
     const button = screen.getByTestId("signal-button");
     expect(button).toHaveAttribute("aria-disabled", "true");
-    expect(button).toHaveAccessibleName("Ready again in 8 s");
+    expect(button).toHaveAccessibleName("Signal received");
+    expect(screen.queryByTestId("signal-countdown")).toBeNull();
+    expect(container.textContent).not.toMatch(/\d/);
     fireEvent.click(button);
     expect(onClick).not.toHaveBeenCalled();
   });
 
-  it("counts the cooldown down inside the circle and drains a ring by the time left", () => {
+  it("keeps the wait as a quiet ring that drains by the time left", () => {
     const { rerender } = renderButton({ state: "cooldown", cooldownRemainingMs: 7_200, cooldownTotalMs: 15_000 });
-    const count = screen.getByTestId("signal-countdown");
-    expect(count).toHaveTextContent("8");
-    expect(count).toHaveAttribute("aria-hidden", "true");
-    const ring = screen.getByTestId("signal-cooldown-ring");
     // 7.2 s of 15 s left: 48 % of the ring remains, so 52 of 100 path units are hidden.
-    expect(ring).toHaveAttribute("stroke-dashoffset", "52");
+    expect(screen.getByTestId("signal-cooldown-ring")).toHaveAttribute("stroke-dashoffset", "52");
     rerender(<I18nProvider><SignalButton state="cooldown" cooldownRemainingMs={1_000} cooldownTotalMs={15_000} onClick={() => {}} /></I18nProvider>);
-    expect(screen.getByTestId("signal-countdown")).toHaveTextContent("1");
     expect(screen.getByTestId("signal-cooldown-ring").getAttribute("stroke-dashoffset")).toBe(String(100 - (1_000 / 15_000) * 100));
   });
 

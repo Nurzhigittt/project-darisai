@@ -119,7 +119,7 @@
   align-items: center;
   justify-content: center;
   gap: 10px;
-  margin-top: 16px;
+  margin-top: 12px;
   border-radius: 12px;
   border: 0;
   color: #742444;
@@ -146,7 +146,7 @@
   margin-top: 10px;
 }
 .compactCode > span { color: var(--muted); font-size: 0.8125rem; font-weight: 600; }
-.compactCode strong { --join-tracking: 0.12em; color: var(--foreground); font-size: 2rem; font-weight: 700; letter-spacing: var(--join-tracking); }
+.compactCode strong { --join-tracking: 0.12em; margin-inline-end: calc(-1 * var(--join-tracking)); color: var(--foreground); font-size: 2rem; font-weight: 700; letter-spacing: var(--join-tracking); }
 .qrDetails { margin-top: 10px; border-top: 1px solid var(--border); }
 .qrDetails summary {
   display: flex;
@@ -163,25 +163,31 @@
   background: radial-gradient(ellipse at 10% 15%, rgb(37 116 85 / 0.3), transparent 58%), radial-gradient(ellipse at 90% 80%, rgb(46 88 134 / 0.5), transparent 60%), var(--background);
 }
 
+/* Two sizes only: the code and the QR are read from the back row; every other line shares one secondary size. */
 .presentationMain {
+  --present-secondary: clamp(1.25rem, 1.75vw, 1.625rem);
   display: grid;
   grid-template-areas: "heading qr" "code qr";
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  grid-template-rows: auto auto;
   align-content: center;
-  align-items: center;
   flex: 1;
   width: min(1240px, calc(100% - 80px));
   margin-inline: auto;
-  padding-block: 50px 80px;
-  gap: 30px 64px;
+  padding-block: 48px 72px;
+  gap: clamp(36px, 6vh, 64px) 72px;
 }
 
-.presentationHeading { grid-area: heading; }
-.presentationHeading h1 { margin-top: 22px; font-size: clamp(2.5rem, 4.8vw, 4.75rem); line-height: 1.08; letter-spacing: -0.02em; font-weight: 600; text-wrap: balance; overflow-wrap: anywhere; }
-.presentationQr { grid-area: qr; justify-self: center; width: min(100%, 410px); padding: clamp(20px, 3vw, 32px); border: 1px solid var(--border); border-radius: 20px; background: #fff; box-shadow: 0 28px 80px -36px rgb(18 44 52 / 0.45); }
+.presentationHeading { grid-area: heading; align-self: end; }
+.presentationHeading h1 { font-size: var(--present-secondary); line-height: 1.3; font-weight: 600; text-wrap: balance; overflow-wrap: anywhere; }
+.presentationSecondary { font-size: var(--present-secondary); line-height: 1.35; color: var(--muted); }
+.presentationHeading .presentationSecondary { margin-top: 4px; }
+.presentationQr { grid-area: qr; align-self: center; justify-self: center; width: min(100%, 420px); padding: clamp(20px, 3vw, 32px); border: 1px solid var(--border); border-radius: 20px; background: #fff; box-shadow: 0 28px 80px -36px rgb(18 44 52 / 0.45); }
 .presentationQr svg { display: block; width: 100%; height: auto; }
-.presentationCode { grid-area: code; }
-.presentationCodeValue { --join-tracking: 0.13em; font-size: clamp(2.5rem, 6.5vw, 5.5rem); line-height: 1.1; letter-spacing: var(--join-tracking); }
+.presentationCode { grid-area: code; align-self: start; }
+/* The trailing tracking after the last character is given back, so the code's edge lines up with the text around it. */
+.presentationCodeValue { --join-tracking: 0.12em; display: block; margin-top: 10px; margin-inline-end: calc(-1 * var(--join-tracking)); font-size: clamp(3.5rem, 8vw, 7rem); line-height: 1; font-weight: 600; letter-spacing: var(--join-tracking); }
+.presentationCode .presentationSecondary:last-child { margin-top: 24px; max-width: 32ch; }
 
 @media (max-width: 1023px) {
   .workspace { grid-template-columns: 1fr; }
@@ -211,8 +217,9 @@
   .orbStage { min-height: 440px; padding: 36px 18px 24px; }
   .aside { display: flex; }
   .invitation { padding: 24px 20px; }
-  .presentationMain { display: flex; flex-direction: column; width: min(100% - 40px, 560px); padding-block: 28px 40px; gap: 28px; text-align: center; }
-  .presentationHeading h1 { margin-top: 14px; font-size: clamp(2rem, 8vw, 3rem); }
-  .presentationQr { width: min(78vw, 310px); border-radius: 20px; }
-  .presentationCodeValue { font-size: clamp(2.5rem, 10vw, 4rem); }
+  .presentationMain { --present-secondary: 1.125rem; display: flex; flex-direction: column; align-items: center; width: min(100% - 40px, 560px); padding-block: 28px 40px; gap: 28px; text-align: center; }
+  .presentationHeading, .presentationCode { align-self: stretch; }
+  .presentationQr { width: min(78vw, 310px); }
+  .presentationCodeValue { font-size: clamp(2.75rem, 13vw, 4rem); }
+  .presentationCode .presentationSecondary:last-child { margin-inline: auto; }
 }

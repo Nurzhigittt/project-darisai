@@ -178,51 +178,30 @@ describe("ProfessorLiveScreen session handling", () => {
   });
 });
 
-describe("ProfessorLiveScreen keyboard shortcuts", () => {
-  it("pauses with P by physical key, in any keyboard layout", async () => {
+describe("ProfessorLiveScreen without keyboard shortcuts", () => {
+  it("ignores P, S and E and shows no key hints", async () => {
     signInProfessor();
-    const transport = stubFetch((url) =>
-      url.pathname.endsWith("/control")
-        ? json({ status: "paused", offset_ms: 1000, started_at: "2026-11-25T12:00:00Z", ended_at: null })
-        : json(lecture()));
-    render(ui());
+    const transport = stubFetch(() => json(lecture()));
+    const { container } = render(ui());
     await screen.findByRole("button", { name: label("prof.live.pause") });
-    // Russian layout: the P key types "з", but the physical key is still KeyP.
-    fireEvent.keyDown(window, { key: "з", code: "KeyP" });
-    await waitFor(() => expect(transport.mock.calls.some(([url]) => String(url).endsWith("/control"))).toBe(true));
-    const control = transport.mock.calls.find(([url]) => String(url).endsWith("/control"));
-    expect(JSON.parse(String(control?.[1]?.body))).toMatchObject({ action: "pause" });
+    for (const code of ["KeyP", "KeyS", "KeyE"]) fireEvent.keyDown(window, { key: code.slice(3).toLowerCase(), code });
+    expect(transport.mock.calls.some(([url]) => String(url).endsWith("/control"))).toBe(false);
+    expect(navigation.push).not.toHaveBeenCalled();
+    expect(document.querySelector("dialog[open]")).toBeNull();
+    expect(container.querySelector("kbd, [aria-keyshortcuts]")).toBeNull();
   });
 
-  it("only opens the end confirmation with E and ignores keys typed into fields", async () => {
+  it("asks before ending, starting on the safe choice", async () => {
     signInProfessor();
     const transport = stubFetch(() => json(lecture()));
     Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
       configurable: true, value: function (this: HTMLDialogElement) { this.setAttribute("open", ""); },
     });
     render(ui());
-    await screen.findByRole("button", { name: label("prof.live.pause") });
-    const field = document.createElement("input");
-    document.body.append(field);
-    fireEvent.keyDown(field, { key: "p", code: "KeyP" });
-    fireEvent.keyDown(field, { key: "e", code: "KeyE" });
-    expect(transport.mock.calls.some(([url]) => String(url).endsWith("/control"))).toBe(false);
-    expect(document.querySelector("dialog[open]")).toBeNull();
-    field.remove();
-    fireEvent.keyDown(window, { key: "e", code: "KeyE" });
+    fireEvent.click(await screen.findByTestId("end-lecture"));
     await waitFor(() => expect(document.querySelector("dialog[open]")).toHaveTextContent(label("prof.live.confirmEndTitle")));
     expect(transport.mock.calls.some(([url]) => String(url).endsWith("/control"))).toBe(false);
-    // The confirmation starts on the safe choice and says that ending is final.
     expect(document.activeElement).toHaveTextContent(label("common.cancel"));
     expect(document.querySelector("dialog[open]")).toHaveTextContent(label("prof.live.confirmEndBody"));
-  });
-
-  it("opens the presentation with S", async () => {
-    signInProfessor();
-    stubFetch(() => json(lecture()));
-    render(ui());
-    await screen.findByRole("button", { name: label("prof.live.pause") });
-    fireEvent.keyDown(window, { key: "s", code: "KeyS" });
-    expect(navigation.push).toHaveBeenCalledWith(`/p/${lectureId}/present`);
   });
 });

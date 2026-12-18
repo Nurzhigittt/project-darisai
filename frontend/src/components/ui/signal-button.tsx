@@ -58,11 +58,9 @@ export function SignalButton({
   const label =
     state === "sending"
       ? t("student.sending")
-      : state === "accepted"
+      : state === "accepted" || state === "cooldown"
         ? t("student.accepted")
-        : state === "cooldown"
-          ? t("student.readyAgain", { seconds: Math.max(1, Math.ceil(cooldownRemainingMs / 1000)) })
-          : state === "offline"
+        : state === "offline"
             ? t("student.signalOffline")
             : state === "paused"
               ? t("student.paused")
@@ -79,18 +77,14 @@ export function SignalButton({
     state === "cooldown"
       ? Math.max(0, Math.min(1, cooldownRemainingMs / Math.max(1, cooldownTotalMs)))
       : 0;
-  const seconds = Math.max(1, Math.ceil(cooldownRemainingMs / 1000));
   const icon =
     state === "sending" || state === "connecting" ? (
       <LoaderCircle aria-hidden className="size-12 animate-spin motion-reduce:animate-none" />
     ) : state === "accepted" ? (
       <Check aria-hidden className="size-16 motion-safe:animate-pop" strokeWidth={2.25} />
     ) : state === "cooldown" ? (
-      // The wait is read as a number, in the display face, inside the circle it unlocks.
-      <span aria-hidden data-testid="signal-countdown" className="flex items-baseline font-display font-semibold tabular-nums">
-        <span className="text-[clamp(3.5rem,17vw,5.25rem)] leading-none">{seconds}</span>
-        <span className="ml-1 text-xl font-medium opacity-70">{t("student.secondsUnit")}</span>
-      </span>
+      // No seconds are counted out: the check stays, and only the ring shows the wait running down.
+      <Check aria-hidden className="size-16" strokeWidth={2.25} />
     ) : state === "offline" ? (
       <WifiOff aria-hidden className="size-12" />
     ) : state === "paused" ? (

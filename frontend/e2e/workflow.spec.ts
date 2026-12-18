@@ -59,9 +59,11 @@ test("professor and student complete the Signal to Ripple workflow", async ({
   await expect(mySignals.getByRole("heading", { name: /My signals/ })).toBeVisible();
   await expect(mySignals.getByRole("listitem")).toHaveCount(1, { timeout: 15_000 });
   await expect(student.getByRole("button", { name: "My signals" })).toHaveCount(0);
-  // Then the button counts down inside the circle while a ring drains.
+  // Then the button waits with a draining ring and counts no seconds out on screen.
   await expect(student.getByTestId("signal-button")).toHaveAttribute("data-state", "cooldown", { timeout: 15_000 });
-  await expect(student.getByTestId("signal-countdown")).toHaveText(/^\d+/);
+  await expect(student.getByTestId("signal-cooldown-ring")).toBeVisible();
+  await expect(student.getByTestId("signal-countdown")).toHaveCount(0);
+  await expect(student.getByText(/\d+\s*s\b/)).toHaveCount(0);
   await expect(professor.getByTestId("ripple-unique")).toHaveText("1", {
     timeout: 15_000,
   });

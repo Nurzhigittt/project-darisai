@@ -32,13 +32,14 @@ export function LectureTabs({
     { id: "recs", href: `/brief/${lectureId}`, label: t("shell.tabs.recs"), available: status === "ended" },
   ];
   return (
-    <nav aria-label={t("shell.tabs.label")} className={cn("flex flex-wrap items-end gap-x-2 gap-y-1", className)}>
+    <nav aria-label={t("shell.tabs.label")} className={cn("flex flex-wrap items-stretch gap-x-2 gap-y-1", className)}>
       {tabs.map((tab) => {
         const active = tab.id === current;
         const locked = !tab.available && !active;
-        const base = "inline-flex min-h-11 items-center px-2 font-medium sm:px-3";
+        // Every tab is a column: its name on the top line, any reason under it, so names share one top edge.
+        const base = "inline-flex min-h-11 flex-col justify-start px-2 py-2.5 font-medium sm:px-3";
         if (locked) {
-          // The reason sits inside the disabled tab on the same line, so every tab shares one baseline.
+          // The reason sits inside the disabled tab, on its own line under the name.
           // Each tab says its own condition: results open at the start, recommendations at the end.
           const key = tab.id === "live" ? "liveEnded" : tab.id === "results" ? "afterStart" : "afterEnd";
           const reason = t(`shell.tabs.${key}`);
@@ -47,12 +48,10 @@ export function LectureTabs({
               key={tab.id}
               aria-disabled="true"
               title={reason}
-              className={cn(base, "cursor-not-allowed gap-1.5 text-control")}
+              className={cn(base, "cursor-not-allowed text-control")}
             >
-              <span>{tab.label}</span>
-              <span aria-hidden className="text-xs font-normal text-muted">
-                · {t(`shell.tabs.${key}Short`)}
-              </span>
+              <span className="leading-6">{tab.label}</span>
+              <span aria-hidden className="mt-0.5 font-sans text-xs font-normal leading-4 text-muted">{t(`shell.tabs.${key}Short`)}</span>
               <span className="sr-only">, {reason}</span>
             </span>
           );
@@ -69,7 +68,7 @@ export function LectureTabs({
                 : "text-muted hover:text-foreground",
             )}
           >
-            {tab.label}
+            <span className="leading-6">{tab.label}</span>
           </Link>
         );
       })}

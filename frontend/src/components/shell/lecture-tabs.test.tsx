@@ -28,6 +28,18 @@ describe("LectureTabs", () => {
     expect(screen.getByTitle(label("shell.tabs.afterEnd"))).toHaveTextContent(label("shell.tabs.recs"));
   });
 
+  it("puts the reason on its own line under the tab name, with no separator", () => {
+    render(<I18nProvider><LectureTabs lectureId={id} current="live" status="scheduled" /></I18nProvider>);
+    for (const [key, name] of [["afterStart", "results"], ["afterEnd", "recs"]]) {
+      const tab = screen.getByTitle(label(`shell.tabs.${key}`));
+      const [nameLine, reasonLine] = Array.from(tab.children);
+      expect(nameLine).toHaveTextContent(label(`shell.tabs.${name}`));
+      expect(reasonLine?.textContent).toBe(label(`shell.tabs.${key}Short`));
+      expect(tab).toHaveClass("flex-col");
+    }
+    expect(screen.getByRole("navigation")).not.toHaveTextContent("·");
+  });
+
   it("keeps the live tab open while the lecture runs", () => {
     render(<I18nProvider><LectureTabs lectureId={id} current="results" status="live" /></I18nProvider>);
     expect(screen.getByRole("link", { name: label("shell.tabs.live") })).toHaveAttribute("href", `/p/${id}`);

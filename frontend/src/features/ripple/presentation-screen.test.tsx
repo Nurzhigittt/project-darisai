@@ -47,7 +47,11 @@ describe("PresentationScreen", () => {
     render(ui());
     expect(await screen.findByRole("heading", { name: "Bernoulli's principle" })).toBeInTheDocument();
     expect(screen.getByText("ABC123")).toBeInTheDocument();
-    expect(screen.getByTestId("join-host")).toHaveTextContent("Open daris.example and enter this code");
+    // The screen speaks to the room: no site address and no technical notes, one hint under the code.
+    expect(screen.queryByTestId("join-host")).toBeNull();
+    expect(document.body).not.toHaveTextContent("daris.example");
+    expect(screen.getByText(label("prof.live.joinWays"))).toBeInTheDocument();
+    expect(screen.getByText(label("prof.live.joinWays"))).toHaveTextContent("Scan the QR code");
     expect(authorizationOf(transport.mock.calls[0])).toBe(`Bearer ${professorToken}`);
     expect(navigation.replace).not.toHaveBeenCalled();
   });
