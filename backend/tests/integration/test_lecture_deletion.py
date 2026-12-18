@@ -97,3 +97,23 @@ async def test_availability_true_then_false(async_app, make_lecture) -> None:
     ).status_code == 204
 
     assert (await http.get(url)).json() == {"lecture_id": str(lecture.id), "available": False}
+
+
+async def test_deleting_a_lecture_keeps_its_group(async_app, make_lecture) -> None:
+    http, ctx = async_app
+    auth, professor_id = await _professor(http)
+    lecture = await make_lecture(professor_id=professor_id)
+    group = (
+        await http.post("/api/v1/groups", headers=auth, json={"label": f"G-{uuid4().hex[:6]}"})
+    ).json()
+    await ctx.db.execute(
+        "INSERT INTO lecture_groups (lecture_id, group_id) VALUES ($1, $2::uuid)",
+        lecture.id,
+        group["id"],
+    )
+
+    response = await http.delete(f"/api/v1/lectures/{lecture.id}", headers=auth)
+
+    assert response.status_code == 204, response.text
+    listed = (await http.get("/api/v1/groups", headers=auth)).json()
+    assert next(item for item in listed if item["id"] == group["id"])["lecture_count"] == 0

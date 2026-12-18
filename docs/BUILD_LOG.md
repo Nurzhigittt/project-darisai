@@ -1260,3 +1260,19 @@ exit=0
 ```
 
 Visual check: API (uvicorn, a throwaway database) and `next start` on port 3000, driven with Playwright. Covered: the RU lecture list, the new-lecture dialog with the custom calendar, the scheduled lecture, and the join, confirm and wait screens on a phone. Also the live and ended student screens, in light and dark, on a phone and a desktop. E2E specs were not run.
+
+## Lecture groups merged with lecture deletion (18 December 2026, `feat/design-polish`)
+
+The four commits from the groups branch were cherry-picked onto the lecture deletion work (conflicts: the lectures router, the home screen, this log; contracts regenerated). Adjustments made while merging:
+
+- Deleting a lecture lowers the lecture count in the Groups panel; the group itself stays.
+- The course page passes its lectures to the new-lecture dialog, so the last groups are preselected there too.
+- The home sidebar moves below the lecture list under 1280 px: with the group column and the ⋯ menu the table spilled out of its panel (25 px in RU, 100 px in KK at 1024 px).
+
+```text
+ruff: All checks passed!   mypy: no issues found in 102 source files
+pytest -q: 417 passed
+pnpm lint, typecheck: clean   pnpm test: 437 passed   pnpm build: ran in the Docker image
+```
+
+On the rebuilt Compose stack (migration 600 applied): a two-group lecture, group choice and confirmation on a phone viewport, the signal screen, deletion and pruning. Per-group results are returned by the summary API but no screen shows them yet.

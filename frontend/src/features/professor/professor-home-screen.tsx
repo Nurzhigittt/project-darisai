@@ -239,7 +239,7 @@ export function ProfessorHomeScreen() {
             />
           </div>
         ) : loading ? (
-          <div className="mt-7 grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+          <div className="mt-7 grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
             <Skeleton className="h-72 w-full rounded-[20px]" />
             <Skeleton className="h-56 w-full rounded-[20px]" />
           </div>
@@ -290,7 +290,7 @@ export function ProfessorHomeScreen() {
               </section>
             ) : null}
 
-            <div className="mt-7 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+            <div className="mt-7 grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
               <section className="app-panel min-w-0 p-5 sm:p-7" aria-labelledby="recent-lectures">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <h2 id="recent-lectures" className="text-xl font-semibold">
@@ -383,7 +383,7 @@ export function ProfessorHomeScreen() {
                 )}
               </section>
 
-              <div className="grid min-w-0 gap-6 lg:sticky lg:top-24">
+              <div className="grid min-w-0 gap-6 xl:sticky xl:top-24">
               <aside className="app-panel app-panel-mint min-w-0 p-5 sm:p-6" aria-labelledby="courses-aside">
                 <div className="flex items-baseline justify-between gap-2">
                   <h2 id="courses-aside" className="text-xl font-semibold">{t("lectures.courses")}</h2>
@@ -454,7 +454,14 @@ export function ProfessorHomeScreen() {
         <DeleteLectureDialog
           lecture={deleting}
           onClose={() => setDeleting(null)}
-          onDeleted={(id) => setLectures((current) => current.filter((item) => item.lecture_id !== id))}
+          onDeleted={(id) => {
+            // The Groups panel counts lectures, so it follows the deletion without a reload.
+            const gone = new Set((deleting?.groups ?? []).map((group) => group.id));
+            setGroups((current) => current.map((group) => gone.has(group.id)
+              ? { ...group, lecture_count: Math.max(0, group.lecture_count - 1) }
+              : group));
+            setLectures((current) => current.filter((item) => item.lecture_id !== id));
+          }}
         />
         <NewLectureDialog
           open={newLectureOpen}
