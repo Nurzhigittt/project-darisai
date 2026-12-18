@@ -300,6 +300,20 @@ describe("ProfessorHomeScreen", () => {
       expect([closes.getHours(), closes.getMinutes()]).toEqual([23, 59]);
     });
 
+    it("lowers a group's lecture count when its lecture is deleted", async () => {
+      signInProfessor();
+      groupedApi((_url, init) => init.method === "DELETE" ? new Response(null, { status: 204 }) : undefined);
+      render(ui());
+      const aside = await screen.findByRole("complementary", { name: label("groups.title") });
+      const rowOf = (name: string) => within(aside).getByText(name).closest("li") as HTMLElement;
+      expect(rowOf("IS-21")).toHaveTextContent("2 lectures");
+      fireEvent.click(screen.getByRole("button", { name: "More actions for “Stream lecture”" }));
+      fireEvent.click(screen.getByRole("menuitem", { name: label("lectures.delete") }));
+      fireEvent.click(screen.getByRole("button", { name: label("lectures.delete.confirm") }));
+      await waitFor(() => expect(rowOf("IS-21")).toHaveTextContent("1 lecture"));
+      expect(rowOf("IS-22")).toHaveTextContent("0 lectures");
+    });
+
     it("sets a custom closing day and time from the calendar", async () => {
       signInProfessor();
       groupedApi();

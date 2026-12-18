@@ -121,6 +121,7 @@ export function CourseScreen({ courseId }: { courseId: string }) {
               onClose={() => setNewLectureOpen(false)}
               courses={data.courses}
               courseId={courseId}
+              lectures={lectures}
             />
           </>
         )}
