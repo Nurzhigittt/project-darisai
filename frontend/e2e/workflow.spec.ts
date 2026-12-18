@@ -7,7 +7,8 @@ test("professor and student complete the Signal to Ripple workflow", async ({
   browser,
 }) => {
   const professorContext = await browser.newContext();
-  const studentContext = await browser.newContext();
+  // The student is on a narrow phone, where a caption that wraps would push the page down.
+  const studentContext = await browser.newContext({ viewport: { width: 320, height: 800 } });
   const professor = await professorContext.newPage();
   const student = await studentContext.newPage();
 
@@ -50,6 +51,8 @@ test("professor and student complete the Signal to Ripple workflow", async ({
   await expect(student.getByText("No name or account. Your name is never sent.")).toHaveCount(1);
   await expect(student.locator('main a[href="/privacy"]')).toHaveCount(0);
 
+  const mySignalsTop = async () => (await student.getByTestId("my-signals").boundingBox())?.y;
+  const topBefore = await mySignalsTop();
   await student.getByTestId("signal-button").click();
   await expect(student.getByText("Signal received").first()).toBeVisible({
     timeout: 15_000,
@@ -59,11 +62,16 @@ test("professor and student complete the Signal to Ripple workflow", async ({
   await expect(mySignals.getByRole("heading", { name: /My signals/ })).toBeVisible();
   await expect(mySignals.getByRole("listitem")).toHaveCount(1, { timeout: 15_000 });
   await expect(student.getByRole("button", { name: "My signals" })).toHaveCount(0);
-  // Then the button waits with a draining ring and counts no seconds out on screen.
+  // Then the ring drains inside the circle while the caption under it counts the seconds, on one line.
   await expect(student.getByTestId("signal-button")).toHaveAttribute("data-state", "cooldown", { timeout: 15_000 });
   await expect(student.getByTestId("signal-cooldown-ring")).toBeVisible();
   await expect(student.getByTestId("signal-countdown")).toHaveCount(0);
-  await expect(student.getByText(/\d+\s*s\b/)).toHaveCount(0);
+  const caption = student.getByTestId("signal-caption");
+  await expect(caption).toHaveText(/^Ready again in \d+ s$/);
+  const lines = await caption.evaluate((el) => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight));
+  expect(lines).toBeLessThan(1.5);
+  // Nothing under the button moved between the tap and the countdown.
+  expect(await mySignalsTop()).toBe(topBefore);
   await expect(professor.getByTestId("ripple-unique")).toHaveText("1", {
     timeout: 15_000,
   });

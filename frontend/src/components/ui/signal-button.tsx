@@ -58,9 +58,11 @@ export function SignalButton({
   const label =
     state === "sending"
       ? t("student.sending")
-      : state === "accepted" || state === "cooldown"
+      : state === "accepted"
         ? t("student.accepted")
-        : state === "offline"
+        : state === "cooldown"
+          ? t("student.readyAgain", { seconds: Math.max(1, Math.ceil(cooldownRemainingMs / 1000)) })
+          : state === "offline"
             ? t("student.signalOffline")
             : state === "paused"
               ? t("student.paused")
@@ -83,7 +85,7 @@ export function SignalButton({
     ) : state === "accepted" ? (
       <Check aria-hidden className="size-16 motion-safe:animate-pop" strokeWidth={2.25} />
     ) : state === "cooldown" ? (
-      // No seconds are counted out: the check stays, and only the ring shows the wait running down.
+      // The circle keeps the check and the draining ring; the seconds are counted in the caption under it.
       <Check aria-hidden className="size-16" strokeWidth={2.25} />
     ) : state === "offline" ? (
       <WifiOff aria-hidden className="size-12" />
@@ -163,9 +165,15 @@ export function SignalButton({
         </span>
       </button>
       </div>
+      {/* Every state of a tap (ready, sending, received, counting down) is one line, so the caption never
+          grows a line mid-countdown and nothing under it moves. Only the long offline and error notes wrap. */}
       <p
         aria-hidden
-        className="mt-6 max-w-[18rem] text-balance text-center text-[clamp(1.25rem,4.8vw,1.6rem)] font-semibold leading-tight"
+        data-testid="signal-caption"
+        className={cn(
+          "mt-6 text-center text-[clamp(1.125rem,4.8vw,1.6rem)] font-semibold leading-tight tabular-nums",
+          state === "offline" || state === "error" ? "max-w-[18rem] text-balance" : "whitespace-nowrap",
+        )}
       >
         {label}
       </p>

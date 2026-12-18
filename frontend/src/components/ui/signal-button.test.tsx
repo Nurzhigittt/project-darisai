@@ -34,14 +34,19 @@ describe("SignalButton", () => {
     );
   });
 
-  it("shows a disabled cooldown without counting seconds out loud or on screen", () => {
+  it("counts the cooldown in the line under the circle, not inside it", () => {
     const onClick = vi.fn();
-    const { container } = renderButton({ state: "cooldown", cooldownRemainingMs: 8_000, cooldownTotalMs: 15_000, onClick });
+    renderButton({ state: "cooldown", cooldownRemainingMs: 8_000, cooldownTotalMs: 15_000, onClick });
     const button = screen.getByTestId("signal-button");
     expect(button).toHaveAttribute("aria-disabled", "true");
-    expect(button).toHaveAccessibleName("Signal received");
+    expect(button).toHaveAccessibleName("Ready again in 8 s");
+    // The circle holds the check and the ring only; the seconds live in the caption.
     expect(screen.queryByTestId("signal-countdown")).toBeNull();
-    expect(container.textContent).not.toMatch(/\d/);
+    expect(Array.from(button.childNodes).filter((node) => !(node instanceof Element && node.querySelector(".sr-only"))).map((node) => node.textContent).join("")).not.toMatch(/\d/);
+    const caption = screen.getByTestId("signal-caption");
+    expect(caption).toHaveTextContent("Ready again in 8 s");
+    // One line, whatever the language: the caption never wraps, and its digits keep one width.
+    expect(caption).toHaveClass("whitespace-nowrap", "tabular-nums");
     fireEvent.click(button);
     expect(onClick).not.toHaveBeenCalled();
   });

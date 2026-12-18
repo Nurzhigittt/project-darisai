@@ -434,7 +434,9 @@ export function StudentLectureScreen({ lectureId }: { lectureId: string }) {
                 <ShieldCheck aria-hidden className="size-4 shrink-0 text-good" />
                 {t("student.privacy")}
               </p>
-              <div aria-live="polite" className="mt-3 min-h-8 max-w-md text-center">
+              {/* Room for two lines is kept from the start: the note after a tap wraps on a narrow phone,
+                  and it must not push the page down while the caption counts. */}
+              <div aria-live="polite" className="mt-3 min-h-10 max-w-md text-center leading-5">
                 {feedback ? (
                   <p
                     className={
