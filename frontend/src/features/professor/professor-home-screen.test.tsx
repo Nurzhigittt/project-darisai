@@ -221,3 +221,67 @@ describe("ProfessorHomeScreen", () => {
     expect(transport.mock.calls.some(([, init]) => (init as RequestInit | undefined)?.method === "POST")).toBe(false);
   });
 });
+
+describe("deleting a finished lecture", () => {
+  const liveLecture = { ...lectures[0], lecture_id: "33333333-3333-4333-8333-333333333333", title: "Running lecture", status: "live" } as Lecture;
+  const more = "More actions for “Bernoulli's principle”";
+  const deletes = (transport: ReturnType<typeof api>) =>
+    transport.mock.calls.filter((call) => (call[1] as RequestInit | undefined)?.method === "DELETE");
+
+  async function askToDelete() {
+    fireEvent.click(await screen.findByRole("button", { name: more }));
+    fireEvent.click(screen.getByRole("menuitem", { name: label("lectures.delete") }));
+    return screen.getByRole("dialog", { name: label("lectures.delete.title") });
+  }
+  const confirm = () => fireEvent.click(screen.getByRole("button", { name: label("lectures.delete.confirm") }));
+
+  it("offers delete only for ended lectures", async () => {
+    signInProfessor();
+    api((url) => url.pathname === "/api/v1/lectures" ? json([...lectures, liveLecture]) : undefined);
+    render(ui());
+    expect(await screen.findByRole("button", { name: more })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "More actions for “Running lecture”" })).not.toBeInTheDocument();
+  });
+
+  it("deletes after confirmation and drops the row", async () => {
+    signInProfessor();
+    const transport = api((_url, init) => init.method === "DELETE" ? new Response(null, { status: 204 }) : undefined);
+    render(ui());
+    await askToDelete();
+    confirm();
+    await waitFor(() => expect(screen.queryByText("Bernoulli's principle")).not.toBeInTheDocument());
+    expect(deletes(transport)).toHaveLength(1);
+    expect(String(deletes(transport)[0]?.[0])).toContain(`/api/v1/lectures/${lectureId}`);
+    expect(screen.getByText(label("lectures.delete.done"))).toBeInTheDocument();
+  });
+
+  it("keeps the lecture when cancelled", async () => {
+    signInProfessor();
+    const transport = api();
+    render(ui());
+    await askToDelete();
+    fireEvent.click(screen.getByRole("button", { name: label("lectures.delete.keep") }));
+    expect(deletes(transport)).toHaveLength(0);
+    expect(screen.getByText("Bernoulli's principle")).toBeInTheDocument();
+  });
+
+  it("treats 404 as already deleted", async () => {
+    signInProfessor();
+    api((_url, init) => init.method === "DELETE" ? apiFailure(404) : undefined);
+    render(ui());
+    await askToDelete();
+    confirm();
+    await waitFor(() => expect(screen.queryByText("Bernoulli's principle")).not.toBeInTheDocument());
+    expect(screen.queryByText(label("lectures.delete.failed"))).not.toBeInTheDocument();
+  });
+
+  it("keeps the row and reports failure on a server error", async () => {
+    signInProfessor();
+    api((_url, init) => init.method === "DELETE" ? apiFailure(500) : undefined);
+    render(ui());
+    await askToDelete();
+    confirm();
+    expect(await screen.findByText(label("lectures.delete.failed"))).toBeInTheDocument();
+    expect(screen.getAllByText("Bernoulli's principle").length).toBeGreaterThan(0);
+  });
+});
