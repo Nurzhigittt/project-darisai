@@ -1207,6 +1207,24 @@ API changes are additive: `DELETE /api/v1/lectures/{id}` (owner only, `ended` le
 - Student devices erase a deleted lecture the next time they open My materials, All cards, or that lecture's review or materials page while online — not instantly. Only an explicit `available: false` erases anything.
 - My materials table: column widths rebalanced and the «reviewed» / «until» lines wrap inside their cells (they spilled at 1024 px, and in Kazakh at every width).
 
+
+## Lecture groups, review closing time and group choice at join (branch `claude/project-thread-e5nj8p`, 18 December 2026)
+
+Mockups: the professor and student canvases Ram approved in the project thread. API change is additive (contracts regenerated):
+
+- `GET/POST /api/v1/groups`, `PUT /api/v1/lectures/{id}/groups` (scheduled lectures only, else 409 `GROUPS_LOCKED`).
+- `POST /api/v1/lectures` takes `group_ids` and `replay_closes_at`. Lectures, the join preview and summaries carry `groups`.
+- `POST /api/v1/join` takes `group_id`. With several groups and none given it answers 422 `GROUP_REQUIRED`.
+- Migration `600_lecture_groups.sql` adds `class_groups` (professor-owned label only), `lecture_groups` (per-group aggregate counts) and `lectures.replay_closes_at`. Both tables are in the privacy allowlist with their purpose. A group is a label, never a member list. Per-group counts are aggregates and are hidden below 3 participants.
+
+Frontend:
+
+- Lecture list: a Group column, a group filter, and a Groups panel with lecture counts and "add group".
+- New lecture: several groups per lecture (the course's last groups preselected), and the review window. The window is 1 day, 3 days, a week or custom: a month calendar, a time field and 12:00 / 18:00 / 23:59.
+- Lecture before the start: pick the groups (fixed after the start). The join panel has code tiles, a copy button as wide as the code, the link and "Show on screen".
+- Join: with several groups the student picks one, then confirms with a 5-second ring and Cancel. The lecture then opens on the existing `/s/{id}` signal screen.
+- Student lecture screen: quiet op-art rings behind the signal button while the lecture runs and after it ends (static under reduced motion). "Lecture ended" sits as a pill under the course name.
+
 ```text
 $ cd backend && ruff check app tests
 All checks passed!
@@ -1228,3 +1246,17 @@ On the rebuilt Compose stack (Playwright, scratch scripts): no cell or header of
 Final widths differ from the plan (lecture 23 %, cards 10 % with tighter padding, not 25 % / 8 %): with 8 % the Kazakh «Карточкалар» header ran into «Талдау». The availability limit is 300 requests per minute per IP, so a whole class behind one NAT can hit it; devices then keep their data and ask again on the next visit.
 
 Commits: `da2c5f4` (API), `680fa05` (professor UI), `d160e75` (student pruning), `75c0c32` (table).
+
+
+$ pytest -q
+409 passed, 1 warning in 50.70s
+$ cd ../frontend && pnpm lint && pnpm typecheck
+exit=0
+$ pnpm test
+ Test Files  50 passed (50)
+      Tests  417 passed (417)
+$ pnpm build
+exit=0
+```
+
+Visual check: API (uvicorn, a throwaway database) and `next start` on port 3000, driven with Playwright. Covered: the RU lecture list, the new-lecture dialog with the custom calendar, the scheduled lecture, and the join, confirm and wait screens on a phone. Also the live and ended student screens, in light and dark, on a phone and a desktop. E2E specs were not run.

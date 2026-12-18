@@ -3,6 +3,9 @@ import type { components } from "./types.gen";
 export type ProfessorLoginResponse = components["schemas"]["ProfessorLoginResponse"];
 export type Course = components["schemas"]["CourseOut"];
 export type Lecture = components["schemas"]["LectureOut"];
+export type Group = components["schemas"]["GroupOut"];
+export type GroupRef = components["schemas"]["GroupRef"];
+export type GroupSummary = components["schemas"]["GroupSummary"];
 export type JoinPreview = components["schemas"]["JoinPreview"];
 export type JoinResponse = components["schemas"]["JoinResponse"];
 export type Heatmap = components["schemas"]["HeatmapResponse"];
@@ -142,9 +145,32 @@ export const api = {
       body: { title },
     }),
 
+  listGroups: (token: string, signal?: AbortSignal) =>
+    request<Group[]>("/api/v1/groups", { token, signal }),
+
+  createGroup: (token: string, label: string) =>
+    request<Group>("/api/v1/groups", {
+      method: "POST",
+      token,
+      body: { label },
+    }),
+
+  setLectureGroups: (token: string, lectureId: string, groupIds: string[]) =>
+    request<Lecture>(`/api/v1/lectures/${lectureId}/groups`, {
+      method: "PUT",
+      token,
+      body: { group_ids: groupIds },
+    }),
+
   createLecture: (
     token: string,
-    body: { course_id: string; title: string; language: "en" | "ru" | "kk" },
+    body: {
+      course_id: string;
+      title: string;
+      language: "en" | "ru" | "kk";
+      group_ids?: string[];
+      replay_closes_at?: string | null;
+    },
   ) =>
     request<Lecture>("/api/v1/lectures", {
       method: "POST",
@@ -184,10 +210,10 @@ export const api = {
   previewJoin: (code: string) =>
     request<JoinPreview>(`/api/v1/join/${encodeURIComponent(code)}/preview`),
 
-  join: (code: string) =>
+  join: (code: string, groupId?: string | null) =>
     request<JoinResponse>("/api/v1/join", {
       method: "POST",
-      body: { join_code: code },
+      body: groupId ? { join_code: code, group_id: groupId } : { join_code: code },
     }),
 
   getStatus: () => request<Status>("/api/v1/status"),

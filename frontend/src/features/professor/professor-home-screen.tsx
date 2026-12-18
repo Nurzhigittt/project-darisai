@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Pause, Plus, Radio, Search } from "lucide-react";
+import { ArrowRight, Pause, Plus, Radio, Search, Users } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 
@@ -15,10 +15,12 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
+import { GroupChip } from "@/features/groups/group-chip";
 import {
   api,
   ApiError,
   type Course,
+  type Group,
   type Lecture,
 } from "@/lib/api/client";
 import type { ProfessorSession } from "@/lib/auth/professor";
@@ -54,18 +56,29 @@ export function ProfessorHomeScreen() {
   const [query, setQuery] = useState("");
   const [courseFilter, setCourseFilter] = useState("");
   const [deleting, setDeleting] = useState<Lecture | null>(null);
+  const [groups, setGroups] = useState<Group[]>([]);
+  const [groupFilter, setGroupFilter] = useState("");
+  const [groupLabel, setGroupLabel] = useState("");
+  const [groupLabelError, setGroupLabelError] = useState<string | null>(null);
+  const [creatingGroup, setCreatingGroup] = useState(false);
 
   const load = useCallback(
     async (activeSession: ProfessorSession) => {
       setLoading(true);
       setError(false);
       try {
-        const [courseList, lectureList] = await Promise.all([
+        const [courseList, lectureList, groupList] = await Promise.all([
           api.listCourses(activeSession.accessToken),
           api.listLectures(activeSession.accessToken),
+          // Groups only add to the page: the lectures still show if this one list fails.
+          api.listGroups(activeSession.accessToken).catch((caught: unknown) => {
+            if (caught instanceof ApiError && caught.status === 401) throw caught;
+            return [] as Group[];
+          }),
         ]);
         setCourses(courseList);
         setLectures(lectureList);
+        setGroups(groupList);
         setCourseId((current) => current || courseList[0]?.id || "");
       } catch (caught) {
         if (handleUnauthorized(caught)) return;
@@ -116,17 +129,49 @@ export function ProfessorHomeScreen() {
     }
   }
 
+  async function createGroup(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!session) return;
+    const label = groupLabel.split(/\s+/).filter(Boolean).join(" ");
+    if (!label) {
+      setGroupLabelError(t("groups.labelRequired"));
+      return;
+    }
+    setCreatingGroup(true);
+    try {
+      const group = await api.createGroup(session.accessToken, label);
+      addGroup(group);
+      setGroupLabel("");
+      push({ title: t("groups.created", { label: group.label }), tone: "success" });
+    } catch (caught) {
+      handleApiError(caught);
+    } finally {
+      setCreatingGroup(false);
+    }
+  }
+
+  function addGroup(group: Group) {
+    setGroups((current) => (current.some((item) => item.id === group.id) ? current : [...current, group]));
+  }
+
   const liveLecture = useMemo(
     () => lectures.find((lecture) => lecture.status === "live" || lecture.status === "paused") ?? null,
     [lectures],
   );
-  const filtering = query.trim().length > 0 || courseFilter !== "";
+  const filtering = query.trim().length > 0 || courseFilter !== "" || groupFilter !== "";
   const filteredLectures = useMemo(() => {
     const needle = query.trim().toLocaleLowerCase();
     return lectures.filter((lecture) =>
       (!courseFilter || lecture.course_id === courseFilter) &&
+      (!groupFilter || (lecture.groups ?? []).some((group) => group.id === groupFilter)) &&
       (!needle || `${lecture.title} ${lecture.course_title ?? ""}`.toLocaleLowerCase().includes(needle)));
-  }, [lectures, query, courseFilter]);
+  }, [lectures, query, courseFilter, groupFilter]);
+  // The group column and filter appear once any lecture names a group.
+  const showGroups = useMemo(() => lectures.some((lecture) => (lecture.groups?.length ?? 0) > 0), [lectures]);
+  const filterGroups = useMemo(
+    () => groups.filter((group) => lectures.some((lecture) => lecture.groups?.some((item) => item.id === group.id))),
+    [groups, lectures],
+  );
   const lecturesByCourse = useMemo(() => {
     const counts = new Map<string, number>();
     for (const lecture of lectures) counts.set(lecture.course_id, (counts.get(lecture.course_id) ?? 0) + 1);
@@ -280,6 +325,32 @@ export function ProfessorHomeScreen() {
                     </p>
                   </div>
                 ) : null}
+                {showGroups && filterGroups.length > 1 ? (
+                  <div className="mt-4 flex flex-wrap items-center gap-2">
+                    <span id="group-filter" className="text-sm text-muted">{t("groups.filter")}</span>
+                    <div role="group" aria-labelledby="group-filter" className="flex flex-wrap gap-1 rounded-xl border border-border bg-background/60 p-1">
+                      {[{ id: "", label: t("groups.filter.all") }, ...filterGroups].map((group) => (
+                        <button
+                          key={group.id || "all"}
+                          type="button"
+                          aria-pressed={groupFilter === group.id}
+                          onClick={() => setGroupFilter(group.id)}
+                          className={cn(
+                            "min-h-9 rounded-lg px-3 text-sm font-medium transition-colors",
+                            groupFilter === group.id ? "bg-primary-soft text-primary-strong" : "text-muted hover:text-foreground",
+                          )}
+                        >
+                          {group.label}
+                        </button>
+                      ))}
+                    </div>
+                    {lectures.length < FILTER_FROM ? (
+                      <p className="sr-only" aria-live="polite">
+                        {filtering ? t("lectures.matches", { count: filteredLectures.length }) : ""}
+                      </p>
+                    ) : null}
+                  </div>
+                ) : null}
                 {lectures.length === 0 ? (
                   <div className="mt-6 rounded-2xl border border-dashed border-control p-6 text-center">
                     <p className="font-semibold">{t("lectures.emptyTitle")}</p>
@@ -293,15 +364,15 @@ export function ProfessorHomeScreen() {
                   filtering && filteredLectures.length === 0 ? (
                     <div className="mt-6 text-center">
                       <p className="text-sm text-muted">{t("lectures.noMatch")}</p>
-                      <Button variant="ghost" className="mt-2" onClick={() => { setQuery(""); setCourseFilter(""); }}>
+                      <Button variant="ghost" className="mt-2" onClick={() => { setQuery(""); setCourseFilter(""); setGroupFilter(""); }}>
                         {t("lectures.clearFilters")}
                       </Button>
                     </div>
                   ) : filtering ? (
-                    <LectureTable lectures={filteredLectures} onDelete={setDeleting} />
+                    <LectureTable lectures={filteredLectures} showGroups={showGroups} onDelete={setDeleting} />
                   ) : (
                   <>
-                    <LectureTable lectures={showAllLectures ? lectures : lectures.slice(0, RECENT_LIMIT)} onDelete={setDeleting} />
+                    <LectureTable lectures={showAllLectures ? lectures : lectures.slice(0, RECENT_LIMIT)} showGroups={showGroups} onDelete={setDeleting} />
                     {!showAllLectures && lectures.length > RECENT_LIMIT ? (
                       <Button variant="ghost" className="mt-3 w-full" onClick={() => setShowAllLectures(true)}>
                         {t("lectures.showAll", { count: lectures.length })}
@@ -312,7 +383,8 @@ export function ProfessorHomeScreen() {
                 )}
               </section>
 
-              <aside className="app-panel app-panel-mint min-w-0 p-5 sm:p-6 lg:sticky lg:top-24" aria-labelledby="courses-aside">
+              <div className="grid min-w-0 gap-6 lg:sticky lg:top-24">
+              <aside className="app-panel app-panel-mint min-w-0 p-5 sm:p-6" aria-labelledby="courses-aside">
                 <div className="flex items-baseline justify-between gap-2">
                   <h2 id="courses-aside" className="text-xl font-semibold">{t("lectures.courses")}</h2>
                   <Link href="/courses" className="min-h-11 content-center rounded-lg px-2 text-sm font-semibold text-primary hover:underline">
@@ -339,6 +411,42 @@ export function ProfessorHomeScreen() {
                 </ul>
                 <div className="mt-4 border-t border-border pt-4">{courseForm(true)}</div>
               </aside>
+
+              <aside className="app-panel min-w-0 p-5 sm:p-6" aria-labelledby="groups-aside">
+                <h2 id="groups-aside" className="text-xl font-semibold">{t("groups.title")}</h2>
+                <p className="mt-1 text-sm leading-6 text-muted">{t("groups.hint")}</p>
+                {groups.length > 0 ? (
+                  <ul className="mt-3 divide-y divide-border">
+                    {groups.map((group) => (
+                      <li key={group.id} className="flex min-h-12 items-center justify-between gap-3 py-2">
+                        <span className="flex min-w-0 items-center gap-2 font-semibold">
+                          <Users aria-hidden className="size-4 shrink-0 text-good-ink" />
+                          <span className="break-words">{group.label}</span>
+                        </span>
+                        <span className="shrink-0 text-sm text-muted">{tn("shell.count.lectures", group.lecture_count)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+                <form onSubmit={createGroup} noValidate className="mt-4 grid gap-3 border-t border-border pt-4">
+                  <Input
+                    label={t("groups.newLabel")}
+                    value={groupLabel}
+                    onChange={(event) => {
+                      setGroupLabel(event.target.value);
+                      setGroupLabelError(null);
+                    }}
+                    error={groupLabelError}
+                    placeholder={t("groups.example")}
+                    maxLength={40}
+                  />
+                  <Button type="submit" variant="secondary" loading={creatingGroup} className="min-h-12">
+                    <Plus aria-hidden className="size-4" />
+                    {t("groups.add")}
+                  </Button>
+                </form>
+              </aside>
+              </div>
             </div>
           </>
         )}
@@ -353,13 +461,16 @@ export function ProfessorHomeScreen() {
           onClose={() => setNewLectureOpen(false)}
           courses={courses}
           courseId={courseId}
+          groups={groups}
+          lectures={lectures}
+          onGroupCreated={addGroup}
         />
       </main>
     </div>
   );
 }
 
-function LectureTable({ lectures, onDelete }: { lectures: Lecture[]; onDelete: (lecture: Lecture) => void }) {
+function LectureTable({ lectures, showGroups, onDelete }: { lectures: Lecture[]; showGroups: boolean; onDelete: (lecture: Lecture) => void }) {
   const { t, locale } = useI18n();
   return (
     <div className="mt-4">
@@ -367,6 +478,7 @@ function LectureTable({ lectures, onDelete }: { lectures: Lecture[]; onDelete: (
         <thead className="max-md:sr-only">
           <tr className="border-b border-border text-sm text-muted">
             <th scope="col" className="py-2 pr-4 font-medium">{t("lectures.colLecture")}</th>
+            {showGroups ? <th scope="col" className="py-2 pr-4 font-medium">{t("groups.col")}</th> : null}
             <th scope="col" className="py-2 pr-4 font-medium">{t("lectures.colResult")}</th>
             <th scope="col" className="py-2 pr-4 font-medium">{t("lectures.colDate")}</th>
             <th scope="col" className="py-2 text-right font-medium">
@@ -399,6 +511,17 @@ function LectureTable({ lectures, onDelete }: { lectures: Lecture[]; onDelete: (
                     ) : null}
                   </span>
                 </td>
+                {showGroups ? (
+                  <td className="py-3.5 pr-4 max-md:p-0">
+                    {(lecture.groups?.length ?? 0) > 0 ? (
+                      <span className="flex flex-wrap gap-1.5">
+                        {lecture.groups?.map((group) => <GroupChip key={group.id} label={group.label} />)}
+                      </span>
+                    ) : (
+                      <span className="text-sm text-muted max-md:hidden">{t("groups.none")}</span>
+                    )}
+                  </td>
+                ) : null}
                 <td className="py-3.5 pr-4 text-sm max-md:p-0">
                   <LectureResult lecture={lecture} />
                 </td>

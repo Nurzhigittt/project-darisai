@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ProfessorHomeScreen } from "@/features/professor/professor-home-screen";
@@ -30,6 +30,7 @@ function api(overrides?: (url: URL, init: RequestInit) => Response | undefined) 
     const custom = overrides?.(url, init);
     if (custom) return custom;
     if (url.pathname === "/api/v1/courses") return json(courses);
+    if (url.pathname === "/api/v1/groups" && (init.method ?? "GET") === "GET") return json([]);
     if (url.pathname === "/api/v1/lectures" && (init.method ?? "GET") === "GET") return json(lectures);
     return apiFailure(404);
   });
@@ -62,7 +63,7 @@ describe("ProfessorHomeScreen", () => {
     const transport = api();
     render(ui());
     expect(await screen.findByText("Bernoulli's principle")).toBeInTheDocument();
-    expect(transport).toHaveBeenCalledTimes(2);
+    expect(transport).toHaveBeenCalledTimes(3);
     for (const call of transport.mock.calls) expect(authorizationOf(call)).toBe(`Bearer ${professorToken}`);
     expect(navigation.replace).not.toHaveBeenCalled();
   });
@@ -219,6 +220,106 @@ describe("ProfessorHomeScreen", () => {
     fireEvent.click(screen.getByRole("button", { name: label("lectures.createCourse") }));
     expect(await screen.findByText(label("form.minTwo"))).toBeInTheDocument();
     expect(transport.mock.calls.some(([, init]) => (init as RequestInit | undefined)?.method === "POST")).toBe(false);
+  });
+
+  describe("groups", () => {
+    const is21 = { id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1", label: "IS-21" };
+    const is22 = { id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2", label: "IS-22" };
+    const groupList = [
+      { ...is21, lecture_count: 2, created_at: "2026-11-01T12:00:00Z" },
+      { ...is22, lecture_count: 1, created_at: "2026-11-01T12:00:00Z" },
+    ];
+    const grouped = [
+      { ...lectures[0], lecture_id: "00000000-0000-4000-8000-000000000001", title: "Stream lecture", groups: [is21, is22] },
+      { ...lectures[0], lecture_id: "00000000-0000-4000-8000-000000000002", title: "Only IS-21", groups: [is21] },
+      { ...lectures[0], lecture_id: "00000000-0000-4000-8000-000000000003", title: "No group yet", groups: [] },
+    ];
+
+    function groupedApi(extra?: (url: URL, init: RequestInit) => Response | undefined) {
+      return api((url, init) => {
+        const custom = extra?.(url, init);
+        if (custom) return custom;
+        if (url.pathname === "/api/v1/lectures" && (init.method ?? "GET") === "GET") return json(grouped);
+        if (url.pathname === "/api/v1/groups" && (init.method ?? "GET") === "GET") return json(groupList);
+        return undefined;
+      });
+    }
+
+    it("shows each lecture's groups and filters the list by group", async () => {
+      signInProfessor();
+      groupedApi();
+      render(ui());
+      expect(await screen.findByRole("columnheader", { name: label("groups.col") })).toBeInTheDocument();
+      expect(screen.getByText(label("groups.none"))).toBeInTheDocument();
+      const filter = screen.getByRole("group", { name: label("groups.filter") });
+      expect(within(filter).getByRole("button", { name: label("groups.filter.all") })).toHaveAttribute("aria-pressed", "true");
+      fireEvent.click(within(filter).getByRole("button", { name: "IS-22" }));
+      expect(within(filter).getByRole("button", { name: "IS-22" })).toHaveAttribute("aria-pressed", "true");
+      expect(screen.getByText("Stream lecture")).toBeInTheDocument();
+      expect(screen.queryByText("Only IS-21")).not.toBeInTheDocument();
+      expect(screen.queryByText("No group yet")).not.toBeInTheDocument();
+    });
+
+    it("lists the groups with their lecture counts and adds a new one", async () => {
+      signInProfessor();
+      const created = { id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3", label: "IS-23", lecture_count: 0, created_at: "2026-11-01T12:00:00Z" };
+      const transport = groupedApi((url, init) => url.pathname === "/api/v1/groups" && init.method === "POST" ? json(created, 201) : undefined);
+      render(ui());
+      const aside = await screen.findByRole("complementary", { name: label("groups.title") });
+      expect(within(aside).getByText("IS-21")).toBeInTheDocument();
+      fireEvent.change(within(aside).getByLabelText(label("groups.newLabel")), { target: { value: "  IS-23 " } });
+      fireEvent.click(within(aside).getByRole("button", { name: label("groups.add") }));
+      expect(await within(aside).findByText("IS-23")).toBeInTheDocument();
+      const post = transport.mock.calls.find(([url, init]) => String(url).endsWith("/api/v1/groups") && (init as RequestInit).method === "POST");
+      expect(JSON.parse(String((post?.[1] as RequestInit).body))).toEqual({ label: "IS-23" });
+    });
+
+    it("starts a new lecture with the course's last groups and a three-day review", async () => {
+      signInProfessor();
+      const transport = groupedApi((url, init) => url.pathname === "/api/v1/lectures" && init.method === "POST"
+        ? json({ ...lectures[0], lecture_id: "33333333-3333-4333-8333-333333333333" }, 201) : undefined);
+      render(ui());
+      await screen.findByText("Stream lecture");
+      fireEvent.click(screen.getByRole("button", { name: label("prof.home.new") }));
+      const dialog = screen.getByRole("dialog");
+      const picker = within(dialog).getByRole("group", { name: new RegExp(label("groups.many")) });
+      expect(within(picker).getByRole("button", { name: "IS-21" })).toHaveAttribute("aria-pressed", "true");
+      expect(within(picker).getByRole("button", { name: "IS-22" })).toHaveAttribute("aria-pressed", "true");
+      expect(within(dialog).getByRole("radio", { name: label("review.window.three") })).toHaveAttribute("aria-checked", "true");
+      fireEvent.click(within(picker).getByRole("button", { name: "IS-22" }));
+      fireEvent.change(within(dialog).getByLabelText(label("prof.home.lectureTitle")), { target: { value: "Pascal's law" } });
+      fireEvent.click(within(dialog).getByRole("button", { name: new RegExp(label("prof.home.create")) }));
+      await waitFor(() => expect(navigation.push).toHaveBeenCalledWith("/p/33333333-3333-4333-8333-333333333333"));
+      const post = transport.mock.calls.find(([url, init]) => String(url).endsWith("/api/v1/lectures") && (init as RequestInit).method === "POST");
+      const body = JSON.parse(String((post?.[1] as RequestInit).body));
+      expect(body.group_ids).toEqual([is21.id]);
+      const closes = new Date(body.replay_closes_at);
+      const expected = new Date();
+      expected.setDate(expected.getDate() + 3);
+      expect(closes.toDateString()).toBe(expected.toDateString());
+      expect([closes.getHours(), closes.getMinutes()]).toEqual([23, 59]);
+    });
+
+    it("sets a custom closing day and time from the calendar", async () => {
+      signInProfessor();
+      groupedApi();
+      render(ui());
+      await screen.findByText("Stream lecture");
+      fireEvent.click(screen.getByRole("button", { name: label("prof.home.new") }));
+      const dialog = screen.getByRole("dialog");
+      fireEvent.click(within(dialog).getByRole("radio", { name: label("review.window.custom") }));
+      const target = new Date();
+      target.setDate(target.getDate() + 10);
+      if (target.getMonth() !== new Date().getMonth()) {
+        fireEvent.click(within(dialog).getByRole("button", { name: label("review.window.nextMonth") }));
+      }
+      const dayName = new Intl.DateTimeFormat("en", { day: "numeric", month: "long" }).format(target);
+      fireEvent.click(within(dialog).getByRole("button", { name: dayName }));
+      fireEvent.click(within(dialog).getByRole("button", { name: "18:00" }));
+      expect(within(dialog).getByLabelText(label("review.window.time"))).toHaveValue("18:00");
+      expect(within(dialog).getByRole("button", { name: dayName })).toHaveAttribute("aria-pressed", "true");
+      expect(within(dialog).getByText("10 days after the lecture")).toBeInTheDocument();
+    });
   });
 });
 
