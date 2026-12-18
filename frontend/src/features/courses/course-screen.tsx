@@ -12,9 +12,12 @@ import { Badge } from "@/components/ui/badge";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
+import { RowMenu } from "@/components/ui/row-menu";
 import { Skeleton } from "@/components/ui/skeleton";
+import type { Lecture } from "@/lib/api/client";
 import { useI18n } from "@/lib/i18n";
 
+import { DeleteLectureDialog } from "@/features/professor/delete-lecture-dialog";
 import { LectureResult, lectureDate, statusKey, statusTone } from "@/features/professor/lecture-row";
 import { NewLectureDialog } from "@/features/professor/new-lecture-dialog";
 
@@ -26,6 +29,7 @@ export function CourseScreen({ courseId }: { courseId: string }) {
   const course = data?.courses.find((item) => item.id === courseId) ?? null;
   const lectures = data?.lectures.filter((lecture) => lecture.course_id === courseId) ?? [];
   const [newLectureOpen, setNewLectureOpen] = useState(false);
+  const [deleting, setDeleting] = useState<Lecture | null>(null);
   const newLecture = (
     <Button onClick={() => setNewLectureOpen(true)}>
       <Plus aria-hidden className="size-4" />
@@ -92,17 +96,26 @@ export function CourseScreen({ courseId }: { courseId: string }) {
                           <LectureResult lecture={lecture} />
                         </p>
                       </div>
+                      <div className="flex items-center gap-1.5">
                       <Link
                         href={lecture.status === "ended" ? `/summary/${lecture.lecture_id}` : `/p/${lecture.lecture_id}`}
                         className={buttonClasses({ variant: "secondary", size: "sm" })}
                       >
                         {lecture.status === "ended" ? t("lectures.openResults") : t("lectures.open")}
                       </Link>
+                      {lecture.status === "ended" ? (
+                        <RowMenu
+                          label={t("lectures.more", { title: lecture.title })}
+                          items={[{ label: t("lectures.delete"), tone: "danger", onSelect: () => setDeleting(lecture) }]}
+                        />
+                      ) : null}
+                      </div>
                     </li>
                   ))}
                 </ul>
               </section>
             )}
+            <DeleteLectureDialog lecture={deleting} onClose={() => setDeleting(null)} onDeleted={() => void reload()} />
             <NewLectureDialog
               open={newLectureOpen}
               onClose={() => setNewLectureOpen(false)}

@@ -72,7 +72,7 @@ export class ApiError extends Error {
 }
 
 type RequestOptions = {
-  method?: "GET" | "POST" | "PUT";
+  method?: "GET" | "POST" | "PUT" | "DELETE";
   body?: unknown;
   formData?: FormData;
   replayToken?: string;
@@ -151,6 +151,9 @@ export const api = {
       token,
       body,
     }),
+
+  deleteLecture: (token: string, lectureId: string) =>
+    request<void>(`/api/v1/lectures/${lectureId}`, { method: "DELETE", token }),
 
   listLectures: (token: string) =>
     request<Lecture[]>("/api/v1/lectures", { token }),

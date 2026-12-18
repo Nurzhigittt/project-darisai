@@ -10,6 +10,7 @@ import { SessionGuide } from "@/components/shell/session-guide";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/error-state";
+import { RowMenu } from "@/components/ui/row-menu";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -25,6 +26,7 @@ import { useProfessorSession } from "@/lib/hooks/use-professor-session";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
+import { DeleteLectureDialog } from "./delete-lecture-dialog";
 import { LectureResult, lectureDate, statusKey, statusTone } from "./lecture-row";
 import { NewLectureDialog } from "./new-lecture-dialog";
 
@@ -51,6 +53,7 @@ export function ProfessorHomeScreen() {
   const [newLectureOpen, setNewLectureOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [courseFilter, setCourseFilter] = useState("");
+  const [deleting, setDeleting] = useState<Lecture | null>(null);
 
   const load = useCallback(
     async (activeSession: ProfessorSession) => {
@@ -295,10 +298,10 @@ export function ProfessorHomeScreen() {
                       </Button>
                     </div>
                   ) : filtering ? (
-                    <LectureTable lectures={filteredLectures} />
+                    <LectureTable lectures={filteredLectures} onDelete={setDeleting} />
                   ) : (
                   <>
-                    <LectureTable lectures={showAllLectures ? lectures : lectures.slice(0, RECENT_LIMIT)} />
+                    <LectureTable lectures={showAllLectures ? lectures : lectures.slice(0, RECENT_LIMIT)} onDelete={setDeleting} />
                     {!showAllLectures && lectures.length > RECENT_LIMIT ? (
                       <Button variant="ghost" className="mt-3 w-full" onClick={() => setShowAllLectures(true)}>
                         {t("lectures.showAll", { count: lectures.length })}
@@ -340,6 +343,11 @@ export function ProfessorHomeScreen() {
           </>
         )}
 
+        <DeleteLectureDialog
+          lecture={deleting}
+          onClose={() => setDeleting(null)}
+          onDeleted={(id) => setLectures((current) => current.filter((item) => item.lecture_id !== id))}
+        />
         <NewLectureDialog
           open={newLectureOpen}
           onClose={() => setNewLectureOpen(false)}
@@ -351,7 +359,7 @@ export function ProfessorHomeScreen() {
   );
 }
 
-function LectureTable({ lectures }: { lectures: Lecture[] }) {
+function LectureTable({ lectures, onDelete }: { lectures: Lecture[]; onDelete: (lecture: Lecture) => void }) {
   const { t, locale } = useI18n();
   return (
     <div className="mt-4">
@@ -399,13 +407,19 @@ function LectureTable({ lectures }: { lectures: Lecture[] }) {
                 </td>
                 <td className="py-2.5 text-right max-md:p-0 max-md:text-left">
                   {/* One action per lecture. AI permissions belong to the course: its page carries them as a tab. */}
-                  <div className="flex justify-end max-md:justify-start">
+                  <div className="flex items-center justify-end gap-1.5 max-md:justify-start">
                     <Link
                       href={action.href}
                       className={cn(buttonClasses({ variant: "secondary", size: "sm" }), "whitespace-nowrap")}
                     >
                       {action.label}
                     </Link>
+                    {ended ? (
+                      <RowMenu
+                        label={t("lectures.more", { title: lecture.title })}
+                        items={[{ label: t("lectures.delete"), tone: "danger", onSelect: () => onDelete(lecture) }]}
+                      />
+                    ) : null}
                   </div>
                 </td>
               </tr>
