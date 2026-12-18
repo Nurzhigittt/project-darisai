@@ -26,7 +26,8 @@ test("professor and student complete the Signal to Ripple workflow", async ({
   expect(lectureId).toBeTruthy();
 
   await expect(professor.getByRole("heading", { name: title })).toBeVisible();
-  const joinCode = await professor.getByTestId("join-code").innerText();
+  // The panel before the start also draws the code as tiles, so read the one plain copy of it.
+  const joinCode = await professor.getByTestId("join-code").locator(".sr-only").innerText();
   expect(joinCode).toMatch(/^[0-9A-HJKMNP-TV-Z]{6}$/);
 
   await student.goto(`/join/${joinCode}`);
