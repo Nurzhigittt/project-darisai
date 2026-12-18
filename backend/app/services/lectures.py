@@ -157,6 +157,25 @@ class LectureService:
         row = await self.get_owned(lecture_id, professor_id)
         return self._to_out(row, course_title=row.get("course_title"))
 
+    async def delete(self, lecture_id: UUID, professor_id: UUID) -> None:
+        """Permanently delete a finished lecture; dependent rows cascade in PostgreSQL."""
+        lecture = await self.get_owned(lecture_id, professor_id)
+        if lecture["status"] != "ended":
+            raise AppError(409, "LECTURE_NOT_ENDED", "Only a finished lecture can be deleted.")
+        # Uploaded originals are swept later by the materials worker's orphan purge.
+        await self._db.execute(
+            "DELETE FROM lectures WHERE id = $1 AND professor_id = $2 AND status = 'ended'",
+            lecture_id,
+            professor_id,
+        )
+
+    async def exists(self, lecture_id: UUID) -> bool:
+        return bool(
+            await self._db.fetchval(
+                "SELECT EXISTS (SELECT 1 FROM lectures WHERE id = $1)", lecture_id
+            )
+        )
+
     async def get_by_join_code(self, join_code: str) -> dict[str, Any]:
         row = await self._db.fetchrow(
             """

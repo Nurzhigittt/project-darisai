@@ -16,6 +16,7 @@ from app.api.v1 import (
     materials,
     privacy,
     replay,
+    student,
     system,
     transcript,
 )
@@ -34,5 +35,6 @@ api_router.include_router(lectures.router)
 api_router.include_router(materials.router)
 api_router.include_router(privacy.router)
 api_router.include_router(replay.router)
+api_router.include_router(student.router)
 api_router.include_router(system.router)
 api_router.include_router(transcript.router)

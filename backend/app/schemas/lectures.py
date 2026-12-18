@@ -65,6 +65,11 @@ class PublicLecture(ApiModel):
     course_title: str | None = None
 
 
+class LectureAvailability(ApiModel):
+    lecture_id: UUID
+    available: bool
+
+
 class JoinRequest(ApiModel):
     join_code: str = Field(min_length=4, max_length=12)
 

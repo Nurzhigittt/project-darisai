@@ -66,6 +66,7 @@ class Settings(BaseSettings):
     signal_bucket_ms: int = 10_000
     rate_limit_join_per_minute: int = 300
     rate_limit_auth_per_minute: int = 10
+    rate_limit_availability_per_minute: int = Field(default=300, ge=1, le=10_000)
 
     auto_seed: bool = True
     seed_professor_invite_code: str = "DARIS-TEACH-2026"
