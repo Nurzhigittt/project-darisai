@@ -9,6 +9,7 @@ from app.api.v1 import (
     courses,
     demo,
     gapcards,
+    groups,
     insights,
     intelligence,
     join,
@@ -28,6 +29,7 @@ api_router.include_router(cohort.router)
 api_router.include_router(courses.router)
 api_router.include_router(demo.router)
 api_router.include_router(gapcards.router)
+api_router.include_router(groups.router)
 api_router.include_router(insights.router)
 api_router.include_router(intelligence.router)
 api_router.include_router(join.router)

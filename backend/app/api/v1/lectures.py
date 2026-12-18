@@ -10,6 +10,7 @@ from app.schemas.lectures import (
     ControlResponse,
     HeatmapResponse,
     LectureCreate,
+    LectureGroupsUpdate,
     LectureOut,
     LectureSummary,
 )
@@ -42,6 +43,16 @@ async def get_lecture(lecture_id: UUID, ctx: ContextDep, professor: ProfessorDep
 @router.delete("/lectures/{lecture_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_lecture(lecture_id: UUID, ctx: ContextDep, professor: ProfessorDep) -> None:
     await ctx.lectures.delete(lecture_id, professor.professor_id)
+
+
+@router.put("/lectures/{lecture_id}/groups", response_model=LectureOut)
+async def set_lecture_groups(
+    lecture_id: UUID,
+    body: LectureGroupsUpdate,
+    ctx: ContextDep,
+    professor: ProfessorDep,
+) -> LectureOut:
+    return await ctx.lectures.set_groups(lecture_id, professor.professor_id, body.group_ids)
 
 
 @router.post("/lectures/{lecture_id}/control", response_model=ControlResponse)
