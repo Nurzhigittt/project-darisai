@@ -11,6 +11,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api, ApiError } from "@/lib/api/client";
 import { useOnlineStatus } from "@/lib/hooks/use-online-status";
+import { usePrunedLecture } from "@/lib/hooks/use-pruned-lecture";
 import { useI18n } from "@/lib/i18n";
 import { hasValidReplayAccess } from "@/lib/storage/access";
 import { getHistoryRevision, getSession, listConfirmedSignals, listReplayProgress, listStoredGapCards, reviewStoredGapCard, saveStoredGapCards, type LocalSession, type StoredGapCard } from "@/lib/storage/db";
@@ -34,6 +35,7 @@ function failureKey(error: unknown): string {
 }
 
 export function GapCardsScreen({ lectureId }: { lectureId: string }) {
+  usePrunedLecture(lectureId);
   return <GapCardsContent key={lectureId} lectureId={lectureId} />;
 }
 

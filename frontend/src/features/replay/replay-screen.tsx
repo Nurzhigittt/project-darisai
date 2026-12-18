@@ -15,6 +15,7 @@ import { api, ApiError, type ReplayExcerpt, type ReplayMoment, type ReplayStartO
 import { formatDate } from "@/lib/format-date";
 import { isUncertainOutcome } from "@/lib/api/errors";
 import { useOnlineStatus } from "@/lib/hooks/use-online-status";
+import { usePrunedLecture } from "@/lib/hooks/use-pruned-lecture";
 import { useI18n } from "@/lib/i18n";
 import { hasValidReplayAccess } from "@/lib/storage/access";
 import {
@@ -68,6 +69,7 @@ function Dialogue({ messages }: { messages: StoredReplayMessage[] }) {
 }
 
 export function ReplayScreen({ lectureId }: { lectureId: string }) {
+  usePrunedLecture(lectureId);
   return <ReplayContent key={lectureId} lectureId={lectureId} />;
 }
 

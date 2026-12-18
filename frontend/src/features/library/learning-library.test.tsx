@@ -7,6 +7,7 @@ import { dictionaries } from "@/lib/i18n/dictionaries";
 import * as storage from "@/lib/storage/db";
 import { ThemeProvider } from "@/lib/theme";
 import { ToastProvider } from "@/components/ui/toast";
+import { json, stubFetch } from "@/test/api-mocks";
 
 const lectureId = "local-library-test-lecture";
 const label = (key: string) => dictionaries.en[key] ?? key;
@@ -30,7 +31,7 @@ beforeEach(async () => {
     wsUrl: "ws://localhost/ws", joinedAt: "2026-11-26T10:00:00Z", signalTokenExpiresAt: "2026-11-26T11:00:00Z", replayTokenExpiresAt: "2026-11-27T10:00:00Z", nextSeq: 1, cooldownUntil: 0,
   });
 });
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 function view() { return <I18nProvider><ThemeProvider><ToastProvider><LearningLibrary /></ToastProvider></ThemeProvider></I18nProvider>; }
 
@@ -142,5 +143,20 @@ describe("local learning history removal", () => {
     expect(screen.getByRole("rowheader", { name: /Local mechanics lecture/ })).toBeInTheDocument();
     fireEvent.change(screen.getByRole("searchbox", { name: label("study.lib.search") }), { target: { value: "chemistry" } });
     expect(screen.queryByRole("rowheader", { name: /Local mechanics lecture/ })).not.toBeInTheDocument();
+  });
+});
+
+describe("lectures deleted by the lecturer", () => {
+  it("removes the row and says why", async () => {
+    stubFetch(() => json({ lecture_id: lectureId, available: false }));
+    render(view());
+    expect(await screen.findByText("“Local mechanics lecture” was deleted by the lecturer and removed from this device.")).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("link", { name: "Local mechanics lecture" })).not.toBeInTheDocument());
+  });
+
+  it("lists local lectures without waiting for the check", async () => {
+    stubFetch(() => new Promise<Response>(() => {}));
+    render(view());
+    expect(await screen.findByRole("link", { name: "Local mechanics lecture" })).toBeInTheDocument();
   });
 });

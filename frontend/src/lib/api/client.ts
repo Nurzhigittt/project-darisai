@@ -152,6 +152,9 @@ export const api = {
       body,
     }),
 
+  lectureAvailability: (lectureId: string) =>
+    request<components["schemas"]["LectureAvailability"]>(`/api/v1/student/lectures/${lectureId}/availability`),
+
   deleteLecture: (token: string, lectureId: string) =>
     request<void>(`/api/v1/lectures/${lectureId}`, { method: "DELETE", token }),
 

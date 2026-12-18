@@ -6,6 +6,8 @@ import { I18nProvider } from "@/lib/i18n";
 import { dictionaries } from "@/lib/i18n/dictionaries";
 import * as storage from "@/lib/storage/db";
 import { ThemeProvider } from "@/lib/theme";
+import { ToastProvider } from "@/components/ui/toast";
+import { json, stubFetch } from "@/test/api-mocks";
 
 const label = (key: string) => dictionaries.en[key] ?? key;
 
@@ -19,16 +21,26 @@ async function seedLecture(id: string, title: string, front: string, replayOpen 
   await storage.saveStoredGapCards(id, [{ id: `${id}:card`, lectureId: id, front, quote: `Quote for ${title}`, offsetMs: 30_000, createdAt: new Date().toISOString(), conceptTitle: title }]);
 }
 
-const view = () => render(<I18nProvider><ThemeProvider><AllCardsScreen /></ThemeProvider></I18nProvider>);
+const view = () => render(<I18nProvider><ThemeProvider><ToastProvider><AllCardsScreen /></ToastProvider></ThemeProvider></I18nProvider>);
 
 beforeEach(async () => {
   localStorage.clear(); localStorage.setItem("daris.locale", "en");
   await storage.resetLocalDbForTests();
   await new Promise<void>((resolve) => { const request = indexedDB.deleteDatabase("daris-local-v1"); request.onsuccess = () => resolve(); });
 });
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 describe("AllCardsScreen", () => {
+  it("drops the cards of a lecture the lecturer deleted", async () => {
+    await seedLecture("lecture-a", "Mechanics", "What is net force?");
+    await seedLecture("lecture-b", "Statistics", "Is correlation causation?");
+    stubFetch((url) => json({ available: !url.pathname.includes("lecture-a") }));
+    view();
+    expect(await screen.findByText("“Mechanics” was deleted by the lecturer and removed from this device.")).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Open card: What is net force?" })).not.toBeInTheDocument());
+    expect(screen.getByRole("button", { name: "Open card: Is correlation causation?" })).toBeInTheDocument();
+  });
+
   it("lists cards from every lecture with a lecture filter", async () => {
     await seedLecture("lecture-a", "Mechanics", "What is net force?");
     await seedLecture("lecture-b", "Statistics", "Is correlation causation?", false);

@@ -14,6 +14,9 @@ import { useI18n } from "@/lib/i18n";
 import { hasValidReplayAccess } from "@/lib/storage/access";
 import { getHistoryRevision, listSessions, listStoredGapCards, reviewStoredGapCard, type StoredGapCard } from "@/lib/storage/db";
 
+import { useToast } from "@/components/ui/toast";
+import { pruneDeletedLectures } from "@/lib/storage/prune";
+
 import { CardDeck, type CardLecture } from "./card-deck";
 
 type Snapshot = { lectures: CardLecture[]; cards: StoredGapCard[]; revisions: Map<string, number> };
@@ -36,6 +39,7 @@ async function readAll(now: number): Promise<Snapshot> {
 /** All cards: the student's gaps across lectures, filtered and marked in one list. Cards are created per lecture. */
 export function AllCardsScreen() {
   const { t } = useI18n();
+  const { push } = useToast();
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -49,8 +53,15 @@ export function AllCardsScreen() {
 
   useEffect(() => {
     active.current = true;
-    void load();
+    void load().then(async () => {
+      const removed = await pruneDeletedLectures((await listSessions()).map((session) => session.lectureId));
+      if (!removed.length) return;
+      for (const lecture of removed) push({ title: t("study.lib.deletedByLecturer", { title: lecture.title }), tone: "info" });
+      await load();
+    });
     return () => { active.current = false; };
+    // Runs once per visit; a language switch must not repeat the check.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [load]);
 
   async function rate(card: StoredGapCard, rating: "good" | "again"): Promise<StoredGapCard | null> {

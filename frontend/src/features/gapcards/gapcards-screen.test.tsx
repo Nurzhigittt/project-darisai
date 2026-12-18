@@ -8,6 +8,9 @@ import { dictionaries } from "@/lib/i18n/dictionaries";
 import * as storage from "@/lib/storage/db";
 import { ThemeProvider } from "@/lib/theme";
 
+// Deletion pruning needs the app router and toasts; it is covered by use-pruned-lecture.test.tsx.
+vi.mock("@/lib/hooks/use-pruned-lecture", () => ({ usePrunedLecture: () => {} }));
+
 const lectureId = "11111111-1111-4111-8111-111111111111";
 const momentId = "signed-moment-test-only-123456789";
 const token = "replay-test-only-token";
