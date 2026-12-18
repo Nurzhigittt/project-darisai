@@ -91,8 +91,8 @@ class ReplayStartRequest(ApiModel):
     @field_validator("flagged_offsets_ms")
     @classmethod
     def validate_offsets(cls, values: list[int]) -> list[int]:
-        if any(value < 0 for value in values):
-            raise ValueError("offsets must be non-negative")
+        if any(value < 0 or value > 86_400_000 for value in values):
+            raise ValueError("offsets must be between 0 and 86400000 ms")
         return values
 
 
@@ -128,8 +128,8 @@ class ReplayExcerptsRequest(ApiModel):
     @field_validator("offsets_ms")
     @classmethod
     def validate_offsets(cls, values: list[int]) -> list[int]:
-        if any(value < 0 for value in values):
-            raise ValueError("offsets must be non-negative")
+        if any(value < 0 or value > 86_400_000 for value in values):
+            raise ValueError("offsets must be between 0 and 86400000 ms")
         return values
 
 

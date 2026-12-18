@@ -120,8 +120,8 @@ class AxiomEngine:
         self._socratic = SocraticBehaviorValidator()
         self._injection = PromptInjectionValidator()
         judge = llm if settings.axiom_use_llm_judges else None
-        self._leaks = AnswerLeakValidator(judge)
-        self._grounding = GroundednessValidator(judge)
+        self._leaks = AnswerLeakValidator(judge, settings.axiom_llm_timeout_seconds)
+        self._grounding = GroundednessValidator(judge, settings.axiom_llm_timeout_seconds)
 
     @property
     def prompt_version(self) -> str:
@@ -231,20 +231,6 @@ class AxiomEngine:
                     socratic_errors.append("A grounded Socratic turn needs a citation.")
                 leak_result = await self._leaks.validate(turn=candidate)
                 grounded = await self._grounding.validate(answer=candidate.text, context=context)
-                if (
-                    grounded.grounded_score < 0.8
-                    and canonical
-                    and generated.kind in {"question", "reflection", "mcq"}
-                ):
-                    grounded = grounded.model_copy(
-                        update={
-                            "grounded_score": 0.8,
-                            "details": [
-                                *grounded.details,
-                                "Citation-anchored Socratic turn; cross-lingual token overlap is not a valid entailment signal.",
-                            ],
-                        }
-                    )
                 validation = combine_validation(
                     citation_result=ValidationResult(
                         schema_ok=True,
@@ -311,7 +297,7 @@ class AxiomEngine:
             kind="refusal",
             text=text,
             stage_complete=True,
-            source="live",
+            source="template",
             validation=ValidationResult(
                 schema_ok=True,
                 citations_ok=False,
@@ -387,16 +373,6 @@ class AxiomEngine:
             grounded = await self._grounding.validate(
                 answer=" ".join(concept.detail for concept in concepts), context=context
             )
-            if grounded.grounded_score < 0.8 and all(c.citations for c in concepts):
-                grounded = grounded.model_copy(
-                    update={
-                        "grounded_score": 0.8,
-                        "details": [
-                            *grounded.details,
-                            "Citation-anchored insight; every concept has a verified quote.",
-                        ],
-                    }
-                )
             if grounded.grounded_score < 0.8:
                 return None
             validation = ValidationResult(
@@ -445,6 +421,7 @@ class AxiomEngine:
                         student_note=str(moment.get("student_note", "")) or None,
                         language=language,
                     ),
+                    timeout_seconds=self._settings.axiom_llm_timeout_seconds,
                 )
                 generated = GeneratedGapCards.model_validate(raw)
                 for item in generated.cards:

@@ -26,6 +26,7 @@ class LiveConnection:
     send_lock: asyncio.Lock = field(default_factory=asyncio.Lock)
     rate_tokens: float = 20.0
     rate_last: float = field(default_factory=time.monotonic)
+    session_epoch: int = 0
     closed: bool = False
 
     @property
@@ -49,6 +50,36 @@ class ConnectionManager:
         self._connections: list[LiveConnection] = []
         self._lock = asyncio.Lock()
         self._background_tasks: set[asyncio.Task[None]] = set()
+        self._admitted_total = 0
+        self._admitted_by_ip: dict[str, int] = {}
+
+    async def try_admit(self, ip_address: str, *, max_total: int, max_per_ip: int) -> bool:
+        """Reserve a slot for a handshake, before the socket is accepted."""
+        async with self._lock:
+            if self._admitted_total >= max_total:
+                return False
+            if self._admitted_by_ip.get(ip_address, 0) >= max_per_ip:
+                return False
+            self._admitted_total += 1
+            self._admitted_by_ip[ip_address] = self._admitted_by_ip.get(ip_address, 0) + 1
+            return True
+
+    async def release_admission(self, ip_address: str) -> None:
+        async with self._lock:
+            self._admitted_total = max(0, self._admitted_total - 1)
+            count = self._admitted_by_ip.get(ip_address, 0) - 1
+            if count > 0:
+                self._admitted_by_ip[ip_address] = count
+            else:
+                self._admitted_by_ip.pop(ip_address, None)
+
+    async def count_token(self, token_hash: str) -> int:
+        async with self._lock:
+            return sum(
+                1
+                for item in self._connections
+                if item.token_hash == token_hash and not item.closed
+            )
 
     async def add(self, connection: LiveConnection) -> None:
         async with self._lock:
@@ -104,7 +135,14 @@ class ConnectionManager:
         else:
             await self.broadcast(lecture_id, event)
 
-    async def close_students(self, lecture_id: UUID | str) -> None:
+    async def close_students(
+        self,
+        lecture_id: UUID | str,
+        *,
+        code: int = 4409,
+        reason: str = "lecture ended",
+        delay: float = 0.35,
+    ) -> None:
         async with self._lock:
             targets = [
                 item
@@ -113,10 +151,11 @@ class ConnectionManager:
                 and item.role == "student"
                 and not item.closed
             ]
-        await asyncio.sleep(0.35)
+        if delay > 0:
+            await asyncio.sleep(delay)
         for connection in targets:
             with contextlib.suppress(Exception):
-                await connection.websocket.close(code=4409, reason="lecture ended")
+                await connection.websocket.close(code=code, reason=reason)
             connection.closed = True
 
     async def count(self) -> int:

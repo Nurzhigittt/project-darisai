@@ -69,6 +69,11 @@ class RippleRuntime:
         """Wake the evaluator immediately instead of waiting for the next tick."""
         self._wake.set()
 
+    def invalidate_lecture(self, lecture_id: UUID) -> None:
+        """Drop cached Ripple state after a demo reset or deletion."""
+        self._runtimes.pop(lecture_id, None)
+        self._cache_refreshed_ms = 0
+
     def _state_key(self, lecture_id: UUID) -> str:
         return f"daris:ripple_engine:{lecture_id}"
 

@@ -25,57 +25,68 @@ def test_production_rejects_example_secrets() -> None:
         Settings(
             environment="production",
             app_base_url="https://daris.example",
+            public_ws_url="wss://daris.example/ws",
             auto_seed=False,
         )
 
 
 def test_production_rejects_http_and_seed() -> None:
-    strong = "x" * 64
+    jwt_secret = "a1b2c3d4e5f6" * 6
+    token_secret = "f6e5d4c3b2a1" * 6
+    rate_secret = "1234567890ab" * 6
     with pytest.raises(ValidationError):
         Settings(
             environment="production",
             app_base_url="http://daris.example",
+            public_ws_url="wss://daris.example/ws",
             auto_seed=False,
-            jwt_secret=strong,
-            token_signing_secret=strong,
-            rate_limit_secret=strong,
+            jwt_secret=jwt_secret,
+            token_signing_secret=token_secret,
+            rate_limit_secret=rate_secret,
         )
     with pytest.raises(ValidationError):
         Settings(
             environment="production",
             app_base_url="https://daris.example",
+            public_ws_url="wss://daris.example/ws",
             auto_seed=True,
-            jwt_secret=strong,
-            token_signing_secret=strong,
-            rate_limit_secret=strong,
+            jwt_secret=jwt_secret,
+            token_signing_secret=token_secret,
+            rate_limit_secret=rate_secret,
         )
 
 
 def test_production_requires_explicit_https_origins() -> None:
-    strong = "x" * 64
+    secrets = {
+        "jwt_secret": "a1b2c3d4e5f6" * 6,
+        "token_signing_secret": "f6e5d4c3b2a1" * 6,
+        "rate_limit_secret": "1234567890ab" * 6,
+    }
     with pytest.raises(ValidationError, match="CORS_ORIGINS"):
         Settings(
             environment="production",
             app_base_url="https://daris.example",
+            public_ws_url="wss://daris.example/ws",
             auto_seed=False,
-            jwt_secret=strong,
-            token_signing_secret=strong,
-            rate_limit_secret=strong,
+            **secrets,
             cors_origins="*",
             ws_allowed_origins="https://daris.example",
         )
 
 
 def test_production_requires_websocket_origin_validation() -> None:
-    strong = "x" * 64
+    secrets = {
+        "jwt_secret": "a1b2c3d4e5f6" * 6,
+        "token_signing_secret": "f6e5d4c3b2a1" * 6,
+        "rate_limit_secret": "1234567890ab" * 6,
+    }
     with pytest.raises(ValidationError, match="WS_REQUIRE_ORIGIN_IN_PRODUCTION"):
         Settings(
             environment="production",
             app_base_url="https://daris.example",
+            public_ws_url="wss://daris.example/ws",
             auto_seed=False,
-            jwt_secret=strong,
-            token_signing_secret=strong,
-            rate_limit_secret=strong,
+            **secrets,
             cors_origins="https://daris.example",
             ws_allowed_origins="https://daris.example",
             ws_require_origin_in_production=False,

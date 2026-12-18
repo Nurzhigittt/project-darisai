@@ -90,7 +90,7 @@ async def test_fabricated_live_citation_returns_honest_refusal() -> None:
         turn_number=1,
     )
     assert turn.kind == "refusal"
-    assert turn.source == "live"
+    assert turn.source == "template"
     assert turn.validation is not None
     assert turn.validation.fallback_used is False
     assert not turn.citations

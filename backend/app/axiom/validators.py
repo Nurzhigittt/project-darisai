@@ -166,8 +166,9 @@ class PromptInjectionValidator:
 
 
 class AnswerLeakValidator:
-    def __init__(self, llm: LLMClient | None = None) -> None:
+    def __init__(self, llm: LLMClient | None = None, timeout_seconds: float = 8.0) -> None:
         self._llm = llm
+        self._timeout_seconds = timeout_seconds
 
     async def validate(self, *, turn: SocraticTurn) -> ValidationResult:
         reasons: list[str] = []
@@ -195,6 +196,7 @@ class AnswerLeakValidator:
                 judgement = await self._llm.complete_json(
                     system_prompt=prompt("answer_leak_judge.md"),
                     user_prompt=turn.model_dump_json(),
+                    timeout_seconds=self._timeout_seconds,
                 )
                 if bool(judgement.get("leak")):
                     reasons.append("The configured leakage judge flagged the response.")
@@ -211,8 +213,9 @@ class AnswerLeakValidator:
 
 
 class GroundednessValidator:
-    def __init__(self, llm: LLMClient | None = None) -> None:
+    def __init__(self, llm: LLMClient | None = None, timeout_seconds: float = 8.0) -> None:
         self._llm = llm
+        self._timeout_seconds = timeout_seconds
 
     def deterministic_score(self, *, answer: str, context: RetrievalContext) -> tuple[float, list[str]]:
         segments = context.fragments()
@@ -255,9 +258,14 @@ class GroundednessValidator:
                     + "\n<answer>\n"
                     + answer[:4_000].replace("&", "&amp;").replace("<", "&lt;")
                     + "\n</answer>",
+                    timeout_seconds=self._timeout_seconds,
                 )
                 judge_score = float(str(result.get("score", 0.0)))
-                score = min(deterministic, max(0.0, min(1.0, judge_score)))
+                # Token overlap is a language-sensitive diagnostic, not an
+                # entailment score. When a configured judge actually answered,
+                # use its score and keep the deterministic value in the details.
+                score = max(0.0, min(1.0, judge_score))
+                details.append(f"Deterministic overlap diagnostic: {deterministic:.4f}.")
             except (LLMError, TypeError, ValueError):
                 details.append("Groundedness judge unavailable; deterministic score used.")
         return ValidationResult(

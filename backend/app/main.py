@@ -13,6 +13,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.api.body_guard import RequestBodyLimitGuard
 from app.api.upload_guard import UploadSizeGuard
 from app.api.v1.router import api_router
 from app.api.v1.system import health_router
@@ -114,8 +115,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         openapi_url="/api/v1/openapi.json",
     )
 
-    # Starlette makes the last-registered layer outermost: CORS > observability > guard > app.
-    app.add_middleware(UploadSizeGuard)
+    # Starlette makes the last-registered layer outermost:
+    # CORS > observability > body guard > upload guard > app.
+    app.add_middleware(UploadSizeGuard, api_prefix=resolved.api_v1_prefix)
+    app.add_middleware(
+        RequestBodyLimitGuard,
+        api_prefix=resolved.api_v1_prefix,
+        default_max_bytes=resolved.request_body_max_bytes,
+        audio_max_bytes=resolved.axiom_stt_max_file_bytes + 1024 * 1024,
+    )
     app.middleware("http")(observability_middleware)
     app.add_middleware(
         CORSMiddleware,

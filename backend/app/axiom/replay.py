@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from datetime import UTC, datetime
 from typing import Any, Literal
 from uuid import UUID
 
@@ -28,6 +29,7 @@ from app.schemas.axiom import (
     ReplayTurnOut,
     ReplayWindow,
 )
+from app.services.lectures import is_demo_expired
 from app.services.tokens import StudentTokenService
 
 
@@ -97,12 +99,17 @@ class ReplayService:
 
     async def _assert_replayable(self, lecture_id: UUID) -> dict[str, Any]:
         lecture = await self._lecture(lecture_id)
+        if is_demo_expired(lecture):
+            raise AppError(410, "DEMO_EXPIRED", "This demo session has expired.")
         if lecture["status"] != "ended":
             raise AppError(
                 409,
                 "LECTURE_NOT_ENDED",
                 "Replay becomes available after the lecture ends.",
             )
+        closes_at = lecture.get("replay_closes_at")
+        if closes_at is not None and closes_at <= datetime.now(UTC):
+            raise AppError(410, "REPLAY_CLOSED", "The review window for this lecture has closed.")
         count = await self._db.fetchval(
             "SELECT count(*) FROM transcript_segments "
             "WHERE lecture_id = $1 AND kind = 'transcript'",
@@ -129,9 +136,10 @@ class ReplayService:
         segment that was being spoken (or the last one before it, since a student reacts
         after hearing a line) and one segment either side, clipped.
         """
-        self._tokens.validate_replay_token(replay_token, lecture_id)
+        claims = self._tokens.validate_replay_token(replay_token, lecture_id)
+        lecture = await self._assert_replayable(lecture_id)
+        self._tokens.assert_session_epoch(claims, int(lecture.get("session_epoch", 0)))
         await self._guard.consume_token(replay_token, lecture_id)
-        await self._assert_replayable(lecture_id)
         wanted = sorted(set(int(item) for item in offsets))
         if not 1 <= len(wanted) <= 50 or wanted[0] < 0:
             raise AppError(422, "INVALID_OFFSETS", "Provide between 1 and 50 signal offsets.")
@@ -171,9 +179,10 @@ class ReplayService:
         replay_token: str,
         offsets: Sequence[int],
     ) -> ReplayStartOut:
-        self._tokens.validate_replay_token(replay_token, lecture_id)
-        await self._guard.consume_token(replay_token, lecture_id)
+        claims = self._tokens.validate_replay_token(replay_token, lecture_id)
         lecture = await self._assert_replayable(lecture_id)
+        self._tokens.assert_session_epoch(claims, int(lecture.get("session_epoch", 0)))
+        await self._guard.consume_token(replay_token, lecture_id)
         if not 1 <= len(offsets) <= 20:
             raise AppError(422, "INVALID_OFFSETS", "Provide between 1 and 20 signal offsets.")
         normalized: list[int] = []
@@ -218,6 +227,7 @@ class ReplayService:
                 start_ms=context.window_start_ms,
                 end_ms=context.window_end_ms,
                 concept_title=concept,
+                session_epoch=int(lecture.get("session_epoch", 0)),
             )
             moments.append(
                 ReplayMomentOut(
@@ -243,7 +253,9 @@ class ReplayService:
             lecture_id=lecture_id,
             moments=moments,
             transcript_status="ready",
-            source="prebaked",
+            # These recaps are computed from the transcript during this request,
+            # not loaded from a captured provider response or generated live.
+            source="template",
         )
 
     async def turn(
@@ -257,11 +269,16 @@ class ReplayService:
         student_input: dict[str, str] | None,
         state_token: str | None,
     ) -> ReplayTurnOut:
-        self._tokens.validate_replay_token(replay_token, lecture_id)
-        await self._guard.consume_token(replay_token, lecture_id)
+        claims = self._tokens.validate_replay_token(replay_token, lecture_id)
         lecture = await self._assert_replayable(lecture_id)
+        self._tokens.assert_session_epoch(claims, int(lecture.get("session_epoch", 0)))
+        await self._guard.consume_token(replay_token, lecture_id)
         try:
-            moment = self._state.verify_moment(moment_id, lecture_id)
+            moment = self._state.verify_moment(
+                moment_id,
+                lecture_id,
+                expected_session_epoch=int(lecture.get("session_epoch", 0)),
+            )
         except AxiomStateError as exc:
             raise AxiomTokenCodec.as_app_error(exc) from exc
         turn_number = 0
@@ -269,7 +286,10 @@ class ReplayService:
         if state_token:
             try:
                 state = self._state.verify_state(
-                    state_token, lecture_id=lecture_id, moment_id=moment_id
+                    state_token,
+                    lecture_id=lecture_id,
+                    moment_id=moment_id,
+                    expected_session_epoch=int(lecture.get("session_epoch", 0)),
                 )
             except AxiomStateError as exc:
                 raise AxiomTokenCodec.as_app_error(exc) from exc
@@ -319,6 +339,7 @@ class ReplayService:
             moment_id=moment_id,
             stage=next_stage,
             turn=turn_number + 1,
+            session_epoch=int(lecture.get("session_epoch", 0)),
         )
         turn.state_token = next_token
         if completed:
@@ -360,25 +381,35 @@ class GapCardService:
         replay_token: str,
         request: GapCardGenerateRequest,
     ) -> GapCardsResponse:
-        self._tokens.validate_replay_token(replay_token, lecture_id)
-        await self._guard.consume_token(replay_token, lecture_id)
+        claims = self._tokens.validate_replay_token(replay_token, lecture_id)
         lecture = await self._db.fetchrow("SELECT * FROM lectures WHERE id = $1", lecture_id)
         if lecture is None:
             raise AppError(404, "NOT_FOUND", "Lecture not found.")
+        self._tokens.assert_session_epoch(claims, int(lecture.get("session_epoch", 0)))
+        if is_demo_expired(lecture):
+            raise AppError(410, "DEMO_EXPIRED", "This demo session has expired.")
         if lecture["status"] != "ended":
             raise AppError(409, "LECTURE_NOT_ENDED", "GapCards are available after the lecture.")
+        closes_at = lecture.get("replay_closes_at")
+        if closes_at is not None and closes_at <= datetime.now(UTC):
+            raise AppError(410, "REPLAY_CLOSED", "The review window for this lecture has closed.")
+        await self._guard.consume_token(replay_token, lecture_id)
         await self._budget.consume(lecture_id)
         contexts = []
         moments: list[dict[str, str]] = []
         for moment in request.moments:
             try:
-                claims = self._state.verify_moment(moment.moment_id, lecture_id)
+                moment_claims = self._state.verify_moment(
+                    moment.moment_id,
+                    lecture_id,
+                    expected_session_epoch=int(lecture.get("session_epoch", 0)),
+                )
             except AxiomStateError as exc:
                 raise AxiomTokenCodec.as_app_error(exc) from exc
             context = await self._retrieval.retrieve(
                 lecture_id=lecture_id,
-                focus_offset_ms=claims.offset_ms,
-                query=claims.concept_title,
+                focus_offset_ms=moment_claims.offset_ms,
+                query=moment_claims.concept_title,
                 top_k=self._settings.axiom_retrieval_top_k,
             )
             contexts.append(context)
@@ -428,8 +459,10 @@ def _card_validation(card: Any) -> Any:
         schema_ok=True,
         citations_ok=True,
         answer_leak=False,
-        grounded_score=1.0,
+        # GapCards check citation existence and attribution; they do not run a
+        # semantic entailment judge, so do not report a fabricated 1.0 score.
+        grounded_score=0.0,
         attempts=1,
-        fallback_used=False,
-        details=[],
+        fallback_used=True,
+        details=["Citation-checked review card; no semantic entailment score was computed."],
     )

@@ -55,6 +55,10 @@ class Settings(BaseSettings):
     ws_rate_messages_per_second: int = 10
     ws_rate_burst: int = 20
     ws_require_origin_in_production: bool = True
+    ws_max_connections: int = Field(default=500, ge=1, le=20_000)
+    ws_max_connections_per_ip: int = Field(default=350, ge=1, le=20_000)
+    ws_max_connections_per_token: int = Field(default=4, ge=1, le=100)
+    request_body_max_bytes: int = Field(default=65_536, ge=1_024, le=1_000_000)
 
     signal_cooldown_ms: int = 15_000
     stale_signal_grace_ms: int = 30_000
@@ -145,6 +149,8 @@ class Settings(BaseSettings):
     materials_pdf_max_bytes: int = Field(default=52_428_800, ge=1_024)
     materials_pdf_max_pages: int = Field(default=500, ge=1, le=5_000)
     materials_pdf_chunk_chars: int = Field(default=900, ge=200, le=3_000)
+    materials_pdf_max_extracted_chars: int = Field(default=1_500_000, ge=1_000, le=50_000_000)
+    materials_pdf_max_extraction_seconds: float = Field(default=120.0, ge=2, le=3_600)
     materials_original_retention_hours: int = Field(default=24, ge=0, le=8_760)
     materials_failed_retention_hours: int = Field(default=168, ge=0, le=8_760)
     materials_fragment_retention_days: int = Field(default=0, ge=0, le=3_650)
@@ -170,6 +176,28 @@ class Settings(BaseSettings):
             value = getattr(self, field_name)
             if "dev-only" in value or len(value) < 32:
                 raise ValueError(f"{field_name.upper()} must be a strong production secret")
+            if len(set(value)) < 10:
+                raise ValueError(f"{field_name.upper()} must have sufficient entropy")
+        app_secrets = {
+            self.jwt_secret,
+            self.token_signing_secret,
+            self.rate_limit_secret,
+        }
+        if len(app_secrets) != 3:
+            raise ValueError(
+                "JWT_SECRET, TOKEN_SIGNING_SECRET and RATE_LIMIT_SECRET must be distinct"
+            )
+        ws_url = urlsplit(self.public_ws_url)
+        if (
+            ws_url.scheme != "wss"
+            or not ws_url.netloc
+            or ws_url.path != "/ws"
+            or ws_url.username
+            or ws_url.password
+            or ws_url.query
+            or ws_url.fragment
+        ):
+            raise ValueError("PUBLIC_WS_URL must be a wss:// origin ending in /ws in production")
         if self.auto_seed:
             raise ValueError("AUTO_SEED must be false in production")
         if not self.ws_require_origin_in_production:

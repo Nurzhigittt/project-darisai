@@ -10,6 +10,9 @@ from app.axiom.transcript import TranscriptService
 from app.config import Settings
 from app.db import Database
 from app.errors import AppError
+from app.realtime.connection import ConnectionManager
+from app.realtime.ripple_runtime import RippleRuntime
+from app.redis_client import RedisClient
 from app.schemas.axiom import TranscriptSegmentIn
 from app.schemas.demo import (
     DemoCleanupOut,
@@ -21,6 +24,7 @@ from app.schemas.demo import (
 from app.security import generate_join_code
 from app.services.concepts import ConceptCatalogService
 from app.services.lectures import CourseService
+from app.services.tokens import session_epoch_key
 
 DEMO_DIR = Path(__file__).resolve().parent.parent / "demo" / "scenarios"
 SCENARIOS = {"bernoulli_ru": "bernoulli_ru.json"}
@@ -28,10 +32,12 @@ DEMO_COURSE_TITLE = "DärisAI Synthetic Demo Lab"
 
 
 class DemoService:
-    """Isolated synthetic lecture creation for P4.
+    """Isolated synthetic lecture creation and reset for the CyberKórme stand.
 
-    Every mutation is scoped by a `demo_sessions` row owned by the professor;
-    real lectures cannot be reset or deleted through this service.
+    Every mutation is scoped by a `demo_sessions` row owned by the professor and
+    by `lectures.is_demo=true`. A reset advances `lectures.session_epoch`, so
+    credentials and signed Replay capabilities from the previous run are dead
+    even when the same lecture UUID is started again.
     """
 
     def __init__(
@@ -41,12 +47,18 @@ class DemoService:
         courses: CourseService,
         transcripts: TranscriptService,
         concepts: ConceptCatalogService,
+        redis: RedisClient,
+        connections: ConnectionManager,
+        ripple: RippleRuntime,
     ) -> None:
         self._db = db
         self._settings = settings
         self._courses = courses
         self._transcripts = transcripts
         self._concepts = concepts
+        self._redis = redis
+        self._connections = connections
+        self._ripple = ripple
 
     def _fixture(self, scenario: str) -> tuple[dict[str, Any], Path]:
         filename = SCENARIOS.get(scenario)
@@ -159,8 +171,10 @@ class DemoService:
     ) -> dict[str, Any]:
         row = await self._db.fetchrow(
             """
-            SELECT * FROM demo_sessions
-            WHERE lecture_id = $1 AND professor_id = $2
+            SELECT s.*, l.session_epoch, l.course_id
+            FROM demo_sessions s
+            JOIN lectures l ON l.id = s.lecture_id
+            WHERE s.lecture_id = $1 AND s.professor_id = $2 AND l.is_demo = true
             """,
             lecture_id,
             professor_id,
@@ -169,41 +183,108 @@ class DemoService:
             raise AppError(404, "NOT_FOUND", "Synthetic demo lecture not found.")
         return row
 
+    async def _purge_redis(self, lecture_id: UUID) -> None:
+        """Remove every Redis key bound to this lecture, including token hashes."""
+        keys: set[str] = set()
+        registry = f"daris:signal_tokens:{lecture_id}"
+        hashes = await self._redis.client.smembers(registry)
+        for token_hash in hashes:
+            keys.add(f"daris:signal_token:{token_hash}")
+        async for key in self._redis.client.scan_iter(
+            match=f"*{lecture_id}*", count=250
+        ):
+            keys.add(str(key))
+        batch: list[str] = []
+        for key in keys:
+            batch.append(key)
+            if len(batch) >= 200:
+                await self._redis.client.delete(*batch)
+                batch.clear()
+        if batch:
+            await self._redis.client.delete(*batch)
+
+    async def _teardown_lecture(self, lecture_id: UUID) -> None:
+        await self._purge_redis(lecture_id)
+        await self._connections.close_students(
+            lecture_id, code=4401, reason="demo session ended", delay=0
+        )
+        self._ripple.invalidate_lecture(lecture_id)
+
     async def reset(self, lecture_id: UUID, professor_id: UUID) -> DemoResetOut:
         session = await self._owned_session(lecture_id, professor_id)
         if session["expires_at"] <= datetime.now(UTC):
             raise AppError(410, "DEMO_EXPIRED", "This demo session has expired.")
-        async with self._db.transaction() as connection:
-            await connection.execute(
-                "DELETE FROM signal_buckets WHERE lecture_id = $1", lecture_id
-            )
-            await connection.execute(
-                "DELETE FROM lecture_minutes WHERE lecture_id = $1", lecture_id
-            )
-            await connection.execute(
-                "DELETE FROM confusion_clusters WHERE lecture_id = $1", lecture_id
-            )
-            await connection.execute("DELETE FROM insights WHERE lecture_id = $1", lecture_id)
-            await connection.execute(
-                """
-                UPDATE lectures
-                SET status = 'scheduled', started_at = NULL, ended_at = NULL,
-                    paused_at = NULL, paused_total_ms = 0, accepted_signals = 0,
-                    unique_participants = NULL, peak_active_participants = NULL,
-                    updated_at = now()
-                WHERE id = $1
-                """,
-                lecture_id,
-            )
-            await connection.execute(
-                "UPDATE demo_sessions SET last_reset_at = now() WHERE lecture_id = $1",
-                lecture_id,
-            )
-            segments = await connection.fetchval(
-                "SELECT count(*) FROM transcript_segments "
-                "WHERE lecture_id = $1 AND kind = 'transcript'",
-                lecture_id,
-            )
+        old_epoch = int(session["session_epoch"])
+        candidate_epoch = old_epoch + 1
+        epoch_key = session_epoch_key(lecture_id)
+        # Block an in-flight signal from the old run before deleting anything.
+        await self._redis.client.set(epoch_key, str(candidate_epoch))
+        try:
+            async with self._db.transaction() as connection:
+                current = await connection.fetchrow(
+                    "SELECT session_epoch FROM lectures "
+                    "WHERE id = $1 AND is_demo = true FOR UPDATE",
+                    lecture_id,
+                )
+                if current is None:
+                    raise AppError(404, "NOT_FOUND", "Synthetic demo lecture not found.")
+                new_epoch = int(current["session_epoch"]) + 1
+                await self._redis.client.set(epoch_key, str(new_epoch))
+                await connection.execute(
+                    "DELETE FROM signal_buckets WHERE lecture_id = $1", lecture_id
+                )
+                await connection.execute(
+                    "DELETE FROM lecture_minutes WHERE lecture_id = $1", lecture_id
+                )
+                await connection.execute(
+                    "DELETE FROM confusion_clusters WHERE lecture_id = $1", lecture_id
+                )
+                await connection.execute(
+                    "DELETE FROM insights WHERE lecture_id = $1", lecture_id
+                )
+                await connection.execute(
+                    """
+                    UPDATE lectures
+                    SET status = 'scheduled', started_at = NULL, ended_at = NULL,
+                        paused_at = NULL, paused_total_ms = 0, accepted_signals = 0,
+                        unique_participants = NULL, peak_active_participants = NULL,
+                        session_epoch = $2, updated_at = now()
+                    WHERE id = $1 AND is_demo = true
+                    """,
+                    lecture_id,
+                    new_epoch,
+                )
+                await connection.execute(
+                    """
+                    UPDATE lecture_groups
+                    SET accepted_signals = 0, unique_participants = NULL
+                    WHERE lecture_id = $1
+                    """,
+                    lecture_id,
+                )
+                await connection.execute(
+                    "UPDATE demo_sessions SET last_reset_at = now() WHERE lecture_id = $1",
+                    lecture_id,
+                )
+                segments = await connection.fetchval(
+                    "SELECT count(*) FROM transcript_segments "
+                    "WHERE lecture_id = $1 AND kind = 'transcript'",
+                    lecture_id,
+                )
+        except Exception:
+            # If the transaction rolled back, undo our early epoch barrier only when
+            # another concurrent reset has not already advanced it further.
+            current_epoch = await self._redis.client.get(epoch_key)
+            if current_epoch == str(candidate_epoch):
+                await self._redis.client.set(epoch_key, str(old_epoch))
+            raise
+        # The epoch key is included in the scan; restore the new generation after purge.
+        await self._purge_redis(lecture_id)
+        await self._redis.client.set(epoch_key, str(new_epoch))
+        await self._connections.close_students(
+            lecture_id, code=4401, reason="demo session reset", delay=0
+        )
+        self._ripple.invalidate_lecture(lecture_id)
         return DemoResetOut(
             lecture_id=lecture_id,
             status="scheduled",
@@ -212,6 +293,9 @@ class DemoService:
 
     async def delete(self, lecture_id: UUID, professor_id: UUID) -> None:
         await self._owned_session(lecture_id, professor_id)
+        lecture = await self._db.fetchrow(
+            "SELECT course_id FROM lectures WHERE id = $1 AND is_demo = true", lecture_id
+        )
         await self._db.execute(
             """
             DELETE FROM lectures
@@ -224,21 +308,29 @@ class DemoService:
             lecture_id,
             professor_id,
         )
+        await self._teardown_lecture(lecture_id)
+        if lecture is not None:
+            await self._db.execute(
+                """
+                DELETE FROM courses
+                WHERE id = $1 AND professor_id = $2 AND title = $3
+                  AND NOT EXISTS (SELECT 1 FROM lectures WHERE course_id = $1)
+                """,
+                lecture["course_id"],
+                professor_id,
+                DEMO_COURSE_TITLE,
+            )
 
     async def cleanup(self, professor_id: UUID) -> DemoCleanupOut:
-        row = await self._db.fetchrow(
+        rows = await self._db.fetch(
             """
-            WITH expired AS (
-                DELETE FROM lectures
-                WHERE is_demo = true
-                  AND id IN (
-                      SELECT lecture_id FROM demo_sessions
-                      WHERE professor_id = $1 AND expires_at <= now()
-                  )
-                RETURNING id
-            )
-            SELECT count(*) AS deleted FROM expired
+            SELECT lecture_id FROM demo_sessions
+            WHERE professor_id = $1 AND expires_at <= now()
             """,
             professor_id,
         )
-        return DemoCleanupOut(deleted_lectures=int(row["deleted"]) if row else 0)
+        deleted = 0
+        for row in rows:
+            await self.delete(UUID(str(row["lecture_id"])), professor_id)
+            deleted += 1
+        return DemoCleanupOut(deleted_lectures=deleted)

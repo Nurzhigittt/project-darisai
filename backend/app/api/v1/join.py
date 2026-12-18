@@ -6,26 +6,30 @@ from app.api.deps import ContextDep, client_ip
 from app.errors import AppError
 from app.schemas.lectures import JoinPreview, JoinRequest, JoinResponse
 from app.security import normalize_join_code
-from app.services.lectures import assert_joinable, elapsed_lecture_ms
+from app.services.lectures import assert_joinable, elapsed_lecture_ms, is_demo_expired
 from app.services.tokens import StudentTokenService
 
 router = APIRouter(tags=["join"])
 
 
 @router.get("/join/{join_code}/preview", response_model=JoinPreview)
-async def preview_join(join_code: str, ctx: ContextDep) -> JoinPreview:
+async def preview_join(join_code: str, request: Request, ctx: ContextDep) -> JoinPreview:
+    await ctx.rate_limiter.enforce_join(client_ip(request))
     normalized = normalize_join_code(join_code)
     lecture = await ctx.lectures.get_by_join_code(normalized)
     public = await ctx.lectures.public_lecture(lecture)
-    joinable = lecture["status"] != "ended"
+    expired = is_demo_expired(lecture)
+    joinable = lecture["status"] != "ended" and not expired
+    if expired:
+        message = "This demo session has expired."
+    elif joinable:
+        message = "Ready to join anonymously."
+    else:
+        message = "This lecture has ended. Ask your professor for a new join code."
     return JoinPreview(
         lecture=public,
         joinable=joinable,
-        message=(
-            "Ready to join anonymously."
-            if joinable
-            else "This lecture has ended. Ask your professor for a new join code."
-        ),
+        message=message,
     )
 
 
@@ -48,6 +52,8 @@ async def join_lecture(body: JoinRequest, request: Request, ctx: ContextDep) -> 
         lecture["id"],
         group_id=group.id if group else None,
         replay_closes_at=lecture.get("replay_closes_at"),
+        session_epoch=int(lecture.get("session_epoch", 0)),
+        not_after=lecture.get("demo_expires_at") if lecture.get("is_demo") else None,
     )
     signal_expiry, replay_expiry = StudentTokenService.expiries(signal, replay)
     public = await ctx.lectures.public_lecture(lecture)

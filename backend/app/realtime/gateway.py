@@ -24,6 +24,7 @@ from app.schemas.ws import (
     SignalAckPayload,
     StudentSignalPayload,
 )
+from app.services.lectures import is_demo_expired
 
 logger = logging.getLogger("daris.gateway")
 
@@ -72,7 +73,19 @@ class WebSocketGateway:
         if not self._origin_allowed(websocket.headers.get("origin")):
             await websocket.close(code=CLOSE_ORIGIN, reason="origin not allowed")
             return
-        await websocket.accept()
+        client_address = websocket.client.host if websocket.client else "unknown"
+        if not await self._ctx.connections.try_admit(
+            client_address,
+            max_total=settings.ws_max_connections,
+            max_per_ip=settings.ws_max_connections_per_ip,
+        ):
+            await websocket.close(code=CLOSE_RATE_LIMIT, reason="connection limit")
+            return
+        try:
+            await websocket.accept()
+        except Exception:
+            await self._ctx.connections.release_admission(client_address)
+            raise
         lecture_id = UUID(int=0)
         connection: LiveConnection | None = None
         heartbeat_task: asyncio.Task[None] | None = None
@@ -133,7 +146,9 @@ class WebSocketGateway:
             auth_expires_at: int
             if hello.role == "student":
                 student_claims = await self._ctx.student_tokens.validate_signal_token(
-                    hello.signal_token, lecture_id
+                    hello.signal_token,
+                    lecture_id,
+                    expected_session_epoch=int(lecture["session_epoch"]),
                 )
                 token_hash = student_claims.token_hash
                 auth_expires_at = student_claims.expires_at
@@ -161,6 +176,28 @@ class WebSocketGateway:
                     await websocket.close(code=CLOSE_LECTURE_ENDED, reason="lecture ended")
                     return
 
+            if is_demo_expired(lecture):
+                await _send_error(
+                    websocket,
+                    lecture_id,
+                    "DEMO_EXPIRED",
+                    "This demo session has expired.",
+                )
+                await websocket.close(code=CLOSE_LECTURE_ENDED, reason="demo expired")
+                return
+            if token_hash is not None and await self._ctx.connections.count_token(
+                token_hash
+            ) >= settings.ws_max_connections_per_token:
+                await _send_error(
+                    websocket,
+                    lecture_id,
+                    "RATE_LIMITED",
+                    "Too many connections for this participation token.",
+                    retryable=True,
+                )
+                await websocket.close(code=CLOSE_RATE_LIMIT, reason="connection limit")
+                return
+
             connection = LiveConnection(
                 websocket=websocket,
                 role=hello.role,
@@ -169,6 +206,7 @@ class WebSocketGateway:
                 token_hash=token_hash,
                 professor_id=professor_id,
                 rate_tokens=float(settings.ws_rate_burst),
+                session_epoch=int(lecture["session_epoch"]),
             )
             await self._ctx.connections.add(connection)
             WS_CONNECTIONS.inc()
@@ -223,6 +261,7 @@ class WebSocketGateway:
                             connection.lecture_id, connection.token_hash
                         )
                 WS_CONNECTIONS.dec()
+            await self._ctx.connections.release_admission(client_address)
 
     def _offset(self, lecture: dict[str, Any]) -> int:
         from app.services.lectures import elapsed_lecture_ms
@@ -358,6 +397,26 @@ class WebSocketGateway:
             )
             return
         lecture = await self._ctx.lectures.get_by_id(connection.lecture_id)
+        if is_demo_expired(lecture):
+            await _send_error(
+                connection.websocket,
+                connection.lecture_id,
+                "DEMO_EXPIRED",
+                "This demo session has expired.",
+            )
+            await connection.websocket.close(code=CLOSE_LECTURE_ENDED, reason="demo expired")
+            connection.closed = True
+            return
+        if int(lecture.get("session_epoch", 0)) != connection.session_epoch:
+            await _send_error(
+                connection.websocket,
+                connection.lecture_id,
+                "UNAUTHORIZED",
+                "This session has ended. Rejoin to continue.",
+            )
+            await connection.websocket.close(code=CLOSE_UNAUTHORIZED, reason="session reset")
+            connection.closed = True
+            return
         if connection.token_hash is None:
             return
         try:
@@ -387,6 +446,16 @@ class WebSocketGateway:
             connection,
             make_envelope("signal_ack", connection.lecture_id, ack),
         )
+        if ack.reason == "invalid_token":
+            await _send_error(
+                connection.websocket,
+                connection.lecture_id,
+                "UNAUTHORIZED",
+                "This session has ended. Rejoin to continue.",
+            )
+            await connection.websocket.close(code=CLOSE_UNAUTHORIZED, reason="session reset")
+            connection.closed = True
+            return
         if ack.accepted:
             self._ctx.ripple.notify_signal()
 

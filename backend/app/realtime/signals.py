@@ -25,6 +25,12 @@ local bucket_registry = KEYS[8]
 local minute_registry = KEYS[9]
 local all_unique = KEYS[10]
 local total = KEYS[11]
+local session_epoch = KEYS[12]
+
+local current_epoch = redis.call('GET', session_epoch)
+if current_epoch and tonumber(current_epoch) ~= tonumber(ARGV[10]) then
+  return {-3, 0}
+end
 
 if redis.call('EXISTS', idem) == 1 then
   return {-2, 0}
@@ -167,6 +173,7 @@ class SignalProcessor:
             f"daris:minutes:{lecture_key}",
             f"daris:all_unique:{lecture_key}",
             f"daris:total:{lecture_key}",
+            f"daris:session_epoch:{lecture_key}",
         ]
         if self._script is None:
             self._script = self._redis.client.register_script(SIGNAL_SCRIPT)
@@ -182,6 +189,7 @@ class SignalProcessor:
                 self._settings.signal_token_ttl_seconds,
                 7200,
                 86400,
+                int(lecture.get("session_epoch", 0)),
             ],
         )
         status = int(result[0])
@@ -194,6 +202,14 @@ class SignalProcessor:
                 client_seq=payload.client_seq,
                 accepted=True,
                 offset_ms=offset_ms,
+            )
+        if status == -3:
+            self._counters.rejected("invalid_token")
+            return SignalAckPayload(
+                client_seq=payload.client_seq,
+                accepted=False,
+                offset_ms=offset_ms,
+                reason="invalid_token",
             )
         if status == -1:
             self._counters.rejected("cooldown")

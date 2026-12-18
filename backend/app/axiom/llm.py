@@ -138,7 +138,7 @@ class OpenAICompatibleLLMClient:
                     last_error = exc
                 if attempt < self._settings.axiom_llm_max_retries:
                     await asyncio.sleep(0.35 * (2**attempt))
-                if self.usage.calls and time.perf_counter() - started > timeout:
+                if time.perf_counter() - started > timeout:
                     break
         if isinstance(last_error, LLMError):
             raise last_error
@@ -325,7 +325,7 @@ class FakeLLMClient:
         if "mcq_generation" in user_prompt or '"stage": "mcq"' in user_prompt:
             return {
                 "kind": "mcq",
-                "text": text["mcq"],
+                "text": quote[:200],
                 "citations": [citation],
                 "options": [
                     {"id": "a", "text": text["option_a"]},
@@ -337,14 +337,14 @@ class FakeLLMClient:
         if self._socratic_calls >= 2:
             return {
                 "kind": "reflection",
-                "text": text["reflection"],
+                "text": quote[:200],
                 "citations": [citation],
                 "options": [],
                 "stage_complete": True,
             }
         return {
             "kind": "question",
-            "text": text["question"],
+            "text": f"{quote[:199]}?",
             "citations": [citation],
             "options": [],
             "stage_complete": False,
