@@ -32,11 +32,13 @@ Professor endpoints use `Authorization: Bearer <JWT>`. Replay and GapCards use `
 | POST | `/api/v1/lectures` | professor | Create lecture; returns join code and join URL |
 | GET | `/api/v1/lectures` | professor | Owned lectures |
 | GET | `/api/v1/lectures/{id}` | professor | Owned lecture detail |
+| DELETE | `/api/v1/lectures/{id}` | professor | Permanently delete an `ended` lecture and its data; 409 `LECTURE_NOT_ENDED` otherwise |
 | POST | `/api/v1/lectures/{id}/control` | professor | `start`, `pause`, `resume`, `end` |
 | GET | `/api/v1/lectures/{id}/heatmap` | professor | Minute aggregates and clusters |
 | GET | `/api/v1/lectures/{id}/summary` | professor | Factual post-lecture aggregate summary |
 | GET | `/api/v1/join/{code}/preview` | public | Validate a code and preview a lecture |
 | POST | `/api/v1/join` | public | Anonymous join; Signal + Replay tokens |
+| GET | `/api/v1/student/lectures/{id}/availability` | public | `{lecture_id, available}`; one lecture per call, rate limited. A device erases its copy only on `available: false` |
 | POST | `/api/v1/lectures/{id}/transcript/import` | professor | Timestamped JSON transcript import; idempotent segments |
 | POST | `/api/v1/lectures/{id}/audio-chunks` | professor | Multipart audio chunk → Whisper-compatible STT |
 | GET | `/api/v1/lectures/{id}/transcript` | professor | Owned transcript, embedding counts and latest run |

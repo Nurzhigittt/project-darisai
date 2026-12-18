@@ -1224,3 +1224,7 @@ $ pnpm build
 ```
 
 On the rebuilt Compose stack (Playwright, scratch scripts): no cell or header of the materials table overflows at 1024, 1280 and 1440 px in EN, RU and KK; a student joined a lecture, the professor ended and deleted it, and the student's next visit dropped the row and showed the notice. The committed e2e specs were not run.
+
+Final widths differ from the plan (lecture 23 %, cards 10 % with tighter padding, not 25 % / 8 %): with 8 % the Kazakh «Карточкалар» header ran into «Талдау». The availability limit is 300 requests per minute per IP, so a whole class behind one NAT can hit it; devices then keep their data and ask again on the next visit.
+
+Commits: `da2c5f4` (API), `680fa05` (professor UI), `d160e75` (student pruning), `75c0c32` (table).
