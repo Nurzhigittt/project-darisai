@@ -1,4 +1,4 @@
-﻿# Build log
+# Build log
 
 Timezone: Asia/Qyzylorda (UTC+05:00). Date: 25 November 2026.
 This log records what was actually run. It does not reconstruct work that did not happen.
@@ -1276,3 +1276,51 @@ pnpm lint, typecheck: clean   pnpm test: 437 passed   pnpm build: ran in the Doc
 ```
 
 On the rebuilt Compose stack (migration 600 applied): a two-group lecture, group choice and confirmation on a phone viewport, the signal screen, deletion and pruning. Per-group results are returned by the summary API but no screen shows them yet.
+
+## CyberKórme backend completion (18–19 December 2026)
+
+**Branch:** `feat/cyberkorme-backend-completion`, created from `origin/main`
+`26ce770`. **Implementation commit:** `31e6eef`; **final verification report
+commit:** `a7437a8`. Full evidence and blockers are in
+`docs/reports/CYBERKORME_FINAL_VERIFICATION.md`.
+
+Delivered in the branch: demo `session_epoch` + expiry + Redis/socket reset
+isolation; enforced `replay_closes_at`; truthful `live/template` source labels
+with labelled deterministic fallback; citation/groundedness separation and
+HTML-escaped quote canonicalization; layered `evals.adversarial`; request-body
+and WS admission caps; PDF cumulative caps; production Compose + Caddy +
+provisioning + backup/restore/rollback docs; two-cycle judge demo; and focused
+regression tests.
+
+```text
+ruff check app evals tests: All checks passed
+mypy app: no issues in 105 source files
+pytest tests/unit -q: 222 passed, 1 skipped (Windows POSIX-mode assertion)
+pytest -q: 431 passed, 2 skipped in 195.40 s (PYTEST_EXIT=0)
+  skipped: POSIX file modes on Windows; 6,000-fragment wall-clock index test on Windows
+pnpm lint, pnpm typecheck: passed; pnpm test: 437 passed / 52 files; pnpm build: passed
+Playwright E2E against local production HTTPS/WSS: 19 passed, 3 failed (14.7 min)
+  failed: landing-design.spec.ts (kk dark 320px; hero title html[lang])
+          workflow.spec.ts (fresh account has no "New lecture" before a course)
+adversarial: 46/46 executed in 9.23 s
+  deterministic 35/35; mock provider 6/6; end-to-end API 5/5
+  real DeepSeek: blocked, 0 samples (no API key in environment)
+production Compose: images built; api/worker/db/redis/web/caddy/backup healthy
+  HTTPS /ready=200; /api/v1/status=ok production, embedding + worker available
+  only Caddy publishes host ports; dev .env could not override PROD_* config
+two-cycle demo (local production stack, 40 synthetic students/cycle, 40 s):
+  80/80 joined; 80 accepted signals; 42 Ripple updates per cycle; wall 81.28 s
+  BriefNext/Handoff/Replay template; reset scheduled; 40 transcript kept each cycle
+  previous-cycle Replay token rejected HTTP 401 on cycle 2
+backup: 220,121-byte custom dump, checksum OK; restore into daris_restore = restore_ok
+  restored 1 professor, 9 migrations, pgvector 1.0.0
+gitleaks dir on clean tracked clone: no leaks found (Git-history mode errored on Windows;
+  CI/Linux full-history job still required)
+```
+
+**Blocked / not claimed:** real DeepSeek adversarial/generation verification
+and live prebaked captures (no key in this environment); Groq STT (no
+credentials); actual VPS deployment, DNS, firewall and off-host encrypted
+backup (owner approval/access required). Frontend E2E has the three failures
+above; 19 browser tests passed. No absolute injection or zero-hallucination
+claim is made.
