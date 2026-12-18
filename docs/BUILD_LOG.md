@@ -1245,7 +1245,7 @@ On the rebuilt Compose stack (Playwright, scratch scripts): no cell or header of
 
 Final widths differ from the plan (lecture 23 %, cards 10 % with tighter padding, not 25 % / 8 %): with 8 % the Kazakh «Карточкалар» header ran into «Талдау». The availability limit is 300 requests per minute per IP, so a whole class behind one NAT can hit it; devices then keep their data and ask again on the next visit.
 
-Commits: `da2c5f4` (API), `680fa05` (professor UI), `d160e75` (student pruning), `75c0c32` (table).
+Commits: `1354c98` (API), `619e7a4` (professor UI), `4fdce96` (student pruning), `f598c45` (table).
 
 
 $ pytest -q
