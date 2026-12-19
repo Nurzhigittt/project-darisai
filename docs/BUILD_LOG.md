@@ -1332,3 +1332,7 @@ claim is made.
 - Backend 445 passed and two skipped. Frontend 437 passed. Playwright 24 passed. Ruff, mypy, ESLint, TypeScript, production build, contracts and checksum-verified database restoration passed locally.
 - Adversarial checks passed 46/46 without a live provider. The p4.0 live suite passed 5/11. A single p4.1 application turn passed. The remaining live coverage blocks publication of this branch.
 - [Verification, evidence and limitations](reports/SPRINT.md)
+
+## 2026-12-19 · Release verification
+
+AI 98739db728e0982092ac518a83c78ab9cc4457f1 and showcase d0edd9e2205c9f99d62959bf43b1219ca84d4312. [Results and limits](reports/SPRINT.md) cover pytest 449 passed, two skipped, Vitest 437, Playwright 24, live 11/11, 30 clients, restore, contracts and local HTTPS/WSS. No production rollout.
