@@ -64,22 +64,32 @@ Tone: calm, human, precise, never patronising. Do not imply that a signal measur
 | Social preview | [`brand/social/social-preview-light.png`](../../brand/social/social-preview-light.png), [dark](../../brand/social/social-preview-dark.png) |
 | Workflow | [`brand/diagrams/workflow.png`](../../brand/diagrams/workflow.png) |
 | Signal → Ripple | [`brand/diagrams/signal-ripple.png`](../../brand/diagrams/signal-ripple.png) |
-| Animated demo | [`brand/readme/signal-ripple-demo.gif`](../../brand/readme/signal-ripple-demo.gif) |
-| Axiom architecture | [`brand/diagrams/axiom-architecture.png`](../../brand/diagrams/axiom-architecture.png) |
-| Metrics | [`brand/diagrams/metrics.png`](../../brand/diagrams/metrics.png) |
-| Product screenshots | [`brand/screenshots`](../../brand/screenshots) |
+| System architecture | [`brand/diagrams/axiom-architecture.png`](../../brand/diagrams/axiom-architecture.png) |
+| Verified evidence | [`brand/diagrams/metrics.png`](../../brand/diagrams/metrics.png) |
+| Current product gallery | [`brand/readme/gallery`](../../brand/readme/gallery) |
 | PWA / favicon / Apple | [`brand/icons`](../../brand/icons), [`frontend/public/icons`](../../frontend/public/icons) |
 
 ## Reproduce
 
 ```bash
 python scripts/build_brand_assets.py
-python scripts/render_brand_banners.py
-python scripts/render_brand_diagrams.py
-python scripts/build_signal_gif.py
+# with the development stack and synthetic data running:
+cd frontend
+node scripts/capture-readme-static.mjs
+node scripts/capture-readme-live.mjs   # after starting scripts/loadtest.py
+node scripts/capture-readme-post.mjs   # on a transcript-backed seeded lecture
+cd ..
+python scripts/render_readme_assets.py
+cd frontend
+node scripts/render-readme-hero.mjs
+node scripts/render-readme-diagrams.mjs
 ```
 
-The scripts require Pillow, OpenCV, fontTools and Brotli for local generation. The committed assets are the deliverables; generation is optional.
+The screenshot capture scripts use Playwright and the current product build. Raw
+captures live in the ignored `brand/readme/raw/` directory; `python
+scripts/render_readme_assets.py` frames them into the committed gallery.
+The diagrams and hero are rendered from HTML with the bundled Geologica and
+IBM Plex fonts, so no runtime Google Fonts request is needed.
 
 ## Accessibility
 

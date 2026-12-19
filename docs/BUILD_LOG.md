@@ -1,4 +1,4 @@
-﻿# Build log
+# Build log
 
 Timezone: Asia/Qyzylorda (UTC+05:00). Date: 25 November 2026.
 This log records what was actually run. It does not reconstruct work that did not happen.
@@ -1276,3 +1276,63 @@ pnpm lint, typecheck: clean   pnpm test: 437 passed   pnpm build: ran in the Doc
 ```
 
 On the rebuilt Compose stack (migration 600 applied): a two-group lecture, group choice and confirmation on a phone viewport, the signal screen, deletion and pruning. Per-group results are returned by the summary API but no screen shows them yet.
+
+## CyberKórme backend completion (18–19 December 2026)
+
+**Branch:** `feat/cyberkorme-backend-completion`, created from `origin/main`
+`26ce770`. **Implementation commit:** `31e6eef`; **final verification report
+commit:** `a7437a8`. Full evidence and blockers are in
+`docs/reports/CYBERKORME_FINAL_VERIFICATION.md`.
+
+Delivered in the branch: demo `session_epoch` + expiry + Redis/socket reset
+isolation; enforced `replay_closes_at`; truthful `live/template` source labels
+with labelled deterministic fallback; citation/groundedness separation and
+HTML-escaped quote canonicalization; layered `evals.adversarial`; request-body
+and WS admission caps; PDF cumulative caps; production Compose + Caddy +
+provisioning + backup/restore/rollback docs; two-cycle judge demo; and focused
+regression tests.
+
+```text
+ruff check app evals tests: All checks passed
+mypy app: no issues in 105 source files
+pytest tests/unit -q: 222 passed, 1 skipped (Windows POSIX-mode assertion)
+pytest -q: 431 passed, 2 skipped in 195.40 s (PYTEST_EXIT=0)
+  skipped: POSIX file modes on Windows; 6,000-fragment wall-clock index test on Windows
+pnpm lint, pnpm typecheck: passed; pnpm test: 437 passed / 52 files; pnpm build: passed
+Playwright E2E against local production HTTPS/WSS: 19 passed, 3 failed (14.7 min)
+  failed: landing-design.spec.ts (kk dark 320px; hero title html[lang])
+          workflow.spec.ts (fresh account has no "New lecture" before a course)
+adversarial: 46/46 executed in 9.23 s
+  deterministic 35/35; mock provider 6/6; end-to-end API 5/5
+  real DeepSeek: blocked, 0 samples (no API key in environment)
+production Compose: images built; api/worker/db/redis/web/caddy/backup healthy
+  HTTPS /ready=200; /api/v1/status=ok production, embedding + worker available
+  only Caddy publishes host ports; dev .env could not override PROD_* config
+two-cycle demo (local production stack, 40 synthetic students/cycle, 40 s):
+  80/80 joined; 80 accepted signals; 42 Ripple updates per cycle; wall 81.28 s
+  BriefNext/Handoff/Replay template; reset scheduled; 40 transcript kept each cycle
+  previous-cycle Replay token rejected HTTP 401 on cycle 2
+backup: 220,121-byte custom dump, checksum OK; restore into daris_restore = restore_ok
+  restored 1 professor, 9 migrations, pgvector 1.0.0
+gitleaks dir on clean tracked clone: no leaks found (Git-history mode errored on Windows;
+  CI/Linux full-history job still required)
+```
+
+**Blocked / not claimed:** real DeepSeek adversarial/generation verification
+and live prebaked captures (no key in this environment); Groq STT (no
+credentials); actual VPS deployment, DNS, firewall and off-host encrypted
+backup (owner approval/access required). Frontend E2E has the three failures
+above; 19 browser tests passed. No absolute injection or zero-hallucination
+claim is made.
+
+## 2026-12-19 · Engineering and product verification
+
+- Realtime fencing and atomic registration in `e5de900`. AI evidence validation in `5205b7f`. Restore and proxy privacy in `9678ab9`.
+- Browser coverage in `d5af33d`, signal and language regressions in `4facc72`, synthetic gallery in `306d8cd`, and revised prompt and live exit status in `fc6c980`.
+- Backend 445 passed and two skipped. Frontend 437 passed. Playwright 24 passed. Ruff, mypy, ESLint, TypeScript, production build, contracts and checksum-verified database restoration passed locally.
+- Adversarial checks passed 46/46 without a live provider. The p4.0 live suite passed 5/11. A single p4.1 application turn passed. The remaining live coverage blocks publication of this branch.
+- [Verification, evidence and limitations](reports/SPRINT.md)
+
+## 2026-12-19 · Release verification
+
+AI 98739db728e0982092ac518a83c78ab9cc4457f1 and showcase d0edd9e2205c9f99d62959bf43b1219ca84d4312. [Results and limits](reports/SPRINT.md) cover pytest 449 passed, two skipped, Vitest 437, Playwright 24, live 11/11, 30 clients, restore, contracts and local HTTPS/WSS. No production rollout.

@@ -144,7 +144,7 @@ async def test_upload_at_the_limit_passes_the_guard(async_app: AppPair) -> None:
     assert response.status_code not in {411, 413}
 
 
-async def test_other_paths_are_untouched(async_app: AppPair) -> None:
+async def test_other_paths_use_the_general_body_guard(async_app: AppPair) -> None:
     client, _ = async_app
     token = await login(client)
     lecture_id = await new_lecture(client, token)
@@ -155,7 +155,8 @@ async def test_other_paths_are_untouched(async_app: AppPair) -> None:
         content=b"x" * (80 * 1024 * 1024),
     )
 
-    assert response.status_code not in {411, 413}
+    assert response.status_code == 413
+    assert response.json()["error"]["code"] == "REQUEST_TOO_LARGE"
 
 
 async def test_guard_rejection_carries_cors_headers_and_a_request_id(

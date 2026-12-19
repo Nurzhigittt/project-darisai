@@ -1,0 +1,29 @@
+{
+	email {$ACME_EMAIL}
+	# Request errors can include URLs, remote addresses and headers.
+	log default {
+		exclude http.log.access http.log.error
+	}
+	{$CADDY_EXTRA_GLOBAL}
+}
+
+{$DOMAIN} {
+	encode zstd gzip
+
+	@backend path /api/* /ws /ready /health
+	handle @backend {
+		reverse_proxy api:8000 {
+			# Streaming responses and WebSocket upgrades must not be buffered.
+			flush_interval -1
+		}
+	}
+
+	handle {
+		reverse_proxy web:3000
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+}

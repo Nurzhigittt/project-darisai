@@ -49,6 +49,15 @@ def elapsed_lecture_ms(lecture: dict[str, Any], now: datetime | None = None) -> 
     return max(0, int((end - started_at).total_seconds() * 1000) - paused_total)
 
 
+def is_demo_expired(lecture: dict[str, Any], now: datetime | None = None) -> bool:
+    if not lecture.get("is_demo"):
+        return False
+    expires_at = lecture.get("demo_expires_at")
+    if expires_at is None:
+        return False
+    return bool(expires_at <= (now or datetime.now(UTC)))
+
+
 def _join_url(settings: Settings, join_code: str) -> str:
     return f"{settings.app_base_url.rstrip('/')}/join/{join_code}"
 
@@ -259,8 +268,9 @@ class LectureService:
     async def get_by_id(self, lecture_id: UUID) -> dict[str, Any]:
         row = await self._db.fetchrow(
             """
-            SELECT l.*, c.title AS course_title
+            SELECT l.*, c.title AS course_title, s.expires_at AS demo_expires_at
             FROM lectures l JOIN courses c ON c.id = l.course_id
+            LEFT JOIN demo_sessions s ON s.lecture_id = l.id
             WHERE l.id = $1
             """,
             lecture_id,
@@ -272,8 +282,9 @@ class LectureService:
     async def get_owned(self, lecture_id: UUID, professor_id: UUID) -> dict[str, Any]:
         row = await self._db.fetchrow(
             """
-            SELECT l.*, c.title AS course_title
+            SELECT l.*, c.title AS course_title, s.expires_at AS demo_expires_at
             FROM lectures l JOIN courses c ON c.id = l.course_id
+            LEFT JOIN demo_sessions s ON s.lecture_id = l.id
             WHERE l.id = $1 AND l.professor_id = $2
             """,
             lecture_id,
@@ -310,8 +321,9 @@ class LectureService:
     async def get_by_join_code(self, join_code: str) -> dict[str, Any]:
         row = await self._db.fetchrow(
             """
-            SELECT l.*, c.title AS course_title
+            SELECT l.*, c.title AS course_title, s.expires_at AS demo_expires_at
             FROM lectures l JOIN courses c ON c.id = l.course_id
+            LEFT JOIN demo_sessions s ON s.lecture_id = l.id
             WHERE l.join_code = $1
             """,
             join_code,
@@ -330,6 +342,14 @@ class LectureService:
             if row is None:
                 raise AppError(404, "NOT_FOUND", "Lecture not found.")
             lecture = dict(row)
+            now = datetime.now(UTC)
+            if lecture["is_demo"]:
+                expires_at = await connection.fetchval(
+                    "SELECT expires_at FROM demo_sessions WHERE lecture_id = $1",
+                    lecture_id,
+                )
+                if expires_at is not None and expires_at <= now:
+                    raise AppError(410, "DEMO_EXPIRED", "This demo session has expired.")
             status = str(lecture["status"])
             next_status = VALID_TRANSITIONS.get(status, {}).get(action)
             if next_status is None:
@@ -338,7 +358,6 @@ class LectureService:
                     "INVALID_TRANSITION",
                     f"Cannot {action} a lecture that is {status}.",
                 )
-            now = datetime.now(UTC)
             started_at = lecture["started_at"]
             ended_at = lecture["ended_at"]
             paused_at = lecture["paused_at"]
@@ -442,6 +461,8 @@ def control_response(lecture: dict[str, Any]) -> ControlResponse:
 
 
 def assert_joinable(lecture: dict[str, Any]) -> None:
+    if is_demo_expired(lecture):
+        raise AppError(410, "DEMO_EXPIRED", "This demo session has expired.")
     status = str(lecture["status"])
     if status == "ended":
         raise AppError(

@@ -36,6 +36,7 @@ class MomentClaims:
     concept_title: str
     expires_at: int
     nonce: str
+    session_epoch: int = 0
 
 
 @dataclass(frozen=True)
@@ -46,6 +47,7 @@ class ReplayStateClaims:
     turn: int
     expires_at: int
     nonce: str
+    session_epoch: int = 0
 
 
 class AxiomTokenCodec:
@@ -98,6 +100,7 @@ class AxiomTokenCodec:
         start_ms: int,
         end_ms: int,
         concept_title: str,
+        session_epoch: int = 0,
     ) -> tuple[str, MomentClaims]:
         expires_at = int(time.time()) + self._moment_ttl
         nonce = str(uuid4())
@@ -109,6 +112,7 @@ class AxiomTokenCodec:
             "concept": concept_title,
             "exp": expires_at,
             "nonce": nonce,
+            "epoch": session_epoch,
         }
         token = self._sign("mom1", payload)
         return token, MomentClaims(
@@ -119,9 +123,16 @@ class AxiomTokenCodec:
             concept_title=concept_title,
             expires_at=expires_at,
             nonce=nonce,
+            session_epoch=session_epoch,
         )
 
-    def verify_moment(self, token: str, lecture_id: UUID) -> MomentClaims:
+    def verify_moment(
+        self,
+        token: str,
+        lecture_id: UUID,
+        *,
+        expected_session_epoch: int | None = None,
+    ) -> MomentClaims:
         try:
             payload = self._verify(token, "mom1")
         except AxiomStateError:
@@ -137,11 +148,19 @@ class AxiomTokenCodec:
                 concept_title=str(payload["concept"]),
                 expires_at=int(payload["exp"]),
                 nonce=str(payload["nonce"]),
+                session_epoch=int(payload.get("epoch", 0)),
             )
         except (KeyError, TypeError, ValueError) as exc:
             raise AxiomStateError("malformed") from exc
         if claims.lecture_id != lecture_id:
             raise AxiomStateError("wrong_lecture")
+        if claims.session_epoch < 0:
+            raise AxiomStateError("malformed")
+        if (
+            expected_session_epoch is not None
+            and claims.session_epoch != expected_session_epoch
+        ):
+            raise AxiomStateError("wrong_session")
         return claims
 
     def issue_state(
@@ -151,6 +170,7 @@ class AxiomTokenCodec:
         moment_id: str,
         stage: Literal["mcq", "socratic", "complete"],
         turn: int,
+        session_epoch: int = 0,
     ) -> str:
         return self._sign(
             "sst1",
@@ -161,11 +181,17 @@ class AxiomTokenCodec:
                 "turn": turn,
                 "exp": int(time.time()) + self._state_ttl,
                 "nonce": str(uuid4()),
+                "epoch": session_epoch,
             },
         )
 
     def verify_state(
-        self, token: str, *, lecture_id: UUID, moment_id: str
+        self,
+        token: str,
+        *,
+        lecture_id: UUID,
+        moment_id: str,
+        expected_session_epoch: int | None = None,
     ) -> ReplayStateClaims:
         try:
             payload = self._verify(token, "sst1")
@@ -181,6 +207,7 @@ class AxiomTokenCodec:
                 turn=int(payload["turn"]),
                 expires_at=int(payload["exp"]),
                 nonce=str(payload["nonce"]),
+                session_epoch=int(payload.get("epoch", 0)),
             )
         except (KeyError, TypeError, ValueError) as exc:
             raise AxiomStateError("malformed") from exc
@@ -188,6 +215,13 @@ class AxiomTokenCodec:
             raise AxiomStateError("wrong_lecture")
         if claims.moment_id != moment_id:
             raise AxiomStateError("wrong_moment")
+        if claims.session_epoch < 0:
+            raise AxiomStateError("malformed")
+        if (
+            expected_session_epoch is not None
+            and claims.session_epoch != expected_session_epoch
+        ):
+            raise AxiomStateError("wrong_session")
         if claims.stage not in {"mcq", "socratic", "complete"}:
             raise AxiomStateError("invalid_stage")
         return claims

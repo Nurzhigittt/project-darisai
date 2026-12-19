@@ -12,7 +12,7 @@
 | Hybrid retrieval | **Ready** — dense + BM25 + RRF + temporal; see benchmark |
 | LLM provider adapter | **Verified live** — DeepSeek `deepseek-flash` |
 | Whisper STT adapter | **Verified live** — Groq `whisper-large-v3-turbo` |
-| Template fallback | **Ready** — offline demo path |
+| Template generation fallback | **Restored truthfully** — provider unavailable/invalid output uses a verified quote-based `source=template` with `fallback_used=true`; it is never labelled `live` |
 | Model prewarm | **Implemented** — `AXIOM_EMBEDDING_PREWARM=true` |
 | Abuse/cost controls | **Implemented locally** — Redis token limit, single-use state, daily budget |
 | Observability | `/api/v1/status` shows embedding readiness and LLM usage counters |
@@ -115,8 +115,9 @@ Raw measurement: `artifacts/evals/hardening/performance.json`.
 | Failure | Behavior |
 | --- | --- |
 | Model download/load fails | Status degraded; lexical/temporal retrieval; ingestion stores text without vectors and marks run degraded |
-| LLM disabled/no key | Template responses, `source=template` |
-| LLM timeout/invalid JSON | One retry, then template |
+| LLM disabled/no key | Deterministic quote-based `template` answer; no fake `live` label |
+| LLM timeout | Bounded retries, then deterministic quote-based `template` with `fallback_used=true` |
+| Invalid JSON / fabricated citation | Stricter retry, then deterministic quote-based `template`; no live text returned |
 | Redis unavailable | AI request controls fail closed; Signal/Ripple readiness reports degraded |
 | Provider outage | Template/refusal path; no fabricated live label |
 
@@ -131,6 +132,16 @@ Raw measurement: `artifacts/evals/hardening/performance.json`.
 7. Confirm `pending_approval` for generated insights; never auto-publish.
 8. Run `pytest`, `pnpm e2e`, contract drift and secret scanning.
 9. Keep one API worker unless evaluator ownership is implemented.
+10. `AXIOM_USE_LLM_JUDGES=true` is recommended for RU/KK/EN semantic
+    groundedness (it adds judge calls); a valid citation never overrides a
+    failed grounding score.
+
+> **CyberKórme correction (18 December 2026):** the deterministic fallback
+> exists only as labelled `source=template`; it is never presented as live.
+> The historical live smoke numbers in this report are not re-used as new
+> evidence; `evals.adversarial`
+> now records deterministic, mock-provider, optional real-DeepSeek and optional
+> API layers separately, and a missing credential is blocked rather than passed.
 
 ## Known blockers
 

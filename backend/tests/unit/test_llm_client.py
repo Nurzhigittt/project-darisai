@@ -83,7 +83,7 @@ async def test_fake_drafts_speak_the_lecture_language() -> None:
         system_prompt="BriefNext generation",
         user_prompt=segment + '\n<task_input>{"kind": "brief_next", "language": "ru"}</task_input>',
     )
-    assert russian["headline"] == "Разбор лекции"
+    assert russian["headline"] == "Разбор лекции — Давление падает там, где скорость растёт."
     concepts = russian["concepts"]
     assert isinstance(concepts, list)
     assert concepts[0]["detail"] == "По фрагменту лекции: Давление падает там, где скорость растёт."
@@ -92,7 +92,8 @@ async def test_fake_drafts_speak_the_lecture_language() -> None:
         system_prompt="socratic tutor",
         user_prompt=segment + '\n<task_input>{"language": "kk", "stage": "question"}</task_input>',
     )
-    assert kazakh["text"] == "Мұны өз сөзіңізбен қалай түсіндірер едіңіз?"
+    assert kazakh["text"].startswith("Мұны өз сөзіңізбен қалай түсіндірер едіңіз:")
+    assert "Давление падает там, где скорость растёт" in kazakh["text"]
 
     unnamed = await client.complete_json(system_prompt="handoff generation", user_prompt=segment)
-    assert unnamed["headline"] == "Lecture review"
+    assert unnamed["headline"] == "Lecture review — Давление падает там, где скорость растёт."

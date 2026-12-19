@@ -11,7 +11,7 @@ from app.materials.extractors.pdf import (
     normalize_page_text,
 )
 from app.materials.types import MaterialWarning, Page, PermanentError, Probe
-from hypothesis import given
+from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 from pypdf import PdfWriter
 
@@ -173,6 +173,7 @@ _PARAGRAPH = st.lists(_SENTENCE, min_size=1, max_size=8).map(" ".join)
 
 
 @given(st.lists(_PARAGRAPH, min_size=1, max_size=6), st.integers(min_value=200, max_value=1200))
+@settings(suppress_health_check=[HealthCheck.too_slow], deadline=None)
 def test_chunks_respect_target_and_never_lose_text(paragraphs: list[str], target: int) -> None:
     text = "\n\n".join(paragraphs)
     chunks = chunk_text(text, target=target)

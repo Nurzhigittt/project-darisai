@@ -125,9 +125,12 @@ Brand assets are generated from the supplied mark, not redrawn:
 
 ```bash
 python scripts/build_brand_assets.py
-python scripts/render_brand_banners.py
-python scripts/render_brand_diagrams.py
-python scripts/build_signal_gif.py
+
+# with the local stack and synthetic seed data running:
+cd frontend
+node scripts/capture-readme-static.mjs
+node scripts/render-readme-hero.mjs
+node scripts/render-readme-diagrams.mjs
 ```
 
 Product screenshots are captured from the running application with synthetic test data. Do not add fake customers, funding or performance claims.

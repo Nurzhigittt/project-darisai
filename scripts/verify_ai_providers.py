@@ -28,6 +28,7 @@ from app.axiom.llm import LLMError, build_llm_client  # noqa: E402
 from app.axiom.models import RetrievalContext, TranscriptSegment  # noqa: E402
 from app.axiom.validators import GroundednessValidator  # noqa: E402
 from app.config import get_settings  # noqa: E402
+from app.errors import AppError  # noqa: E402
 from app.stt.whisper_client import build_stt_provider  # noqa: E402
 
 OUT = ROOT / "artifacts/evals/hardening"
@@ -105,7 +106,7 @@ async def _llm_checks() -> dict[str, object]:
                     "grounded_score": turn.validation.grounded_score if turn.validation else None,
                 }
             )
-        except (LLMError, ValueError, TypeError) as exc:
+        except (LLMError, AppError, ValueError, TypeError) as exc:
             results["checks"].append({"name": f"socratic_{language}", "error": type(exc).__name__})
     try:
         mcq = await engine.turn(
@@ -120,7 +121,7 @@ async def _llm_checks() -> dict[str, object]:
         results["checks"].append(
             {"name": "mcq", "kind": mcq.kind, "options": len(mcq.options), "source": mcq.source}
         )
-    except (LLMError, ValueError, TypeError) as exc:
+    except (LLMError, AppError, ValueError, TypeError) as exc:
         results["checks"].append({"name": "mcq", "error": type(exc).__name__})
     try:
         cards = await engine.gap_cards(
@@ -132,7 +133,7 @@ async def _llm_checks() -> dict[str, object]:
         results["checks"].append(
             {"name": "gapcards", "cards": len(cards), "source": cards[0].source if cards else None}
         )
-    except (LLMError, ValueError, TypeError) as exc:
+    except (LLMError, AppError, ValueError, TypeError) as exc:
         results["checks"].append({"name": "gapcards", "error": type(exc).__name__})
     stats = {
         "accepted_signals": 0,
@@ -152,13 +153,13 @@ async def _llm_checks() -> dict[str, object]:
             results["checks"].append(
                 {
                     "name": kind,
-                    "source": "live" if insight is not None else "template",
+                    "source": "live" if insight is not None else "unavailable",
                     "concepts": len(insight[0].concepts) if insight else 0,
                     "has_task": bool(insight and insight[0].task),
                     "grounded_score": insight[1].grounded_score if insight else None,
                 }
             )
-        except (LLMError, ValueError, TypeError) as exc:
+        except (LLMError, AppError, ValueError, TypeError) as exc:
             results["checks"].append({"name": kind, "error": type(exc).__name__})
     try:
         grounded = await GroundednessValidator(llm).validate(
@@ -167,7 +168,7 @@ async def _llm_checks() -> dict[str, object]:
         results["checks"].append(
             {"name": "groundedness_judge", "score": grounded.grounded_score, "details": grounded.details}
         )
-    except (LLMError, ValueError, TypeError) as exc:
+    except (LLMError, AppError, ValueError, TypeError) as exc:
         results["checks"].append({"name": "groundedness_judge", "error": type(exc).__name__})
     results["status"] = "completed"
     return results

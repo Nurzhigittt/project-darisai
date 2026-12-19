@@ -170,6 +170,7 @@ def wav() -> bytes:
         (pdf, {"language": "de"}, 422, "UNSUPPORTED_LANGUAGE"),
         (wav(), {}, 415, "UNSUPPORTED_MATERIAL"),
     ],
+    ids=["text", "empty", "too-large", "pdf-cap", "invalid-offset", "unsupported-language", "wav"],
 )
 async def test_rejections_store_nothing(
     db: Database,

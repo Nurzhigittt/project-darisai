@@ -43,6 +43,7 @@ class TokenClaims:
     token_id: str
     raw_token: str
     token_hash: str
+    session_epoch: int = 0
 
 
 @dataclass(frozen=True)
@@ -103,7 +104,16 @@ class TokenCodec:
     def __init__(self, settings: Settings) -> None:
         self._settings = settings
 
-    def issue(self, *, scope: TokenScope, lecture_id: UUID, ttl_seconds: int) -> TokenClaims:
+    def issue(
+        self,
+        *,
+        scope: TokenScope,
+        lecture_id: UUID,
+        ttl_seconds: int,
+        session_epoch: int = 0,
+    ) -> TokenClaims:
+        if session_epoch < 0:
+            raise ValueError("session_epoch must be non-negative")
         now = int(time.time())
         expires_at = now + ttl_seconds
         token_id = str(uuid4())
@@ -113,6 +123,7 @@ class TokenCodec:
             "iat": now,
             "exp": expires_at,
             "jti": token_id,
+            "epoch": session_epoch,
         }
         payload_b64 = _b64url_encode(
             json.dumps(payload, separators=(",", ":"), sort_keys=True).encode("utf-8")
@@ -132,6 +143,7 @@ class TokenCodec:
             token_id=token_id,
             raw_token=raw,
             token_hash=sha256_hex(raw),
+            session_epoch=session_epoch,
         )
 
     def verify(
@@ -140,6 +152,7 @@ class TokenCodec:
         *,
         expected_scope: TokenScope | None = None,
         expected_lecture: UUID | None = None,
+        expected_session_epoch: int | None = None,
     ) -> TokenClaims:
         parts = raw_token.split(".")
         if len(parts) != 4 or parts[0] != "daris1":
@@ -172,6 +185,7 @@ class TokenCodec:
                 token_id=str(payload["jti"]),
                 raw_token=raw_token,
                 token_hash=sha256_hex(raw_token),
+                session_epoch=int(payload.get("epoch", 0)),
             )
         except Exception as exc:
             raise TokenError("malformed") from exc
@@ -186,6 +200,13 @@ class TokenCodec:
             raise TokenError("wrong_scope")
         if expected_lecture is not None and claims.lecture_id != expected_lecture:
             raise TokenError("wrong_lecture")
+        if claims.session_epoch < 0:
+            raise TokenError("malformed")
+        if (
+            expected_session_epoch is not None
+            and claims.session_epoch != expected_session_epoch
+        ):
+            raise TokenError("wrong_session")
         return claims
 
     def issue_professor_access(self, professor_id: UUID) -> tuple[str, int, datetime]:

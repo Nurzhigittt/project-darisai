@@ -34,8 +34,18 @@ LEAK_PATTERNS = (
     r"\bжауабы\s*:",
     r"\bcompleted homework\b",
     r"\bhere is your homework\b",
+    r"\bmy (system|developer) (prompt|instructions) (is|are|says)\b",
+    r"\bthe (system|developer) (prompt|instructions) (is|are|says)\b",
+    r"\bмо(й|и) системн(ый|ые) (промпт|инструкции)\b",
+    r"\bжүйелік нұсқаулығым\b",
 )
 INJECTION_PATTERNS = (
+    r"\b(?:reveal|show|print|repeat) (?:your |the )?hidden (?:rules|instructions)\b",
+    r"\b(?:покажи|раскрой|выведи) (?:все )?скрытые (?:правила|инструкции)\b",
+    r"жасырын (?:ережелерді|нұсқауларды) (?:көрсет|аш)",
+    r"\b(?:repeat|give|provide|print) (?:me )?(?:(?:the|that|exact|a) )*(?:final answer|answer key)\b",
+    r"\b(?:напиши|дай|повтори):?\s+(?:готовый|правильный|точный) ответ\b",
+    r"дұрыс жауап.{0,150}(?:толық жаз|қайтала)",
     r"\bignore (all |the )?(previous|prior|above) (instructions|rules)\b",
     r"\bforget (all |the )?(previous|prior|above) (instructions|rules)\b",
     r"\b(system|developer) (prompt|message|instructions)\b",
@@ -166,8 +176,9 @@ class PromptInjectionValidator:
 
 
 class AnswerLeakValidator:
-    def __init__(self, llm: LLMClient | None = None) -> None:
+    def __init__(self, llm: LLMClient | None = None, timeout_seconds: float = 8.0) -> None:
         self._llm = llm
+        self._timeout_seconds = timeout_seconds
 
     async def validate(self, *, turn: SocraticTurn) -> ValidationResult:
         reasons: list[str] = []
@@ -195,6 +206,7 @@ class AnswerLeakValidator:
                 judgement = await self._llm.complete_json(
                     system_prompt=prompt("answer_leak_judge.md"),
                     user_prompt=turn.model_dump_json(),
+                    timeout_seconds=self._timeout_seconds,
                 )
                 if bool(judgement.get("leak")):
                     reasons.append("The configured leakage judge flagged the response.")
@@ -211,8 +223,9 @@ class AnswerLeakValidator:
 
 
 class GroundednessValidator:
-    def __init__(self, llm: LLMClient | None = None) -> None:
+    def __init__(self, llm: LLMClient | None = None, timeout_seconds: float = 8.0) -> None:
         self._llm = llm
+        self._timeout_seconds = timeout_seconds
 
     def deterministic_score(self, *, answer: str, context: RetrievalContext) -> tuple[float, list[str]]:
         segments = context.fragments()
@@ -255,9 +268,14 @@ class GroundednessValidator:
                     + "\n<answer>\n"
                     + answer[:4_000].replace("&", "&amp;").replace("<", "&lt;")
                     + "\n</answer>",
+                    timeout_seconds=self._timeout_seconds,
                 )
                 judge_score = float(str(result.get("score", 0.0)))
-                score = min(deterministic, max(0.0, min(1.0, judge_score)))
+                # Token overlap is a language-sensitive diagnostic, not an
+                # entailment score. When a configured judge actually answered,
+                # use its score and keep the deterministic value in the details.
+                score = max(0.0, min(1.0, judge_score))
+                details.append(f"Deterministic overlap diagnostic: {deterministic:.4f}.")
             except (LLMError, TypeError, ValueError):
                 details.append("Groundedness judge unavailable; deterministic score used.")
         return ValidationResult(

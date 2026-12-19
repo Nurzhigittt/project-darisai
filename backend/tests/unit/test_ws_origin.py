@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import secrets
 from types import SimpleNamespace
 
 from app.realtime.gateway import WebSocketGateway
@@ -14,9 +15,10 @@ def test_production_websocket_origin_is_required_and_allowlisted() -> None:
             environment="production",
             app_base_url="https://daris.example",
             auto_seed=False,
-            jwt_secret="j" * 48,
-            token_signing_secret="t" * 48,
-            rate_limit_secret="r" * 48,
+            jwt_secret=secrets.token_hex(32),
+            token_signing_secret=secrets.token_hex(32),
+            rate_limit_secret=secrets.token_hex(32),
+            public_ws_url="wss://daris.example/ws",
             cors_origins="https://daris.example",
             ws_allowed_origins="https://daris.example",
             ws_require_origin_in_production=True,

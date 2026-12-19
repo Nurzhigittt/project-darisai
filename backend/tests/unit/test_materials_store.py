@@ -26,6 +26,7 @@ async def test_write_returns_size_hash_and_head(tmp_path: Path) -> None:
     assert store.path(stored.key).read_bytes() == data
 
 
+@pytest.mark.skipif(os.name == "nt", reason="POSIX mode bits are not enforced on Windows")
 async def test_files_are_private(tmp_path: Path) -> None:
     old = os.umask(0o000)
     try:

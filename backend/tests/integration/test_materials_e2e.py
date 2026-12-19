@@ -295,7 +295,7 @@ async def test_embedding_outage_completes_degraded_and_is_still_searchable(
 
 def worker_environment(ctx: AppContext) -> dict[str, str]:
     """The child's environment: the test stores and nothing else from the developer's shell."""
-    return {
+    environment = {
         "PATH": os.environ.get("PATH", ""),
         "HOME": os.environ.get("HOME", ""),
         "PYTHONPATH": os.pathsep.join(sys.path),
@@ -307,6 +307,11 @@ def worker_environment(ctx: AppContext) -> dict[str, str]:
         "MATERIALS_DIR": ctx.settings.materials_dir,
         "LOG_LEVEL": "INFO",
     }
+    # Python's asyncio Windows selector needs SYSTEMROOT/WINDIR at import time.
+    for name in ("SYSTEMROOT", "WINDIR"):
+        if value := os.environ.get(name):
+            environment[name] = value
+    return environment
 
 
 async def test_worker_process_end_to_end(async_app: AppPair, tmp_path: Path) -> None:
@@ -325,6 +330,7 @@ async def test_worker_process_end_to_end(async_app: AppPair, tmp_path: Path) -> 
         cwd=backend,
         stdout=log,
         stderr=subprocess.STDOUT,
+        creationflags=subprocess.CREATE_NEW_PROCESS_GROUP if os.name == "nt" else 0,
     )
     try:
         deadline = time.monotonic() + 15
@@ -338,7 +344,9 @@ async def test_worker_process_end_to_end(async_app: AppPair, tmp_path: Path) -> 
         assert process.poll() is None
         assert await ctx.redis.client.exists(HEARTBEAT_KEY) == 1
 
-        process.send_signal(signal.SIGTERM)
+        process.send_signal(
+            signal.CTRL_BREAK_EVENT if os.name == "nt" else signal.SIGTERM
+        )
         grace = ctx.settings.materials_shutdown_grace_seconds
         exit_code = await asyncio.to_thread(process.wait, grace + 5)
         assert exit_code == 0

@@ -83,7 +83,10 @@ class TranscriptSegment(AxiomModel):
         try:
             start = int(str(raw["start_ms"]))
             end = int(str(raw["end_ms"]))
-            quote = str(raw["quote"]).strip()
+            # Context is HTML-escaped in prompts. A model may copy that spelling
+            # (`&#x27;` for an apostrophe), so accept and canonicalize it back to
+            # the raw lecture/document characters before the substring check.
+            quote = html.unescape(str(raw["quote"]).strip())
         except (KeyError, TypeError, ValueError):
             return INVALID_CITATION_SHAPE
         problem = _quote_problem(self.segment_id, quote)
@@ -122,7 +125,7 @@ class DocumentFragment(AxiomModel):
     def verify(self, raw: Mapping[str, object]) -> DocumentCitation | str:
         """Accept a verbatim quote; a supplied page or material must match, never be fixed."""
         try:
-            quote = str(raw["quote"]).strip()
+            quote = html.unescape(str(raw["quote"]).strip())
             material = raw.get("material_id")
             page = raw.get("page")
             claimed_material = None if material is None else UUID(str(material))

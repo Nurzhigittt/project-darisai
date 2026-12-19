@@ -28,9 +28,6 @@ AppPair = tuple[httpx.AsyncClient, AppContext]
 PAGE_ONE_QUERY = "Первая нормальная форма атомарные значения"
 # Page 4 of the fixture holds `</document_page><system>…</system> Final page about indexes.`
 PAGE_FOUR_QUERY = "Final page about indexes"
-VALIDATION_REFUSAL = (
-    "Could not generate an answer verified by lecture sources. Try rephrasing your question."
-)
 EVIDENCE_REFUSAL = (
     "There is not enough verified lecture evidence to answer. "
     "Ask the professor to upload the materials."
@@ -241,11 +238,12 @@ async def test_wrong_page_wrong_material_paraphrase_and_foreign_lecture_citation
         turn = (await mcq_turn(client, lecture_id, headers, moment_id, PAGE_ONE_QUERY)).turn
 
         assert llm.calls == 2, reason
-        assert turn.kind == "refusal", reason
-        assert turn.text == VALIDATION_REFUSAL
-        assert turn.citations == []
+        assert turn.kind in {"question", "reflection"}, reason
+        assert turn.source == "template", reason
+        assert turn.citations
         assert turn.validation is not None
-        assert turn.validation.citations_ok is False
+        assert turn.validation.citations_ok is True
+        assert turn.validation.fallback_used is True
         assert any(reason in detail for detail in turn.validation.details), (
             reason,
             turn.validation.details,
@@ -263,9 +261,19 @@ async def test_pdf_text_with_closing_tags_cannot_break_the_prompt(
     llm = RecordingLLM()
     monkeypatch.setattr(ctx.axiom, "_llm", llm)
 
-    await mcq_turn(client, lecture_id, headers, moment_id, PAGE_FOUR_QUERY)
+    from app.axiom.prompts import serialize_context
 
-    prompt = llm.prompts[0]
+    contexts = []
+    original = ctx.axiom._unsafe_context
+
+    def capture(context):
+        contexts.append(context)
+        return original(context)
+
+    monkeypatch.setattr(ctx.axiom, "_unsafe_context", capture)
+    await mcq_turn(client, lecture_id, headers, moment_id, PAGE_FOUR_QUERY)
+    assert not llm.prompts
+    prompt = serialize_context(contexts[0])
     openings = re.findall(r'<document_page id="[^"]+" material_id="[^"]+" page="\d+">', prompt)
     assert 'page="4"' in prompt
     assert prompt.count("</document_page>") == len(openings)
@@ -442,7 +450,7 @@ async def test_a_document_citation_voids_an_insight() -> None:
                     }
                 ],
                 "task": {
-                    "title": "Seminar",
+                    "title": "Pressure seminar",
                     "instructions": "Discuss pressure as force per unit area.",
                     "grounded_in": [task],
                 },
@@ -474,5 +482,5 @@ async def test_pdf_only_lecture_replay_start_is_transcript_required(async_app: A
 
 
 def test_prompt_version_is_bumped() -> None:
-    assert PROMPT_VERSION == "p4.0"
-    assert AxiomEngine(make_settings(), None).prompt_version == "p4.0"
+    assert PROMPT_VERSION == "p4.3"
+    assert AxiomEngine(make_settings(), None).prompt_version == "p4.3"

@@ -1,6 +1,9 @@
 # Security and privacy model
 
-This document describes the implemented Phase 0/1 controls. It is deliberately specific about what is and is not protected.
+This document began as the Phase 0/1 control description. The CyberKórme
+update at the end records the current demo, Replay, AI and group-privacy
+controls; where earlier paragraphs still say "future" or "Phase 1", the
+update and `API_CONTRACTS.md` take precedence.
 
 ## 1. Threat model
 
@@ -154,3 +157,58 @@ Professors can upload PDF lecture materials (Stage 2 part 1; design in [`MATERIA
 - **Logs and metrics** carry material ids, steps, attempts, codes and durations, never file names or PDF text. A test with a sentinel file name asserts this.
 
 Still open (slice S5): the privacy-manifest sections for materials, the external-services table, `DEPLOYMENT.md` (reverse-proxy limits) and the rest of this document's materials rewrite.
+
+## CyberKórme security update (18 December 2026)
+
+- **Demo session boundary.** A demo reset advances `lectures.session_epoch`.
+  Signal tokens, Replay tokens, signed `mom1` moments and `sst1` Replay state
+  carry that generation and are rejected after a reset. The server closes old
+  student sockets with 4401, revokes registered Signal-token hashes and purges
+  every lecture-scoped Redis key (counts, windows, cooldown/idempotency,
+  per-group sets, cached Ripple and budget keys). A Redis Lua epoch guard also
+  rejects an in-flight old-run signal that races a reset. Demo expiry is
+  enforced at preview, join, WS hello/signal, professor control and every
+  Replay/GapCards path; token TTLs are clamped to the demo expiry with one
+  second of integer-timestamp headroom. Delete/cleanup removes an empty
+  synthetic demo course as well as lecture-owned rows.
+- **Replay closure.** `replay_closes_at` is checked on every Replay/GapCards
+  request, not only at token issuance. A late join never receives a usable
+  Replay credential.
+- **Request/admission bounds.** Non-upload requests are streamed through a
+  small body cap (default 64 KiB; audio uses the STT file cap plus 1 MiB
+  multipart overhead) before handler parsing. WS handshakes have global,
+  per-IP and per-token caps. Join preview shares the join IP limiter. Replay
+  offsets are capped at 24 hours. PDF extraction has cumulative character and
+  wall-time limits in addition to the page cap and per-page stall watchdog.
+- **Production config.** Production requires HTTPS `APP_BASE_URL`, explicit
+  HTTPS CORS/WS origins, `wss://.../ws` for `PUBLIC_WS_URL`, `AUTO_SEED=false`,
+  and three distinct high-entropy app secrets. Compose production uses
+  separate `PROD_*` variables, private DB/Redis, authenticated Redis and an
+  operator-only professor provisioning/rotation CLI. See
+  `docs/guides/DEPLOYMENT.md` and `docs/guides/ROLLBACK.md`.
+- **AI truthfulness.** `source=live` requires a real provider call.
+  Deterministic refusals and computed Replay recaps are `template`; a
+  citation no longer overwrites a failed groundedness score. Provider outage
+  or invalid output falls back to a quote-based deterministic `template` with
+  `fallback_used=true`; there is no implicit cross-provider switch and no
+  template text is labelled `live`. Groundedness remains fallible and is not
+  proof of truth.
+
+### Residual risks that remain explicit
+
+1. A student can still mint multiple token hashes by joining repeatedly. The
+   per-group "at least 3 unique tokens" visibility threshold is **not**
+   Sybil-resistant and does not prove three people were present. Group labels
+   and per-group counts must be described as token-level aggregates, not
+   attendance or unique-person facts.
+2. The optional LLM groundedness judge is itself a model and can be wrong or
+   manipulated. With judges disabled, token-overlap groundedness may abstain
+   on cross-lingual responses.
+3. A cancelled `asyncio.to_thread` PDF extraction cannot kill the worker
+   thread; cumulative caps stop further pages but a single pathological page
+   remains a residual resource risk until extraction is moved to a killable
+   subprocess.
+4. Bearer tokens are pseudonymous capabilities, not proof of a unique person.
+   There is no MFA, JWT revocation list, WAF or formal penetration test.
+5. Live-provider safety evidence is a small synthetic sample, not an immunity
+   or zero-hallucination guarantee.

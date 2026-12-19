@@ -147,6 +147,7 @@ async def test_demo_state_counts_only_transcript_fragments(
     app_context: AppContext, db: Database, make_lecture: MakeLecture
 ) -> None:
     lecture = await _mixed_lecture(db, make_lecture)
+    await db.execute("UPDATE lectures SET is_demo = true WHERE id = $1", lecture.id)
     await db.execute(
         """
         INSERT INTO demo_sessions (lecture_id, professor_id, scenario, expires_at)
@@ -157,4 +158,3 @@ async def test_demo_state_counts_only_transcript_fragments(
     )
     result = await app_context.demo.reset(lecture.id, lecture.professor_id)
     assert result.transcript_segments == 2
-

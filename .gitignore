@@ -2,6 +2,7 @@
 .env
 .env.*
 !.env.example
+!.env.production.example
 *.pem
 *.key
 
@@ -47,6 +48,7 @@ artifacts/p1/*
 !artifacts/p1/*.json
 logs/
 *.log
+backups/
 redis.zip
 
 # Local design-tool state (critique and audit snapshots, motion captures)
@@ -64,6 +66,8 @@ backend/.model_cache/
 !artifacts/evals/*.json
 !artifacts/evals/hardening/
 !artifacts/evals/hardening/*.json
+!artifacts/evals/cyberkorme/
+!artifacts/evals/cyberkorme/*.json
 !artifacts/evals/local/
 !artifacts/evals/local/*.json
 !artifacts/evals/local/audio/
@@ -71,3 +75,4 @@ backend/.model_cache/
 !artifacts/loadtest/
 !artifacts/loadtest/*.json
 .materials/
+brand/readme/raw/

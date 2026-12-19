@@ -20,14 +20,19 @@ _MULTIPART_OVERHEAD = 1024 * 1024
 class UploadSizeGuard:
     """Rejects bad material uploads from the headers alone, before any body byte is read."""
 
-    def __init__(self, app: ASGIApp) -> None:
+    def __init__(self, app: ASGIApp, *, api_prefix: str = "/api/v1") -> None:
         self._app = app
+        prefix = re.escape(api_prefix.rstrip("/"))
+        self._upload_path = re.compile(
+            rf"^{prefix}/lectures/[0-9a-fA-F]{{8}}-[0-9a-fA-F]{{4}}-[0-9a-fA-F]{{4}}-"
+            r"[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/materials$"
+        )
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if (
             scope["type"] != "http"
             or scope["method"] != "POST"
-            or not _UPLOAD_PATH.match(scope["path"])
+            or not self._upload_path.match(scope["path"])
         ):
             await self._app(scope, receive, send)
             return

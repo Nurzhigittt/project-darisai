@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import re
+import time
 import unicodedata
 from io import BytesIO
 from typing import ClassVar
@@ -143,14 +144,27 @@ class PdfExtractor:
         fragments: list[DraftFragment] = []
         empty: list[int] = []
         unreadable: list[int] = []
+        extracted_chars = 0
+        deadline = time.monotonic() + self._settings.materials_pdf_max_extraction_seconds
         for number in range(1, total + 1):
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise PermanentError("PDF_EXTRACTION_TIMEOUT")
             try:
-                raw = await asyncio.to_thread(reader.pages[number - 1].extract_text)
+                raw = await asyncio.wait_for(
+                    asyncio.to_thread(reader.pages[number - 1].extract_text),
+                    timeout=remaining,
+                )
+            except TimeoutError as error:
+                raise PermanentError("PDF_EXTRACTION_TIMEOUT") from error
             except Exception as error:
                 logger.warning("pdf_page_failed", extra={"error_type": type(error).__name__})
                 unreadable.append(number)
             else:
                 text = normalize_page_text(raw)
+                extracted_chars += len(text)
+                if extracted_chars > self._settings.materials_pdf_max_extracted_chars:
+                    raise PermanentError("PDF_TOO_LARGE_TEXT")
                 if not text:
                     empty.append(number)
                 elif looks_garbled(text):

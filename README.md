@@ -1,294 +1,240 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="brand/readme/hero-dark.png">
-  <img src="brand/readme/hero-light.png" alt="DärisAI — Make understanding visible. A local-first classroom signal layer." width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="brand/readme/showcase/hero-dark.png">
+  <img src="brand/readme/showcase/hero.png" alt="DärisAI — Make understanding visible. A quiet classroom signal layer with a live professor room and a student Signal screen." width="100%">
 </picture>
-
-### Не всё понятно? Это нормально.
 
 **English** · [Русский](README.ru.md) · [Қазақша](README.kk.md)
 
-[![CI](https://img.shields.io/github/actions/workflow/status/Nurzhigittt/project-darisai/ci.yml?branch=main&label=CI&style=flat-square&labelColor=122C34&color=912F56)](https://github.com/Nurzhigittt/project-darisai/actions)
-[![E2E](https://img.shields.io/github/actions/workflow/status/Nurzhigittt/project-darisai/e2e.yml?branch=main&label=E2E&style=flat-square&labelColor=122C34&color=912F56)](https://github.com/Nurzhigittt/project-darisai/actions)
-![Backend](https://img.shields.io/badge/backend-FastAPI-122C34?style=flat-square&labelColor=EAF2EF&color=912F56)
-![Web](https://img.shields.io/badge/web-Next.js_16-122C34?style=flat-square&labelColor=EAF2EF&color=912F56)
-![Data](https://img.shields.io/badge/data-PostgreSQL_+_pgvector-122C34?style=flat-square&labelColor=EAF2EF&color=912F56)
-![License](https://img.shields.io/badge/license-MIT-912F56?style=flat-square&labelColor=122C34)
+**One tap marks a difficult moment. Replay brings it back.**
 
-**Local-first intelligence. Human-centered education.**
-
-[Product loop](#the-product-loop) · [Live screens](#what-it-looks-like) · [Architecture](#a-local-first-intelligence-layer) · [Quick start](#quick-start) · [Docs](#documentation)
+[Product](#product) · [Capabilities](#capabilities) · [Architecture](#architecture) · [Evidence](#evidence) · [CyberKórme](#cyberkorme) · [Run it](#run-it)
 
 </div>
 
----
+<a id="product"></a>
+## DärisAI
 
-## A quieter way to understand a room
+Students join with a six-character code and tap **Signal** when they lose the thread. The professor sees a room-level **Ripple** and can pause to explain. After class, students can revisit the passages they marked on their device.
 
-DärisAI is a classroom intelligence layer for the moment a student loses the thread.
+The gallery follows a synthetic fluid mechanics class. The pink Ripple reflects a burst of real WebSocket signals. Axiom shows a live DeepSeek question with an expanded source citation. The study card uses a transcript template.
 
-A student opens a link, enters six characters and taps **I don’t understand** when they need an explanation. The professor sees a calm, aggregate Ripple — not a chat feed, a leaderboard, or a student profile.
+<a id="capabilities"></a>
+## Core capabilities
 
-No student accounts. No microphone. No individual signal history.
-
-<table>
-<tr>
-<td width="33%" valign="top">
-
-### For students
-
-One link. One tap. No account, install or interruption.
-
-</td>
-<td width="33%" valign="top">
-
-### For professors
-
-A clear signal in the room. Pause, resume and revisit the moment without leaving the lecture.
-
-</td>
-<td width="33%" valign="top">
-
-### For privacy
-
-Aggregate events only. Confirmed moments stay in the student’s browser. Professor identity is the only persistent personal data.
-
-</td>
-</tr>
-</table>
-
-## What it looks like
-
-These are actual production-build screenshots from a local synthetic demonstration run. The people, lecture titles and counts are test data. Screenshot frames, shadows and spacing are baked into the PNG assets for GitHub.
-
-<img src="brand/readme/gallery/experience-composite.png" alt="DärisAI professor live view and student Signal screen" width="100%" />
-
-<table>
-<tr>
-<td width="60%" valign="top">
-  <img src="brand/readme/gallery/landing-light.png" alt="DärisAI student-first landing page in mint and berry" />
-  <br /><sub><strong>Student-first landing</strong> — join with a code, no account.</sub>
-</td>
-<td width="40%" valign="top">
-  <img src="brand/readme/gallery/summary.png" alt="Factual post-lecture summary" />
-  <br /><sub><strong>After the lecture</strong> — factual aggregates, not inferred understanding.</sub>
-</td>
-</tr>
-</table>
-
-<table>
-<tr>
-<td width="50%" valign="top">
-  <img src="brand/readme/gallery/briefnext-handoff.png" alt="BriefNext and Handoff review screen" />
-  <br /><sub><strong>BriefNext / Handoff</strong> — evidence, decisions and approval before publication.</sub>
-</td>
-<td width="50%" valign="top">
-  <img src="brand/readme/gallery/cohort-memory.png" alt="Cohort Memory with structural gaps" />
-  <br /><sub><strong>Cohort Memory</strong> — observed signals, structural gaps and explicit provenance.</sub>
-</td>
-</tr>
-<tr>
-<td colspan="2" valign="top">
-  <img src="brand/readme/gallery/autonomy.png" alt="Server-authoritative AI autonomy settings" />
-  <br /><sub><strong>Staged autonomy</strong> — locked by default; eligibility is server-authoritative.</sub>
-</td>
-</tr>
-</table>
-
-<p align="center"><sub>Also see the landing in <a href="brand/readme/gallery/landing-dark.png">dark mode</a> and <a href="brand/readme/gallery/landing-mobile.png">mobile</a>.</sub></p>
-
-<table>
-<tr>
-<td width="50%" valign="top">
-  <img src="brand/readme/gallery/join.png" alt="Anonymous lecture join screen" />
-  <br /><sub><strong>Join</strong> — code first, no account.</sub>
-</td>
-<td width="50%" valign="top">
-  <img src="brand/readme/gallery/transcript.png" alt="Timestamped transcript interface" />
-  <br /><sub><strong>Transcript</strong> — grounded lecture context for Replay and Axiom.</sub>
-</td>
-</tr>
-<tr>
-<td valign="top">
-  <img src="brand/readme/gallery/gapcards-library.png" alt="Local GapCards learning library" />
-  <br /><sub><strong>Learning library</strong> — local cards, offline review and deletion.</sub>
-</td>
-<td valign="top">
-  <img src="brand/readme/gallery/handoff.png" alt="Public Handoff seminar material" />
-  <br /><sub><strong>Handoff</strong> — fragment credential, no account, no teacher data.</sub>
-</td>
-</tr>
-<tr>
-<td colspan="2" valign="top">
-  <img src="brand/readme/gallery/replay.png" alt="Socratic Replay moment selection screen" />
-  <br /><sub><strong>Socratic Replay</strong> — revisit a confirmed local moment and work through a grounded question.</sub>
-</td>
-</tr>
-</table>
-
-## The product loop
-
-<img src="brand/diagrams/workflow.png" alt="Product loop: join, signal, 20-second window, deterministic Ripple, clarity" width="100%" />
-
-The realtime path is deterministic and browser-free. No LLM sits in the Signal → Ripple hot path. A lecture-scoped Signal Token can only send live signals; a Replay Token can only open Replay and GapCards.
-
-## Signal → Ripple
-
-<img src="brand/diagrams/signal-ripple.png" alt="Illustrative Signal to Ripple waveform and professor states" width="100%" />
-
-<img src="brand/readme/signal-ripple-demo.gif" alt="Minimal illustrative Signal to Ripple animation" width="70%" />
-
-**20-second window · EWMA α = 0.4 · hysteresis · ≤ 2 broadcasts/second.** Silence is `few_signals`, never proof of understanding. Small groups stay `insufficient_participation`.
-
-## A local-first intelligence layer
-
-<img src="brand/diagrams/axiom-architecture.png" alt="DärisAI local-first Axiom architecture" width="100%" />
-
-- **Axiom** — real `intfloat/multilingual-e5-small` ONNX embeddings, 384 dimensions, CPU inference; timestamped transcript ingestion; lecture-isolated hybrid retrieval (dense + BM25 + weighted RRF + temporal RRF).
-- **Grounded generation** — citations, groundedness, answer-leak and prompt-injection validation. DeepSeek and Groq are optional; template fallback remains explicit as `source=template`.
-- **Teacher intelligence** — BriefNext, Handoff, approval history, deterministic clusters and cohort gaps.
-- **Privacy boundary** — no student table, no persistent student dialogue and no raw audio. Professor identity remains the only persistent personal identity.
-
-## Built for real classrooms
-
-- Anonymous join with separately scoped **Signal** and **Replay** tokens.
-- Real WebSocket gateway with Origin checks, heartbeats, rate limits and message bounds.
-- Atomic Redis windows, duplicate rejection and cooldown enforcement.
-- Deterministic Ripple with small-group policy and a 2 Hz broadcast cap.
-- Persisted confusion clusters and factual minute-level analytics.
-- QR presentation, post-lecture summary, privacy manifest and component status.
-- EN / RU / KK, light and dark themes, keyboard and reduced-motion support.
-- PWA shell with local IndexedDB study history and offline card review.
-- Socratic Replay, GapCards and teacher-approved BriefNext / Handoff.
-
-## Verified engineering
-
-<img src="brand/diagrams/metrics.png" alt="Verified DärisAI engineering metrics from local tests" width="100%" />
-
-| Check | Actual local result |
+| Capability | What it does |
 | --- | --- |
-| Backend | **127 tests passed** · Ruff and mypy clean |
-| Frontend | **188 unit tests passed** in 17 files |
-| Browser | **16/16 Playwright E2E** including real API Signal → Ripple and axe |
-| Signal acknowledgement | p95 **14.71 ms** |
-| Signal → Ripple | p95 **396.84 ms**, p99 468.60 ms · target ≤ 500 ms |
-| 300-client synthetic load | 300/300 connected · **0 errors** · 400 accepted / 400 duplicate rejections |
-| Production build | Next.js production build passed |
-| Contracts | OpenAPI and TypeScript generation stable |
+| **Signal & Ripple** | Anonymous join, one-tap confusion signals, reconnect-safe acknowledgements, deterministic room intensity and a professor live room. |
+| **Temporal RAG** | Lecture-scoped hybrid retrieval over timestamped transcripts and PDF fragments, with temporal context around the confused moment. |
+| **Socratic Replay** | Students revisit their own confirmed moments, read the transcript excerpt, and work through a guiding question. |
+| **GapCards** | Short study cards generated from confirmed moments and saved on the student's device. |
+| **BriefNext & Handoff** | Evidence-linked recommendations for the next lecture and a publishable student Handoff, both behind professor approval. |
+| **Materials** | PDF ingestion through a background worker, page-aware fragments, embeddings, citations and original-file retention. |
+| **Cohort Memory & autonomy** | Course-level structural gaps and server-authoritative autonomy that stays locked by default. |
 
-Sources: [`docs/BUILD_LOG.md`](docs/BUILD_LOG.md), [`docs/reports/PERFORMANCE_REPORT.md`](docs/reports/PERFORMANCE_REPORT.md), [`artifacts/loadtest/loadtest-20261126T075720Z.json`](artifacts/loadtest/loadtest-20261126T075720Z.json).
+<img src="brand/readme/showcase/responsive.png" alt="Desktop and mobile join screens" width="100%" />
 
-These are single-environment engineering measurements, not production SLAs. Docker and permanent cloud deployment were not executed locally. A temporary HTTPS competition demonstration was verified after integration; see [final publication evidence](docs/reports/FINAL_PUBLICATION.md).
+<a id="signal"></a>
+## Signal & Ripple
 
-## Quick start
+<img src="brand/diagrams/workflow.png" alt="The DärisAI product loop: join by code, tap Signal, aggregate in a 20-second Redis window, compute deterministic Ripple, and revisit the moment." width="100%" />
 
-### Local — verified
+A student opens the join link or lecture QR, enters six characters, and gets two short-lived, separately scoped capabilities: a Signal Token for live participation and a Replay Token for after the lecture. No account, profile, name, email, or microphone is involved.
 
-Requirements: Python 3.12+, Node 24, pnpm, PostgreSQL 16+ with `pgvector`, Redis 5+.
+When a student taps **I don't understand**, the gateway validates the pseudonymous token, lecture membership and payload, then a Redis Lua script applies:
 
-```bash
-cp .env.example .env
+1. idempotency for the student's `(token_hash, client_seq)`;
+2. a 15-second per-student cooldown;
+3. the 20-second signal window and 60-second active-participant set.
 
-cd backend
-python -m venv .venv
-# Windows: .\.venv\Scripts\python -m pip install -e ".[dev]"
-# Unix:    source .venv/bin/activate && pip install -e ".[dev]"
-python -m app.migrate
-python -m app.seed
-python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
-```
+The Ripple evaluator is browser-free and deterministic. It applies a threshold of `max(3, ceil(0.15 × active))`, an EWMA with `α = 0.4`, hysteresis, and a broadcast cap of two updates per second. Redis Pub/Sub fans out events to the local WebSocket registry. The supported deployment shape is **one API worker** until evaluator ownership is redesigned.
 
-With the default `MATERIALS_WORKER_MODE=external`, uploaded materials wait in the queue until a worker runs: start `python -m app.worker` from `backend/` in a second terminal, or set `MATERIALS_WORKER_MODE=embedded` in `.env` to run the worker inside the API process.
+Silence is reported as `few_signals`, never as understanding. A small room is `insufficient_participation`, never a confident judgement. The professor can pause, resume, end and revisit the moment; their view never contains a student identity.
 
-```bash
-cd frontend
-pnpm install --frozen-lockfile
-pnpm dev
-```
+<img src="brand/diagrams/signal-ripple.png" alt="Signal and Ripple rules, room states, and the privacy boundary: no names, no chat feed, no individual signal timeline, no LLM in the realtime path." width="100%" />
 
-Open <http://localhost:3000>, use the development invite code **`DARIS-TEACH-2026`**, and create a lecture. See [`docs/guides/ONBOARDING.md`](docs/guides/ONBOARDING.md) for the full path.
+<img src="brand/readme/showcase/ripple.png" alt="Live Ripple with 24 participants" width="100%" />
 
-### Docker
+<img src="brand/readme/showcase/signal.png" alt="Signal confirmation and saved moment" width="100%" />
+
+<a id="replay"></a>
+## Temporal RAG and Socratic Replay
+
+A replay is not a generic chatbot answer. It starts from a moment the student actually marked, then retrieves evidence around that offset from the same lecture.
+
+- **Lecture isolation.** Every transcript, document fragment and vector lookup is filtered by `lecture_id`.
+- **Hybrid retrieval.** Dense multilingual E5 embeddings, BM25 lexical matching and reciprocal-rank fusion are combined with a temporal window around the confused moment. A PDF page or timestamped transcript quote is citable only when it was supplied to the turn.
+- **Evidence first.** The retrieval context has a bounded window and a context-character cap. If evidence is insufficient, the system refuses rather than inventing an explanation.
+- **Socratic turn.** The student receives a question or a short reflection prompt, can answer in their own words, and can mark the outcome. The reply must pass schema, citation, answer-leak and groundedness checks before it can be shown as `live`.
+- **Honest fallback.** If no provider is configured, the provider fails, or validation rejects the output, the system returns a deterministic quote-based response labelled `source=template` with `fallback_used=true`. It never relabels that output as live AI.
+
+<img src="brand/readme/showcase/replay.png" alt="Replay review screen showing a confirmed moment, the transcript quote around it and a lecture-grounded review action." width="100%" />
+
+<img src="brand/readme/showcase/axiom.png" alt="Axiom question beside a lecture excerpt" width="100%" />
+
+<a id="intelligence"></a>
+## GapCards, BriefNext and Handoff
+
+**GapCards** turn a confirmed moment into a small, focused review card. The answer is anchored in a quoted lecture fragment; progress and "Got it" / "Review again" decisions stay in the student's browser, not in a student profile.
+
+**BriefNext** and **Handoff** use the same evidence boundary for the professor:
+
+- **BriefNext** is a short, evidence-linked note about what to revisit in the next lecture. It is a draft until the professor approves it.
+- **Handoff** is a student-facing seminar task. It must be approved and explicitly published; publishing creates a time-limited public link, and the professor can revoke it.
+- Both surfaces preserve the source label and validation state with the saved insight. They are not auto-published by AI.
+- PDF fragments may support Replay and GapCards; BriefNext and Handoff remain transcript-only in the current contract.
+
+<img src="brand/readme/showcase/review.png" alt="GapCards &amp; BriefNext" width="100%" />
+
+<img src="brand/readme/showcase/analytics.png" alt="Lecture summary and cohort memory" width="100%" />
+
+<a id="materials"></a>
+## Materials and PDF processing
+
+Professors can import a timestamped transcript and upload lecture PDFs. Material processing runs in its own worker, not in the request that uploaded the file.
+
+- upload validation checks authentication, declared length, hourly limits, content type and magic bytes;
+- PostgreSQL is the queue: claim, lease, fence and attempt accounting prevent two workers from publishing the same result;
+- extraction uses `pypdf`, page numbers, chunking and garbled-page warnings, with page-count, cumulative character and wall-time caps;
+- fragments enter the same lecture-scoped corpus as the transcript, so Replay and GapCards can cite `PDF · p. N` when the retrieved context includes that page;
+- original files are retained only for a configured period and then swept; raw audio is never stored; audio uploads, when configured, go through a Whisper-compatible adapter.
+
+DeepSeek and Groq are optional server-side providers. Groq credentials were unavailable for this milestone, so the CyberKórme path uses prepared transcripts and keeps STT disabled. No provider key is read by the browser.
+
+<a id="security"></a>
+## AI security and privacy architecture
+
+<img src="brand/diagrams/axiom-architecture.png" alt="System architecture: student PWA and professor workspace behind Caddy; Next.js, FastAPI, WebSocket gateway and materials worker; PostgreSQL with pgvector, Redis, local E5 embeddings and optional DeepSeek with deterministic fallback." width="100%" />
+
+**The privacy boundary.** PostgreSQL stores aggregates and professor identity, never a student table, student name, email, persistent dialogue or individual signal history. Redis holds short-lived, lecture-scoped pseudonymous material: token hashes, windows, cooldowns and Pub/Sub state. Confirmed moments and GapCards live in the student's browser. A Signal Token cannot authorize Replay or professor actions; a Replay Token cannot authorize live signals.
+
+**Demo isolation.** A demo reset advances a persistent `session_epoch`, closes old student sockets, purges lecture-scoped Redis state, resets group counters, and invalidates old Signal, Replay, moment and signed state capabilities. Old participants cannot re-enter the next run. Demo expiry and replay close time are enforced server-side.
+
+**AI safety controls.** Transcripts, PDFs, student text and history are untrusted data. The pipeline combines strict schemas, citation validation against supplied fragments, answer-leak checks, prompt-injection pattern checks, structured prompt serialization, bounded context and output, timeouts, retries, concurrency limits and per-lecture generation budgets. Optional LLM judges add semantic groundedness scoring; they are fallible models too. A valid quote proves attribution, not that the quote supports every claim.
+
+**Honest limits.** No prompt-injection immunity or zero-hallucination claim is made. A valid citation no longer overrides a failed groundedness score. Group uniqueness thresholds are token-level and not Sybil-resistant; they are not a count of people. The adversarial harness records deterministic, mock-provider, optional real-DeepSeek and end-to-end API layers separately — a blocked live layer is not reported as a pass.
+
+<img src="brand/readme/showcase/privacy.png" alt="Student data and retention" width="100%" />
+
+<a id="architecture"></a>
+## System architecture
+
+DärisAI is a modular monolith, not a fleet of microservices.
+
+- **Web:** Next.js App Router frontend, PWA shell, accessible design system, light/dark themes, EN/RU/KK copy, local IndexedDB study state.
+- **API:** FastAPI application with REST endpoints and a WebSocket gateway; an in-process Ripple evaluator runs alongside the API; one worker is the supported shape.
+- **Data:** PostgreSQL 16 with the `pgvector` extension for lecture memory, transcript/PDF fragments, aggregates, insights and approval history; Redis 7 for TTL-scoped realtime state, Pub/Sub and budgets.
+- **Worker:** a separate materials worker using PostgreSQL queue claims and leases; no Redis task broker is required.
+- **AI:** local `intfloat/multilingual-e5-small` embeddings via ONNX on CPU, with an optional server-side OpenAI-compatible provider (DeepSeek) and a deterministic quote-based `template` fallback. There is no automatic provider switch.
+- **Edge:** Caddy terminates HTTPS/WSS, redirects HTTP to HTTPS, sends security headers and proxies only `/api/*`, `/ws`, `/ready` and `/health` to FastAPI. PostgreSQL and Redis are never published publicly.
+
+The complete contracts are in [`docs/architecture/API_CONTRACTS.md`](docs/architecture/API_CONTRACTS.md) and [`ARCHITECTURE.md`](ARCHITECTURE.md).
+
+<a id="stack"></a>
+## Technology stack
+
+| Layer | Current stack |
+| --- | --- |
+| Frontend | Next.js 16, React 19, TypeScript 5.9, Tailwind CSS 3.4, Vitest, Playwright |
+| Backend | Python 3.12+, FastAPI 0.136, Pydantic 2.13, asyncpg, Redis 6 client, Uvicorn |
+| Data | PostgreSQL 16, pgvector 1.0, Redis 7 in production |
+| AI | ONNX Runtime + `intfloat/multilingual-e5-small`, optional DeepSeek OpenAI-compatible API, optional Whisper-compatible STT |
+| Delivery | Docker Compose, multi-stage Dockerfiles, Caddy 2, GitHub Actions |
+| Quality | Ruff, strict mypy, pytest, Hypothesis, Vitest, Testing Library, Playwright + axe |
+
+<a id="evidence"></a>
+## Verification
+
+DeepSeek passed all 11 adversarial probes and answered three educational requests in English, Russian and Kazakh. These results cover a small synthetic sample. The local production stack completed two HTTPS/WSS cycles with 12 clients each and rejected the previous Replay token after reset.
+
+[Sprint results and limitations](docs/reports/SPRINT.md) · [CyberKórme](docs/reports/CYBERKORME_FINAL_VERIFICATION.md) · [Guardrails](docs/reports/GUARDRAILS_REPORT.md)
+
+<a id="cyberkorme"></a>
+## CyberKórme demonstration
+
+The competition path uses the real API, PostgreSQL, Redis and WebSockets, with synthetic students and a bundled synthetic lecture. It is orchestrated by [`scripts/judge_demo.py`](scripts/judge_demo.py).
+
+1. Provision a professor invite with `python -m app.provision`; the development seed is never enabled in production.
+2. Create an isolated demo lecture with an imported transcript.
+3. Start the lecture, open the QR/fullscreen presentation, and join 40 synthetic students through the real join flow.
+4. Send real Signal frames over WebSockets and watch the deterministic Ripple update.
+5. End the lecture and generate Replay, GapCards, BriefNext and Handoff.
+6. Approve and publish Handoff; then reset the demo. The next cycle uses fresh credentials; old credentials and sockets are invalid.
+7. Repeat the complete cycle. In the verified two-cycle run, cycle 2 rejected the previous Replay token with HTTP 401.
+
+[Capture guide and original screenshots](brand/readme/showcase.md)
+
+With DeepSeek disabled, the verified run returns labelled `template` responses for BriefNext, Handoff and Replay. This is an intentional offline path, not a claim of live AI. An exhibition contingency plan and exact commands are in [`docs/guides/JUDGE_DEMO.md`](docs/guides/JUDGE_DEMO.md). Raw evidence: [`judge-demo-prod-two-cycles.json`](artifacts/evals/cyberkorme/judge-demo-prod-two-cycles.json).
+
+<a id="run-it"></a>
+## Local development and production deployment
+
+### Run locally
+
+Requirements: Python 3.12+, Node 24, pnpm, PostgreSQL 16+ with pgvector, Redis 5+ (Redis 7 in Docker).
 
 ```bash
 cp .env.example .env
 docker compose up --build
+# web: http://localhost:3000 · API: http://localhost:8000
+# development invite: DARIS-TEACH-2026 (never use in production)
 ```
 
-The Compose files are committed, but Docker was not available in the verification environment. This path is **not claimed as locally tested**.
+Or run the services directly:
 
-### Local AI
+```bash
+cd backend
+python -m venv .venv
+python -m pip install -e ".[dev]"
+python -m app.migrate
+python -m app.seed
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 
-The core lecture loop does not call an LLM. Local Faster-Whisper `small` CPU INT8 transcription is verified for EN/RU/KK; Kazakh output is imperfect. Ollama `qwen2.5:1.5b` verification is partial: BriefNext and Handoff returned live local generation, while Replay start and GapCards used templates; a local Replay turn took 147.92 s. The local adapter does not silently switch to a cloud provider. DeepSeek remains an optional server-configured interactive provider. See [`docs/guides/LOCAL_AI.md`](docs/guides/LOCAL_AI.md) for evidence and latency limits.
-
-## Repository map
-
-```text
-backend/    FastAPI · WebSocket · PostgreSQL/pgvector · Redis · Axiom · tests
-frontend/   Next.js 16 · PWA · design system · Replay · GapCards · E2E
-brand/      official logo, icons, hero, diagrams, screenshots and social preview
-docs/       architecture · API · DB · security · handovers · reports · ADRs
-scripts/    contract export · brand asset generation · smoke · load test
-artifacts/  raw synthetic load and evaluation evidence
+cd ../frontend
+pnpm install --frozen-lockfile
+pnpm dev
 ```
 
-## Documentation
+### Production shape
 
-The full map of every document is in [`docs/README.md`](docs/README.md). The main entry points:
+Production is separate on purpose: `docker-compose.prod.yml` uses only `PROD_*` values, a generated `.env.production`, private PostgreSQL/Redis, authenticated Redis, Caddy, health checks, restart policies, persistent volumes and a daily backup service. A development `.env` cannot override it.
 
-- [Architecture](ARCHITECTURE.md) — containers, sequences, token boundaries
-- [API contracts](docs/architecture/API_CONTRACTS.md) — REST and WebSocket protocol
-- [Database schema](docs/architecture/DB_SCHEMA.md) — aggregates, privacy rules, migrations
-- [Security & privacy](docs/architecture/SECURITY_PRIVACY.md) — threat model and honest limits
-- [P1 frontend handover](docs/handover/P1.md) — screens, accessibility, real integration
-- [P2 backend handover](docs/handover/P2.md) — cohort, autonomy, Handoff, demo backend
-- [P3 Axiom handover](docs/handover/P3.md) — retrieval, providers, guardrails
-- [Local AI](docs/guides/LOCAL_AI.md) — verified local STT, partial local LLM evidence and latency limits
-- [Final publication](docs/reports/FINAL_PUBLICATION.md) — merge, main CI/E2E and temporary demo verification
-- [AI production readiness](docs/reports/AI_PRODUCTION_READINESS.md) — prewarm, cache, cost, limits
-- [Performance report](docs/reports/PERFORMANCE_REPORT.md) — 300-client methodology
-- [Retrieval benchmark](docs/reports/RETRIEVAL_BENCHMARK.md) — dense vs lexical vs hybrid
-- [Developer onboarding](docs/guides/ONBOARDING.md) — setup, tests and contribution path
-- [Judge demo](docs/guides/JUDGE_DEMO.md) — real 40-student backend orchestration
-- [Deployment](docs/guides/DEPLOYMENT.md) — Docker, environment and current infrastructure blocker
-- [Smartphone acceptance](docs/guides/SMARTPHONE_ACCEPTANCE.md) — manual device checklist
-- [Brand guide](docs/design/BRAND.md) — palette, logo, typography and asset rules
-- [Build log](docs/BUILD_LOG.md) — actual commands and results
-- [Русский README](README.ru.md) · [Қазақша README](README.kk.md)
+```bash
+python3 scripts/generate_prod_env.py --domain your-domain.example --email admin@your-domain.example
+docker compose --env-file .env.production -f docker-compose.prod.yml config --quiet
+docker compose --env-file .env.production -f docker-compose.prod.yml up -d --build
+docker compose --env-file .env.production -f docker-compose.prod.yml run --rm api \
+  python -m app.provision --name "Professor Name"
+```
 
-## Judge demo
+The generated invite is printed once; only its keyed hash is stored. The deployment guide also covers HTTPS/WSS verification, DNS/firewall prerequisites, backups, restore testing and rollback. **This branch has been verified against a local production-shape stack, not deployed to the existing VPS.**
 
-The real 40-student orchestration is reproducible with [`scripts/judge_demo.py`](scripts/judge_demo.py): 40 synthetic WebSocket clients, real Ripple, Replay/GapCards, template BriefNext/Handoff, Cohort Memory and a reset. Actual 90-second evidence: 40/40 students, 40 accepted signals, 41 Ripple updates, 87.53 s. See [`docs/guides/JUDGE_DEMO.md`](docs/guides/JUDGE_DEMO.md).
+- [Deployment guide](docs/guides/DEPLOYMENT.md) — prerequisites, secrets, Caddy, backups and restore
+- [Rollback runbook](docs/guides/ROLLBACK.md) — image rollback and database restore policy
+- [AI provider setup](docs/guides/AI_PROVIDER_SETUP.md) — DeepSeek, local embeddings, STT configuration
+- [Developer onboarding](docs/guides/ONBOARDING.md) — first-run walkthrough
 
-## Privacy in one paragraph
+<a id="docs"></a>
+## Project documentation
 
-A temporary Signal Token is pseudonymous, not proof of absolute anonymity. The server stores only token hashes in Redis, never in PostgreSQL. There is no student account, name, email, phone, device ID or individual signal history. Confirmed moments live in the student’s IndexedDB and can be cleared locally. Replay state is signed, not encrypted; a Replay Token is a capability, not a unique person. Read the [security and privacy note](docs/architecture/SECURITY_PRIVACY.md) or open `/privacy` in the app.
+| Area | Start here |
+| --- | --- |
+| Overview | [Architecture](ARCHITECTURE.md) · [Documentation map](docs/README.md) |
+| Contracts | [API and WebSocket contracts](docs/architecture/API_CONTRACTS.md) · [OpenAPI](docs/contracts/openapi.json) |
+| Data | [Database schema](docs/architecture/DB_SCHEMA.md) · [Materials pipeline](docs/architecture/MATERIALS_PIPELINE.md) |
+| AI | [Axiom architecture](docs/architecture/AXIOM_ARCHITECTURE.md) · [Guardrails](docs/architecture/GUARDRAILS.md) · [Retrieval benchmark](docs/reports/RETRIEVAL_BENCHMARK.md) |
+| Safety | [Security and privacy model](docs/architecture/SECURITY_PRIVACY.md) · [CyberKórme audit](docs/reports/CYBERKORME_AUDIT.md) · [Final verification](docs/reports/CYBERKORME_FINAL_VERIFICATION.md) |
+| Demo and delivery | [Judge demo](docs/guides/JUDGE_DEMO.md) · [Deployment](docs/guides/DEPLOYMENT.md) · [Rollback](docs/guides/ROLLBACK.md) |
+| Contributions | [Contributing](CONTRIBUTING.md) · [Brand guide](docs/design/BRAND.md) · [Build log](docs/BUILD_LOG.md) |
 
-## Brand
+The docs directory contains the full implementation record, architecture decisions, handover notes, runbooks and raw verification evidence.
 
-<img src="brand/readme/palette.png" alt="Official DärisAI palette: Mint Cream #EAF2EF, Vintage Berry #912F56, Jet Black #122C34, Yale Blue #224870, Rose Kiss #FF70A6" width="100%" />
+<a id="contributors"></a>
+## Contributors and license
 
-<p align="center"><img src="brand/logo/daris-logo-light.svg" alt="DärisAI official lockup" width="420" /></p>
+DärisAI is built by the **DärisAI contributors**. Product, engineering and research work has been shared across the team: Ram (pitch and QA), Bakdaulet Sotsial (backend, AI, security and infrastructure), and Adilet and Nurzhigit (demo journey, logic and design). The Git history is the authoritative record of individual contributions.
 
-The official mark is the stylized lowercase **ä** in Vintage Berry on Mint Cream. Assets: [`brand/logo`](brand/logo) · [`brand/icons`](brand/icons) · [brand guide](docs/design/BRAND.md). Do not replace the mark with a generic AI sparkle, book, brain or chatbot icon.
+The project is released under the [MIT License](LICENSE). Copyright (c) 2026 DärisAI contributors. No institutional adoption, funding or customer claims are made.
 
-## Status and limits
-
-- ✅ Core lecture loop, anonymous join, Signal/Ripple, transcript, Replay, GapCards, BriefNext/Handoff, Cohort and autonomy are implemented and tested.
-- ✅ Live DeepSeek and Groq provider smoke checks passed; local Ollama `qwen2.5:1.5b` generation was verified through the integrated API (33.69 s, `source=live`); template fallback remains deterministic.
-- ✅ Local Faster-Whisper `small` CPU INT8 transcription was verified for EN/RU/KK through the real audio-chunk API; cloud Groq remains optional.
-- ⚠️ Broad live adversarial safety evaluation and human learning-outcome studies are not established.
-- ✅ Temporary HTTPS demonstration verified with real PostgreSQL, Redis, FastAPI, production Next.js, public WebSocket and explicit Origin checks. This is not permanent hosting.
-- ⚠️ Permanent cloud hosting, multi-worker evaluator coordination and a real-device screen-reader audit are not claimed. Physical iPhone test step results remain unconfirmed.
-- ⚠️ P4 owns the 40-student judge simulator and 90-second orchestration.
-
-## Contributing
-
-Read [`docs/guides/ONBOARDING.md`](docs/guides/ONBOARDING.md), keep the privacy invariants, add tests for behaviour, regenerate contracts, and run the local checks before opening a PR. Security reports: see [`SECURITY.md`](SECURITY.md).
-
-## Team and license
-
-Built by the DärisAI team. Released under the [MIT License](LICENSE). No institutional adoption, funding or customer claims are made.
-
-<div align="center"><sub>DärisAI · Local-first intelligence. Human-centered education.</sub></div>
+<p align="center"><sub>DärisAI · Local-first intelligence. Human-centered education.</sub></p>

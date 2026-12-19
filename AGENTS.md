@@ -4,7 +4,7 @@ These instructions are persistent project context. Read them before making chang
 
 ## Mission
 
-DärisAI makes confusion visible in lectures without creating student accounts. The current repository is a working Phase 0 foundation and Phase 1 Signal & Ripple slice. The next phase is **Phase 2 — Axiom & Temporal RAG**.
+DärisAI makes confusion visible in lectures without creating student accounts. The current repository includes the Signal & Ripple slice, Axiom / Temporal RAG, professor-approved post-lecture tools, PDF materials, and a CyberKórme demo-reset baseline. The current hardening work is tracked in `docs/reports/CYBERKORME_AUDIT.md`.
 
 Do not describe deferred features as complete. Do not replace real infrastructure with frontend-only simulations.
 
@@ -27,7 +27,7 @@ Do not describe deferred features as complete. Do not replace real infrastructur
 - `backend/app/api/v1/` — versioned HTTP routes.
 - `backend/app/realtime/` — gateway, signal processor, Ripple engine/runtime, Pub/Sub.
 - `backend/app/services/` — auth, lectures, tokens, analytics, privacy.
-- `backend/app/axiom/` — interfaces/models only until Phase 2.
+- `backend/app/axiom/` — real E5 embeddings, retrieval, provider adapters, validators, Replay, GapCards and teacher intelligence. Source labels must be truthful: deterministic text is never `live` or `prebaked`.
 - `backend/app/materials/` — Materials pipeline: upload facade (`service.py`), PostgreSQL queue claim/lease/fence (`claim.py`), worker loop, processor, PDF extractor, indexer and original-file store. Design: `docs/architecture/MATERIALS_PIPELINE.md`.
 - `backend/app/worker.py` — `python -m app.worker`, the standalone materials worker (Compose service `worker`); `MATERIALS_WORKER_MODE=embedded` runs it inside the API process for development.
 - `backend/migrations/` — raw SQL.
@@ -55,6 +55,8 @@ Do not describe deferred features as complete. Do not replace real infrastructur
 - Keep payload limits and rate limits.
 - Treat transcripts as untrusted input for future LLM prompts.
 - Do not claim grounded AI cannot hallucinate.
+- Demo resets must advance `lectures.session_epoch`, revoke old Signal/Replay/state capabilities and purge lecture-scoped Redis state before the next run starts.
+- Production uses `docker-compose.prod.yml` with `--env-file .env.production`; never reuse the development Compose credentials, URLs, ports or seeding policy.
 
 ## Testing requirements
 
@@ -111,6 +113,11 @@ CI fails on committed contract drift. Add fixtures for every new event or endpoi
 - The change is committed with a Conventional Commit and the resulting SHA is recorded.
 - Deferred work is named honestly; nothing is presented as complete when it is not.
 
-## Phase 2 starting point
+## Current starting point
 
-Read `docs/handover/HANDOVER.md` §"Exact recommended next task". Implement Axiom provider interfaces and transcript-grounded retrieval behind feature flags, with deterministic fallbacks, before generating any student-visible AI output. Do not build the 90-second demo until Replay and BriefNext are real.
+Read `docs/reports/CYBERKORME_AUDIT.md` and
+`docs/reports/CYBERKORME_FINAL_VERIFICATION.md` before extending this work.
+`docs/handover/HANDOVER.md` and the November 2026 reports are historical Phase
+1/2 snapshots; when they conflict with code, migrations and tests, the code and
+the CyberKórme reports win. Do not reintroduce implicit template-generation
+fallback, fake `live` labels, or demo credentials that survive reset.

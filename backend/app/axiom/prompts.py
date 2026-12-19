@@ -8,7 +8,7 @@ from typing import Any
 from app.axiom.models import RetrievalContext
 
 PROMPT_DIR = Path(__file__).resolve().parent / "prompts"
-PROMPT_VERSION = "p4.0"
+PROMPT_VERSION = "p4.3"
 
 
 def prompt(name: str) -> str:

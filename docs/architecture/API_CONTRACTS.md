@@ -266,3 +266,64 @@ Source of truth: `backend/app/api/v1/materials.py`, `backend/app/schemas/materia
 ## Change policy
 
 After the Phase 0/1 baseline, prefer additive changes with optional fields. Regenerate artifacts rather than hand-editing generated TypeScript. Breaking changes require an explicit ADR and coordinated frontend update.
+
+## CyberKórme hardening (18 December 2026)
+
+These additions close the demo-isolation and AI-truthfulness gaps identified in
+[`CYBERKORME_AUDIT.md`](../reports/CYBERKORME_AUDIT.md):
+
+- **Demo expiry is an access boundary.** Preview returns `joinable=false` and a
+  demo-specific message after `demo_sessions.expires_at`; join, WS hello,
+  student signals, professor control and all Replay/GapCards paths answer
+  `410 DEMO_EXPIRED`. Signal and Replay token expiry is clamped to the demo
+  expiry. Expired demos are removed by `POST /api/v1/demo/cleanup`.
+- **Reset invalidates capabilities.** `POST /api/v1/demo/lectures/{id}/reset`
+  increments a persistent `lectures.session_epoch`, rejects old Signal tokens,
+  old Replay/excerpts/turn/GapCards tokens, old signed `mom1`/`sst1` state,
+  clears every lecture-scoped Redis key (totals, windows, cooldowns, groups,
+  Ripple cache/engine, budgets) and closes old student sockets. New joins are
+  required for the next run; the transcript and demo-course setup stay. Group
+  aggregate counters are zeroed. `DELETE`/cleanup also close sockets, purge
+  keys and remove an empty synthetic demo course.
+- **Replay closure is enforced server-side.** `replay_closes_at` is checked by
+  `/replay/start`, `/replay/excerpts`, `/replay/turn` and
+  `/gapcards/generate` before work or budget consumption; a closed review
+  answers `410 REPLAY_CLOSED`. Joins during a lecture whose close time already
+  passed receive an already-expired replay credential (not a usable one).
+- **Request bodies are bounded.** Non-upload JSON/body requests are capped by
+  `REQUEST_BODY_MAX_BYTES` (default 65,536); audio chunks use the configured
+  STT file limit plus 1 MiB multipart overhead. Excess declared or streamed
+  bodies answer `413 REQUEST_TOO_LARGE` before handler parsing. Material
+  uploads still pass through the bearer/length/hourly-limit guard before body
+  bytes are read. Both guards follow `API_V1_PREFIX`.
+- **WS admission is bounded.** `WS_MAX_CONNECTIONS`,
+  `WS_MAX_CONNECTIONS_PER_IP` and `WS_MAX_CONNECTIONS_PER_TOKEN` limit
+  admitted handshakes and active sockets. Excess connections close with 4429
+  (or an error then 4429 for a token cap). Join preview now uses the same
+  per-IP `/join` rate limiter.
+- **Replay offsets are bounded.** Start and excerpt offsets must be between 0
+  and `86_400_000` ms; larger values fail validation instead of reaching SQL.
+- **PDF extraction is bounded in total work.** `MATERIALS_PDF_MAX_EXTRACTED_CHARS`
+  (default 1,500,000) and `MATERIALS_PDF_MAX_EXTRACTION_SECONDS` (default 120)
+  add cumulative limits to the existing page/stall checks. New material error
+  codes: `PDF_TOO_LARGE_TEXT`, `PDF_EXTRACTION_TIMEOUT`.
+- **Honest source labels and graceful fallback.** `source=live` is only
+  returned for text produced by an actual provider call. When the provider is
+  disabled, times out, returns invalid JSON, fails citation/leak/grounding
+  validation, a deterministic quote-based template is returned with
+  `source=template`, `fallback_used=true`, and a validation detail saying no
+  live text was used. There is no automatic provider switch; `prebaked` is
+  reserved for an actually loaded captured response (no loader is shipped by
+  this branch). Deterministic safety refusals and computed transcript recaps
+  are also `template`. For RU/KK/EN cross-lingual generation set
+  `AXIOM_USE_LLM_JUDGES=true`; otherwise deterministic token-overlap
+  groundedness may abstain and the template path is used.
+- **Citations and grounding stay separate.** A valid citation proves
+  attribution/existence, not entailment. A low groundedness score is no
+  longer overwritten because a citation exists. HTML entities copied from the
+  escaped prompt (`&#x27;`, `&amp;`, `&lt;`) are accepted and canonicalized
+  back to the original quoted characters.
+
+Existing clients need no breaking shape change: the new errors use the normal
+error envelope and the new limits only reject requests outside their documented
+bounds. Regenerate OpenAPI/TypeScript if any schema constraints change.
