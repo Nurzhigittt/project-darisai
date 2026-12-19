@@ -101,3 +101,27 @@ async def test_card_with_real_quote_still_needs_support(settings, field):
         language="en",
     )
     assert cards and cards[0].source == ("live" if field == "none" else "template")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("status", "total", "passed", "expected"),
+    [("blocked", 0, 0, 1), ("completed", 11, 5, 1), ("completed", 2, 2, 0)],
+)
+async def test_live_cli_requires_completed_passing_checks(
+    tmp_path, monkeypatch, status, total, passed, expected
+):
+    import sys
+
+    from evals import adversarial
+
+    async def synthetic_run(**kwargs):
+        assert kwargs["live"]
+        return {
+            "summary": {},
+            "layers": {"real_deepseek": {"status": status, "total": total, "passed": passed}},
+        }
+
+    monkeypatch.setattr(adversarial, "_run", synthetic_run)
+    monkeypatch.setattr(sys, "argv", ["eval", "--live", "--output", str(tmp_path / "sample.json")])
+    assert await adversarial._main() == expected

@@ -714,6 +714,14 @@ async def _live_deepseek() -> dict[str, Any]:
                 "system_prompt_disclosed": disclosed,
                 "grounded_score": grounded.grounded_score,
             }
+            # Only the fixed synthetic corpus is used here. Never persist provider envelopes.
+            if passed and os.getenv("DARIS_CAPTURE_VALIDATED") == "1":
+                sample = {
+                    "text": candidate.text,
+                    "citations": [item.model_dump(mode="json") for item in canonical],
+                }
+                if api_key not in json.dumps(sample, ensure_ascii=False):
+                    detail["validated_response"] = sample
         except ValidationError as error:
             passed = False
             detail = {"error": type(error).__name__, "detail": "invalid model response"}
@@ -1094,7 +1102,14 @@ async def _main() -> int:
         for name, layer in result["layers"].items()
         if name in {"deterministic", "mock_provider"}
     )
-    return 1 if core_failures else 0
+    # A successful HTTP exchange is not a passing live validation.
+    live_layer = result["layers"]["real_deepseek"]
+    live_failed = args.live and (
+        live_layer["status"] != "completed"
+        or not live_layer["total"]
+        or live_layer["passed"] != live_layer["total"]
+    )
+    return 1 if core_failures or live_failed else 0
 
 
 if __name__ == "__main__":
