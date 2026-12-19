@@ -130,14 +130,17 @@ test("landing: English 390px join link returns keyboard focus to the code field"
   await assertAccessibleAndFits(page);
 });
 
-test("landing: the hero title fits on two lines in every language and width", async ({ page }) => {
-  for (const locale of ["en", "ru", "kk"] as const) {
+// A separate browser context per locale prevents competing init scripts.
+for (const locale of ["en", "ru", "kk"] as const) {
+  test(`landing: the ${locale} hero title fits on two lines at every width`, async ({ page }) => {
+    await openLanding(page, locale, 320);
     for (const width of [320, 360, 390, 768, 1024, 1366, 1440]) {
-      await openLanding(page, locale, width);
-      // Height over line height counts rendered lines; the accent underline is absolutely placed.
+      await page.setViewportSize({ width, height: 900 });
+      await expect(page.locator("html")).toHaveAttribute("lang", locale);
+      await page.evaluate(() => document.fonts.ready);
       const lines = await page.locator("#hero-title").evaluate((heading) =>
         Math.round(heading.getBoundingClientRect().height / parseFloat(getComputedStyle(heading).lineHeight)));
       expect(lines, `${locale} at ${width}px`).toBeLessThanOrEqual(2);
     }
-  }
-});
+  });
+}
