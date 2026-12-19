@@ -1,5 +1,9 @@
 {
 	email {$ACME_EMAIL}
+	# Request errors can include URLs, remote addresses and headers.
+	log default {
+		exclude http.log.access http.log.error
+	}
 	{$CADDY_EXTRA_GLOBAL}
 }
 
@@ -21,10 +25,5 @@
 	header {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		-Server
-	}
-
-	log {
-		output stdout
-		format json
 	}
 }

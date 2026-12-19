@@ -168,8 +168,12 @@ $COMPOSE exec -T db sh -c \
    "SELECT count(*) FROM schema_migrations; SELECT extversion FROM pg_extension WHERE extname = '"'"'vector'"'"';"'
 ```
 
-The restore script refuses a target whose name does not contain `daris_restore`
-or `daris_test` unless `ALLOW_DESTRUCTIVE_RESTORE=YES` is deliberately set. It
+Keep the adjacent `.dump.sha256` sidecar from the trusted backup store. The script
+hashes the selected archive itself before any database operation. This detects
+corruption. It cannot authenticate a dump if both files were replaced.
+Only `daris_restore` and `daris_test` qualify for a rehearsal by default.
+Other database names require `ALLOW_DESTRUCTIVE_RESTORE=YES`. Use a plain
+identifier or a PostgreSQL URL without a query string or fragment. The script
 uses `pg_restore --clean --if-exists --no-owner --no-acl --exit-on-error` and
 prints the vector extension and migration count. For a production disaster,
 restore into a fresh database and switch the application only after a
@@ -236,3 +240,11 @@ been deployed to the existing Debian VPS. Production host secrets, DNS,
 firewall, ACME certificate issuance and off-host backup storage require the
 owner's approval and access. See `docs/reports/CYBERKORME_FINAL_VERIFICATION.md`
 for the exact local verification results and unresolved blockers.
+
+
+### Proxy privacy
+
+The production Caddyfile omits access logging and excludes HTTP access and
+request error events from the default logger. Use aggregate application metrics
+for HTTP failures. Review upstream load balancers and any logging overrides
+before exposing a host. Never record live join links or bearer credentials.
