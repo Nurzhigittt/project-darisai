@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import json
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -51,6 +52,7 @@ class DemoService:
         connections: ConnectionManager,
         ripple: RippleRuntime,
     ) -> None:
+        self._reset_lock = asyncio.Lock()
         self._db = db
         self._settings = settings
         self._courses = courses
@@ -183,7 +185,7 @@ class DemoService:
             raise AppError(404, "NOT_FOUND", "Synthetic demo lecture not found.")
         return row
 
-    async def _purge_redis(self, lecture_id: UUID) -> None:
+    async def _purge_redis(self, lecture_id: UUID, *, keep_epoch: bool = False) -> None:
         """Remove every Redis key bound to this lecture, including token hashes."""
         keys: set[str] = set()
         registry = f"daris:signal_tokens:{lecture_id}"
@@ -194,6 +196,8 @@ class DemoService:
             match=f"*{lecture_id}*", count=250
         ):
             keys.add(str(key))
+        if keep_epoch:
+            keys.discard(session_epoch_key(lecture_id))
         batch: list[str] = []
         for key in keys:
             batch.append(key)
@@ -211,14 +215,17 @@ class DemoService:
         self._ripple.invalidate_lecture(lecture_id)
 
     async def reset(self, lecture_id: UUID, professor_id: UUID) -> DemoResetOut:
+        # One API worker owns demo lifecycle and socket teardown.
+        async with self._reset_lock:
+            return await self._reset_locked(lecture_id, professor_id)
+
+    async def _reset_locked(self, lecture_id: UUID, professor_id: UUID) -> DemoResetOut:
         session = await self._owned_session(lecture_id, professor_id)
         if session["expires_at"] <= datetime.now(UTC):
             raise AppError(410, "DEMO_EXPIRED", "This demo session has expired.")
-        old_epoch = int(session["session_epoch"])
-        candidate_epoch = old_epoch + 1
         epoch_key = session_epoch_key(lecture_id)
-        # Block an in-flight signal from the old run before deleting anything.
-        await self._redis.client.set(epoch_key, str(candidate_epoch))
+        old_epoch = int(session["session_epoch"])
+        new_epoch = old_epoch + 1
         try:
             async with self._db.transaction() as connection:
                 current = await connection.fetchrow(
@@ -228,7 +235,8 @@ class DemoService:
                 )
                 if current is None:
                     raise AppError(404, "NOT_FOUND", "Synthetic demo lecture not found.")
-                new_epoch = int(current["session_epoch"]) + 1
+                old_epoch = int(current["session_epoch"])
+                new_epoch = old_epoch + 1
                 await self._redis.client.set(epoch_key, str(new_epoch))
                 await connection.execute(
                     "DELETE FROM signal_buckets WHERE lecture_id = $1", lecture_id
@@ -271,16 +279,22 @@ class DemoService:
                     "WHERE lecture_id = $1 AND kind = 'transcript'",
                     lecture_id,
                 )
-        except Exception:
-            # If the transaction rolled back, undo our early epoch barrier only when
-            # another concurrent reset has not already advanced it further.
-            current_epoch = await self._redis.client.get(epoch_key)
-            if current_epoch == str(candidate_epoch):
-                await self._redis.client.set(epoch_key, str(old_epoch))
+                # Keep joins on the old DB snapshot fenced through cleanup.
+                await self._purge_redis(lecture_id, keep_epoch=True)
+        except BaseException:
+            # Reconcile an ambiguous commit before reopening the previous generation.
+            persisted = await self._db.fetchval(
+                "SELECT session_epoch FROM lectures WHERE id = $1", lecture_id
+            )
+            if persisted == old_epoch:
+                await self._redis.client.eval(
+                    """
+                    if redis.call('GET', KEYS[1]) == ARGV[1] then
+                        redis.call('SET', KEYS[1], ARGV[2])
+                    end
+                    """, 1, epoch_key, new_epoch, old_epoch,
+                )
             raise
-        # The epoch key is included in the scan; restore the new generation after purge.
-        await self._purge_redis(lecture_id)
-        await self._redis.client.set(epoch_key, str(new_epoch))
         await self._connections.close_students(
             lecture_id, code=4401, reason="demo session reset", delay=0
         )

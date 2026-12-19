@@ -75,24 +75,22 @@ class StudentTokenService:
             # counted per group and expires with the token.
             payload["group_id"] = str(group_id)
         registry = f"daris:signal_tokens:{lecture_id}"
-        pipe = self._redis.client.pipeline()
-        pipe.set(key, json.dumps(payload, separators=(",", ":")), ex=signal_ttl)
-        pipe.sadd(registry, signal.token_hash)
-        pipe.expire(registry, signal_ttl)
-        await pipe.execute()
-        # Never let an older join overwrite a generation advanced by a reset.
-        await self._redis.client.eval(
+        # Register only while this join still belongs to the current run.
+        registered = await self._redis.client.eval(
             """
-            local current = redis.call('GET', KEYS[1])
-            if not current or tonumber(current) < tonumber(ARGV[1]) then
-                redis.call('SET', KEYS[1], ARGV[1])
-            end
+            local epoch = redis.call('GET', KEYS[1])
+            if epoch and tonumber(epoch) > tonumber(ARGV[1]) then return 0 end
+            redis.call('SET', KEYS[1], ARGV[1])
+            redis.call('SET', KEYS[2], ARGV[2], 'EX', ARGV[3])
+            redis.call('SADD', KEYS[3], ARGV[4])
+            redis.call('EXPIRE', KEYS[3], ARGV[3])
             return 1
             """,
-            1,
-            session_epoch_key(lecture_id),
-            session_epoch,
+            3, session_epoch_key(lecture_id), key, registry, session_epoch,
+            json.dumps(payload, separators=(",", ":")), signal_ttl, signal.token_hash,
         )
+        if not registered:
+            raise AppError(409, "SESSION_CHANGED", "Lecture reset. Please join again.")
         return signal, replay
 
     def replay_ttl_seconds(self, replay_closes_at: datetime | None) -> int:

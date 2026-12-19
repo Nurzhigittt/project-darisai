@@ -211,7 +211,7 @@ class WebSocketGateway:
             await self._ctx.connections.add(connection)
             WS_CONNECTIONS.inc()
             if token_hash is not None:
-                await self._ctx.signals.mark_heartbeat(lecture_id, token_hash)
+                await self._ctx.signals.mark_heartbeat(lecture_id, token_hash, connection.session_epoch)
             hello_ok = HelloOkPayload(
                 offset_ms=self._offset(lecture),
                 lecture_status=lecture["status"],
@@ -338,7 +338,7 @@ class WebSocketGateway:
                 WS_MESSAGES.labels(type="ping", result="ok").inc()
                 if connection.role == "student" and connection.token_hash:
                     await self._ctx.signals.mark_heartbeat(
-                        connection.lecture_id, connection.token_hash
+                        connection.lecture_id, connection.token_hash, connection.session_epoch
                     )
                 await self._ctx.connections.send(
                     connection,

@@ -71,6 +71,17 @@ redis.call('SADD', all_unique, token_hash)
 redis.call('EXPIRE', all_unique, all_ttl)
 redis.call('INCR', total)
 redis.call('EXPIRE', total, all_ttl)
+local metadata = redis.call('GET', KEYS[13])
+if metadata then
+  local ok, data = pcall(cjson.decode, metadata)
+  if ok and type(data) == 'table' and type(data.group_id) == 'string' then
+    local unique_group = KEYS[15] .. data.group_id
+    redis.call('HINCRBY', KEYS[14], data.group_id, 1)
+    redis.call('EXPIRE', KEYS[14], 86400)
+    redis.call('SADD', unique_group, token_hash)
+    redis.call('EXPIRE', unique_group, 86400)
+  end
+end
 return {1, 0}
 """
 
@@ -117,14 +128,20 @@ class SignalProcessor:
     def _bucket_start(offset_ms: int, bucket_ms: int) -> int:
         return max(0, offset_ms // bucket_ms * bucket_ms)
 
-    async def mark_heartbeat(self, lecture_id: UUID, token_hash: str) -> None:
+    async def mark_heartbeat(self, lecture_id: UUID, token_hash: str, epoch: int = 0) -> None:
         now_ms = int(time.time() * 1000)
-        key = self._active_key(lecture_id)
-        pipe = self._redis.client.pipeline()
-        pipe.zadd(key, {token_hash: now_ms})
-        pipe.zremrangebyscore(key, 0, now_ms - self._settings.ripple_active_window_ms)
-        pipe.expire(key, 180)
-        await pipe.execute()
+        await self._redis.client.eval(
+            """
+            local current = redis.call('GET', KEYS[2])
+            if current and current ~= ARGV[1] then return 0 end
+            redis.call('ZADD', KEYS[1], ARGV[2], ARGV[3])
+            redis.call('ZREMRANGEBYSCORE', KEYS[1], 0, ARGV[4])
+            redis.call('EXPIRE', KEYS[1], 180)
+            return 1
+            """,
+            2, self._active_key(lecture_id), f"daris:session_epoch:{lecture_id}",
+            epoch, now_ms, token_hash, now_ms - self._settings.ripple_active_window_ms,
+        )
 
     async def remove_active(self, lecture_id: UUID, token_hash: str) -> None:
         await self._redis.client.zrem(self._active_key(lecture_id), token_hash)
@@ -174,6 +191,9 @@ class SignalProcessor:
             f"daris:all_unique:{lecture_key}",
             f"daris:total:{lecture_key}",
             f"daris:session_epoch:{lecture_key}",
+            f"daris:signal_token:{token_hash}",
+            group_totals_key(lecture_id),
+            group_unique_key(lecture_id, ""),
         ]
         if self._script is None:
             self._script = self._redis.client.register_script(SIGNAL_SCRIPT)
@@ -194,10 +214,9 @@ class SignalProcessor:
         )
         status = int(result[0])
         retry_after = int(result[1]) if len(result) > 1 else 0
-        await self.mark_heartbeat(lecture_id, token_hash)
+        await self.mark_heartbeat(lecture_id, token_hash, int(lecture.get("session_epoch", 0)))
         if status == 1:
             self._counters.accepted()
-            await self._count_for_group(lecture_id, token_hash)
             return SignalAckPayload(
                 client_seq=payload.client_seq,
                 accepted=True,
@@ -228,28 +247,6 @@ class SignalProcessor:
             reason="duplicate",
             duplicate=True,
         )
-
-    async def _count_for_group(self, lecture_id: UUID, token_hash: str) -> None:
-        """Add an accepted signal to its group's aggregate, if the student chose one."""
-
-        stored = await self._redis.client.get(f"daris:signal_token:{token_hash}")
-        if not isinstance(stored, str):
-            return
-        try:
-            metadata = json.loads(stored)
-        except json.JSONDecodeError:
-            return
-        group_id = metadata.get("group_id") if isinstance(metadata, dict) else None
-        if not group_id:
-            return
-        totals = group_totals_key(lecture_id)
-        unique = group_unique_key(lecture_id, str(group_id))
-        pipe = self._redis.client.pipeline()
-        pipe.hincrby(totals, str(group_id), 1)
-        pipe.expire(totals, 86400)
-        pipe.sadd(unique, token_hash)
-        pipe.expire(unique, 86400)
-        await pipe.execute()
 
     async def active_count(self, lecture_id: UUID) -> int:
         now_ms = int(time.time() * 1000)

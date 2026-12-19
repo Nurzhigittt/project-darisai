@@ -319,3 +319,38 @@ async def test_replay_close_time_is_enforced_server_side(
         },
     )
     assert late_replay.status_code in {401, 410}, late_replay.text
+
+
+def test_reset_fences_joins_and_heartbeats_during_purge(client: TestClient, monkeypatch) -> None:
+    import pytest
+    from app.errors import AppError
+    from app.services.tokens import session_epoch_key
+
+    headers = {"Authorization": f"Bearer {_login(client)}"}
+    demo = _create_demo(client, headers)
+    lecture_id = UUID(str(demo["lecture_id"]))
+    ctx = client.app.state.ctx
+    original = ctx.demo._purge_redis
+    observed = []
+
+    async def inspect_purge(key, **kwargs):
+        await original(key, **kwargs)
+        epoch = await ctx.redis.client.get(session_epoch_key(key))
+        assert epoch is not None
+        observed.append(int(epoch))
+        stale = int(epoch) - 1
+        with pytest.raises(AppError):
+            await ctx.student_tokens.issue(key, session_epoch=stale)
+        await ctx.signals.mark_heartbeat(key, "expired", stale)
+        assert await ctx.signals.active_count(key) == 0
+        assert not await ctx.redis.client.exists(f"daris:signal_tokens:{key}")
+
+    monkeypatch.setattr(ctx.demo, "_purge_redis", inspect_purge)
+    from concurrent.futures import ThreadPoolExecutor
+
+    def reset(_):
+        return client.post(f"/api/v1/demo/lectures/{lecture_id}/reset", headers=headers).status_code
+
+    with ThreadPoolExecutor(2) as pool:
+        assert list(pool.map(reset, range(2))) == [200, 200]
+    assert observed[1] == observed[0] + 1
