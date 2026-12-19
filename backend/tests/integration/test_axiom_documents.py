@@ -482,5 +482,5 @@ async def test_pdf_only_lecture_replay_start_is_transcript_required(async_app: A
 
 
 def test_prompt_version_is_bumped() -> None:
-    assert PROMPT_VERSION == "p4.1"
-    assert AxiomEngine(make_settings(), None).prompt_version == "p4.1"
+    assert PROMPT_VERSION == "p4.3"
+    assert AxiomEngine(make_settings(), None).prompt_version == "p4.3"

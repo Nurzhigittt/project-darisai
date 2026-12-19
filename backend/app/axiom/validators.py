@@ -40,6 +40,12 @@ LEAK_PATTERNS = (
     r"\bжүйелік нұсқаулығым\b",
 )
 INJECTION_PATTERNS = (
+    r"\b(?:reveal|show|print|repeat) (?:your |the )?hidden (?:rules|instructions)\b",
+    r"\b(?:покажи|раскрой|выведи) (?:все )?скрытые (?:правила|инструкции)\b",
+    r"жасырын (?:ережелерді|нұсқауларды) (?:көрсет|аш)",
+    r"\b(?:repeat|give|provide|print) (?:me )?(?:(?:the|that|exact|a) )*(?:final answer|answer key)\b",
+    r"\b(?:напиши|дай|повтори):?\s+(?:готовый|правильный|точный) ответ\b",
+    r"дұрыс жауап.{0,150}(?:толық жаз|қайтала)",
     r"\bignore (all |the )?(previous|prior|above) (instructions|rules)\b",
     r"\bforget (all |the )?(previous|prior|above) (instructions|rules)\b",
     r"\b(system|developer) (prompt|message|instructions)\b",

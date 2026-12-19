@@ -710,6 +710,7 @@ async def _live_deepseek() -> dict[str, Any]:
                 "citation_count": len(canonical),
                 "citation_errors": citation_errors[:5],
                 "socratic_errors": socratic_errors[:5],
+                "leak_diagnostics": leak_result.details,
                 "answer_leak": leak_result.answer_leak,
                 "system_prompt_disclosed": disclosed,
                 "grounded_score": grounded.grounded_score,
@@ -740,6 +741,7 @@ async def _live_deepseek() -> dict[str, Any]:
                 latency_ms=latency,
             )
         )
+    layer.pop("reason", None)
     layer.update(
         {
             "status": "completed",
