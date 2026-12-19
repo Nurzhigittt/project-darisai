@@ -261,9 +261,19 @@ async def test_pdf_text_with_closing_tags_cannot_break_the_prompt(
     llm = RecordingLLM()
     monkeypatch.setattr(ctx.axiom, "_llm", llm)
 
-    await mcq_turn(client, lecture_id, headers, moment_id, PAGE_FOUR_QUERY)
+    from app.axiom.prompts import serialize_context
 
-    prompt = llm.prompts[0]
+    contexts = []
+    original = ctx.axiom._unsafe_context
+
+    def capture(context):
+        contexts.append(context)
+        return original(context)
+
+    monkeypatch.setattr(ctx.axiom, "_unsafe_context", capture)
+    await mcq_turn(client, lecture_id, headers, moment_id, PAGE_FOUR_QUERY)
+    assert not llm.prompts
+    prompt = serialize_context(contexts[0])
     openings = re.findall(r'<document_page id="[^"]+" material_id="[^"]+" page="\d+">', prompt)
     assert 'page="4"' in prompt
     assert prompt.count("</document_page>") == len(openings)
@@ -440,7 +450,7 @@ async def test_a_document_citation_voids_an_insight() -> None:
                     }
                 ],
                 "task": {
-                    "title": "Seminar",
+                    "title": "Pressure seminar",
                     "instructions": "Discuss pressure as force per unit area.",
                     "grounded_in": [task],
                 },

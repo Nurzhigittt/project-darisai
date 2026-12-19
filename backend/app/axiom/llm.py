@@ -297,8 +297,8 @@ class FakeLLMClient:
                 "cards": [
                     {
                         "moment_id": moment_id,
-                        "concept_title": text["concept"],
-                        "front": text["card_front"],
+                        "concept_title": quote[:150],
+                        "front": f"«{quote}»?",
                         **citation,
                         "difficulty": 1,
                     }
@@ -306,17 +306,17 @@ class FakeLLMClient:
             }
         if "brief" in lower_sys or "handoff" in lower_sys:
             return {
-                "headline": text["headline"],
+                "headline": quote[:150],
                 "read_time_sec": 45,
                 "concepts": [
                     {
-                        "title": text["concept"],
+                        "title": quote[:150],
                         "detail": text["detail"].format(quote=quote),
                         "citations": [citation],
                     }
                 ],
                 "task": {
-                    "title": text["task_title"],
+                    "title": quote[:150],
                     "instructions": text["task_instructions"].format(quote=quote),
                     "duration_minutes": 15,
                     "grounded_in": [citation],

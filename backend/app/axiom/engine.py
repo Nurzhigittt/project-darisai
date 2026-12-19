@@ -222,6 +222,9 @@ class AxiomEngine:
         usage = getattr(self._llm, "usage", None)
         return usage.as_dict() if usage is not None else {}
 
+    def _unsafe_context(self, context: RetrievalContext) -> bool:
+        return any(self._injection.check(fragment.text) for fragment in context.fragments())
+
     async def turn(
         self,
         *,
@@ -235,10 +238,10 @@ class AxiomEngine:
     ) -> SocraticTurn:
         untrusted = [str(value) for value in (student_input or {}).values()]
         untrusted.extend(str(item.get("text", "")) for item in history)
-        if any(self._injection.check(text) for text in untrusted):
+        if self._unsafe_context(context) or any(self._injection.check(text) for text in untrusted):
             return self._refusal(
                 language,
-                details=["Student-controlled text contained an instruction-manipulation pattern."],
+                details=["Untrusted text contained an instruction-manipulation pattern."],
             )
         if not context.evidence_sufficient:
             return self._refusal(language)
@@ -408,7 +411,7 @@ class AxiomEngine:
         language: str,
         max_concepts: int,
     ) -> tuple[InsightContent, ValidationResult] | None:
-        if self._llm is None or not context.evidence_sufficient:
+        if self._llm is None or not context.evidence_sufficient or self._unsafe_context(context):
             return None
         try:
             raw = await self._llm.complete_json(
@@ -460,16 +463,25 @@ class AxiomEngine:
                     duration_minutes=generated.task.duration_minutes,
                     grounded_in=grounded_in,
                 )
-            grounded = await self._grounding.validate(
-                answer=" ".join(concept.detail for concept in concepts), context=context
-            )
-            if grounded.grounded_score < 0.8:
-                return None
+            # Score fields independently so a supported paragraph cannot mask a bad title.
+            fields = [generated.headline]
+            for concept in concepts:
+                fields.extend([concept.title, concept.detail])
+            if task:
+                fields.extend([task.title, task.instructions])
+            minimum = 1.0
+            for field in fields:
+                if self._injection.check(field):
+                    return None
+                grounded = await self._grounding.validate(answer=field, context=context)
+                if not grounded.grounded_score >= 0.8:
+                    return None
+                minimum = min(minimum, grounded.grounded_score)
             validation = ValidationResult(
                 schema_ok=True,
                 citations_ok=True,
                 answer_leak=False,
-                grounded_score=grounded.grounded_score,
+                grounded_score=minimum,
                 attempts=1,
                 fallback_used=False,
                 details=["Live structured insight passed citation and grounding checks."],
@@ -497,7 +509,8 @@ class AxiomEngine:
         cards: list[GapCard] = []
         if self._llm is not None:
             for moment, context in zip(moments, contexts, strict=True):
-                if not context.evidence_sufficient:
+                if (not context.evidence_sufficient or self._unsafe_context(context)
+                        or self._injection.check(str(moment.get("student_note", "")))):
                     continue
                 try:
                     raw = await self._llm.complete_json(
@@ -517,6 +530,12 @@ class AxiomEngine:
                             citations=[item.raw_citation()], context=context
                         )
                         if errors or not canonical:
+                            continue
+                        if self._injection.check(item.front) or self._injection.check(item.concept_title):
+                            continue
+                        title_check = await self._grounding.validate(answer=item.concept_title, context=context)
+                        front_check = await self._grounding.validate(answer=item.front, context=context)
+                        if min(title_check.grounded_score, front_check.grounded_score) < 0.8:
                             continue
                         cards.append(
                             GapCard(
@@ -546,6 +565,8 @@ class AxiomEngine:
     ) -> list[GapCard]:
         cards: list[GapCard] = []
         for moment, context in zip(moments, contexts, strict=True):
+            if self._unsafe_context(context):
+                continue
             evidence = _first_evidence(context)
             if evidence is None:
                 continue
