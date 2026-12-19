@@ -18,7 +18,7 @@
 
 Students join with a six-character code and tap **Signal** when they lose the thread. The professor sees a room-level **Ripple** and can pause to explain. After class, students can revisit the passages they marked on their device.
 
-The screenshots show synthetic classes on a local build. Axiom uses the deterministic fallback here.
+The gallery follows a synthetic fluid mechanics class. The pink Ripple reflects a burst of real WebSocket signals. Axiom shows a live DeepSeek question with an expanded source citation. The study card uses a transcript template.
 
 <a id="capabilities"></a>
 ## Core capabilities
@@ -146,7 +146,7 @@ The complete contracts are in [`docs/architecture/API_CONTRACTS.md`](docs/archit
 <a id="evidence"></a>
 ## Verification
 
-In a local 30-client run, the API accepted 60 signals with zero client errors. A checksum-verified restore recovered nine migrations and pgvector 1.0.0. DeepSeek passed 5 of 11 adversarial probes. A revised prompt produced a validated question with a transcript citation. The full live suite still needs a rerun.
+DeepSeek passed all 11 adversarial probes and answered three educational requests in English, Russian and Kazakh. These results cover a small synthetic sample. The local production stack completed two HTTPS/WSS cycles with 12 clients each and rejected the previous Replay token after reset.
 
 [Sprint results and limitations](docs/reports/SPRINT.md) · [CyberKórme](docs/reports/CYBERKORME_FINAL_VERIFICATION.md) · [Guardrails](docs/reports/GUARDRAILS_REPORT.md)
 

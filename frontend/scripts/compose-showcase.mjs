@@ -27,18 +27,19 @@ async function spread(name, label, shots, dark=false, width=1800, height=1140) {
   await page.screenshot({path:path.join(out,name+".png")});
 }
 const live="professor-live", signal="student-mobile";
+// Crops are in final CSS pixels. Keep source aspect ratios and avoid partial controls.
 for (const dark of [false,true]) {
-  await spread(dark?"hero-dark":"hero","Signal & Ripple",[[live,72,134,1248,910],[signal,1350,175,378,818]],dark);
-  await spread(dark?"social-dark":"social","Signal & Ripple",[[live,50,94,902,499,112],[signal,1004,94,230,497]],dark,1280,640);
+  await spread(dark?"hero-dark":"hero","Signal & Ripple",[[live,72,138,1248,934],["student-ready",1354,138,374,920]],dark);
+  await spread(dark?"social-dark":"social","Signal & Ripple",[[live,50,98,926,492,210],[signal,1012,98,218,492]],dark,1280,640);
 }
-await spread("ripple","Ripple",[[live,105,125,1590,962,105]]);
-await spread("signal","Signal",[[signal,447,129,432,934],["student-ended-mobile",921,129,432,934]],true);
-await spread("replay","Replay",[["replay-evidence",130,125,1540,904,95]]);
-await spread("axiom","Axiom",[["discussion",130,123,1540,973,959]],true);
-await spread("review","GapCards & BriefNext",[["gapcards-evidence",60,134,825,505,245],["brief",915,134,825,505,93]],false,1800,700);
-await spread("analytics","Lecture summary & cohort memory",[["summary",60,130,825,598],["cohort",915,130,825,598]],false,1800,800);
-await spread("privacy","Student privacy",[["privacy",72,134,1248,910],[signal,1350,175,378,818]]);
-await spread("responsive","Desktop & mobile",[["landing-dark",72,151,1248,865],["landing-mobile",1350,175,378,818]],true);
+await spread("ripple","Ripple",[[live,82,122,1636,1113,97]],false,1800,1300);
+await spread("signal","Signal",[["student-ready",76,125,388,937],[signal,526,125,388,937],["student-ended-mobile",976,125,388,879]],true,1440,1120);
+await spread("replay","Replay",[["replay-evidence",80,129,1440,917]],false,1600,1110);
+await spread("axiom","Axiom",[["replay-dialogue",65,112,1570,708]],true,1700,884);
+await spread("review","GapCards & BriefNext",[["gapcards-evidence",56,132,828,883],["brief",916,132,828,838]],false,1800,1080);
+await spread("analytics","Итоги лекции и динамика курса",[["summary",55,128,827,902],["cohort",918,128,827,774]],false,1800,1090);
+await spread("privacy","Конфиденциальность",[["privacy",65,130,1075,1115],["join-mobile",1180,130,455,1115]],false,1700,1305);
+await spread("responsive","На компьютере и телефоне",[["landing-dark",62,138,1280,594],["landing-mobile",1382,138,356,594]],true,1800,792);
 fs.copyFileSync(path.join(out,"social.png"),path.join(root,"frontend/public/social-preview.png"));
 for (const variant of ["light","dark"]) {
   const file = variant === "light" ? "social.png" : "social-dark.png";

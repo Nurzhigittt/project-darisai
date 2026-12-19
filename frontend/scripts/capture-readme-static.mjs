@@ -27,20 +27,20 @@ async function settle(page) {
 
 async function save(page, name, fullPage = false) {
   await settle(page);
-  await page.screenshot({ path: path.join(out, `${name}.png`), fullPage });
+  await page.screenshot({ path: path.join(out, `${name}.png`), fullPage: fullPage || ["summary","privacy","brief","cohort"].includes(name) });
   console.log("captured", name);
 }
 
 async function context(browser, options = {}, theme = "light") {
   const ctx = await browser.newContext({
     viewport: { width: 1440, height: 1000 },
-    deviceScaleFactor: 1,
+    deviceScaleFactor: 1.5,
     locale: "en-US",
     ...options,
   });
   await ctx.addInitScript(
     ({ theme }) => {
-      localStorage.setItem("daris.locale", "en");
+      localStorage.setItem("daris.locale", "ru");
       localStorage.setItem("daris.theme", theme);
     },
     { theme },
@@ -68,7 +68,7 @@ const browser = await chromium.launch();
 {
   const ctx = await context(
     browser,
-    { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
+    { viewport: { width: 390, height: 960 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
   );
   const page = await ctx.newPage();
   await page.goto(base + "/");
@@ -80,11 +80,11 @@ const browser = await chromium.launch();
 
 // Professor workspace: real invite login, then seeded synthetic course pages.
 {
-  const ctx = await context(browser, { viewport: { width: 1440, height: 1050 } });
+  const ctx = await context(browser, { viewport: { width: 1440, height: 1160 } });
   const page = await ctx.newPage();
   await page.goto(base + "/login");
-  await page.getByLabel("Invite code").fill(invite);
-  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByLabel("Инвайт-код").fill(invite);
+  await page.getByRole("button", { name: "Продолжить" }).click();
   await page.waitForURL(/\/professor$/, { timeout: 20000 });
   await save(page, "professor-home");
 

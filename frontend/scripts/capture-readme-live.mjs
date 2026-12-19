@@ -21,7 +21,7 @@ async function themeContext(browser, options = {}, theme = "light") {
   const ctx = await browser.newContext({ locale: "en-US", ...options });
   await ctx.addInitScript(
     ({ theme }) => {
-      localStorage.setItem("daris.locale", "en");
+      localStorage.setItem("daris.locale", "ru");
       localStorage.setItem("daris.theme", theme);
     },
     { theme },
@@ -56,15 +56,16 @@ const token = await apiLogin();
 
 // Professor live + fullscreen presentation, using the current production web build.
 {
-  const ctx = await themeContext(browser, { viewport: { width: 1440, height: 1050 } });
+  const ctx = await themeContext(browser, { viewport: { width: 1440, height: 1160 }, deviceScaleFactor: 1.5 });
   const page = await ctx.newPage();
   await page.goto(base + "/login");
-  await page.getByLabel("Invite code").fill(invite);
-  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByLabel("Инвайт-код").fill(invite);
+  await page.getByRole("button", { name: "Продолжить" }).click();
   await page.waitForURL(/\/professor$/, { timeout: 20000 });
   await page.goto(`${base}/p/${lectureId}`);
   await page.getByRole("heading", { level: 1 }).waitFor({ timeout: 20000 });
-  await settle(page, 2600);
+  await page.getByText("Пояснение может помочь", {exact:true}).first().waitFor({timeout:155000});
+  await settle(page, 1100);
   await shot(page, "professor-live");
   await page.goto(`${base}/p/${lectureId}/present`);
   await settle(page, 1800);
@@ -75,11 +76,11 @@ const token = await apiLogin();
 // One mobile student joins through the real join page and sends a Signal.
 const studentCtx = await themeContext(
   browser,
-  { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
+  { viewport: { width: 390, height: 960 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
 );
 const student = await studentCtx.newPage();
 await student.goto(`${base}/join/${joinCode}`);
-await student.getByRole("button", { name: "Join lecture" }).click();
+await student.getByRole("button", { name: "Войти на лекцию" }).click();
 await student.waitForURL(new RegExp(`/s/${lectureId}$`), { timeout: 20000 });
 await student.getByTestId("signal-button").waitFor({ timeout: 20000 });
 await student.waitForFunction(
@@ -87,8 +88,9 @@ await student.waitForFunction(
   null,
   { timeout: 20000 },
 );
+await shot(student, "student-ready");
 await student.getByTestId("signal-button").click();
-await student.getByText("Signal received").first().waitFor({ timeout: 20000 });
+await student.getByText("Сигнал получен").first().waitFor({ timeout: 20000 });
 await shot(student, "student-mobile");
 
 // Wait for the synthetic load test to end the lecture; the student page should reflect it.

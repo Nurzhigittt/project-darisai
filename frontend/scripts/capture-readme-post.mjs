@@ -29,7 +29,9 @@ async function create(route, body) {
   if (!response.ok) throw new Error(route + " " + response.status);
   return response.json();
 }
-const course = await create("courses", {title: "Fluid mechanics " + Date.now()});
+const courses = await (await fetch(api + "/api/v1/courses", {headers:authHeaders})).json();
+const course = courses.find(item => item.title === "Механика жидкости") ??
+  await create("courses", {title: "Механика жидкости"});
 const lecture = await create("lectures", {course_id: course.id, title: "Давление и скорость потока", language: "ru"});
 const lectureId = lecture.lecture_id;
 const joinCode = lecture.join_code;
@@ -59,11 +61,11 @@ async function shot(page, name) {
 const browser = await chromium.launch();
 const studentCtx = await browser.newContext({
   viewport: { width: 1440, height: 1000 },
-  deviceScaleFactor: 1,
+  deviceScaleFactor: 1.5,
   locale: "en-US",
 });
 await studentCtx.addInitScript(() => {
-  localStorage.setItem("daris.locale", "en");
+  localStorage.setItem("daris.locale", "ru");
   localStorage.setItem("daris.theme", "light");
 });
 const student = await studentCtx.newPage();
@@ -75,43 +77,53 @@ if (current.status === "scheduled") await control("start");
 else if (current.status === "ended") throw new Error("post-capture lecture is already ended; reseed first");
 
 await student.goto(`${base}/join/${joinCode}`);
-await student.getByRole("button", { name: "Join lecture" }).click();
-await student.waitForURL(new RegExp(`/s/${lectureId}$`), { timeout: 20000 });
+await student.getByRole("button", { name: "Войти на лекцию" }).click();
+await student.waitForURL(new RegExp(`/s/${lectureId}$`), { timeout: 55000 });
 await student.waitForFunction(
   () => document.querySelector('[data-testid="signal-button"]')?.getAttribute("data-state") === "ready",
   null,
-  { timeout: 20000 },
+  { timeout: 55000 },
 );
 await student.getByTestId("signal-button").click();
-await student.getByText("Signal received").first().waitFor({ timeout: 20000 });
+await student.getByText("Сигнал получен").first().waitFor({ timeout: 55000 });
 await settle(student, 1200);
 await control("end");
-await student.getByTestId("student-ended").waitFor({ timeout: 20000 });
+await student.getByTestId("student-ended").waitFor({ timeout: 55000 });
 
 await student.goto(`${base}/replay/${lectureId}`);
-await student.getByRole("button", { name: "Start review" }).waitFor({ timeout: 20000 });
-await student.getByRole("button", { name: "Start review" }).click();
-await student.getByRole("heading", { name: "Your review moments" }).waitFor({ timeout: 20000 });
+await student.getByRole("button", { name: "Начать разбор" }).waitFor({ timeout: 55000 });
+await student.getByRole("button", { name: "Начать разбор" }).click();
+await student.getByRole("heading", { name: "Ваши моменты для разбора" }).waitFor({ timeout: 55000 });
 await settle(student, 1200);
-await shot(student, "replay-evidence");
-await student.getByRole("button", { name: /Open moment at/ }).first().click();
-await student.getByRole("button", { name: "Begin discussion" }).waitFor({ timeout: 15000 });
-await student.getByRole("button", { name: "Begin discussion" }).click();
+await student.screenshot({path:path.join(out,"replay-evidence.png"), fullPage:true});
+await student.getByRole("button", { name: /Открыть момент/ }).first().click();
+await student.getByRole("button", { name: "Начать обсуждение" }).waitFor({ timeout: 15000 });
+const reply = student.waitForResponse(r => r.url().endsWith("/replay/turn") && r.request().method() === "POST", {timeout: 55000});
+await student.getByRole("button", { name: "Начать обсуждение" }).click();
+const {turn} = await (await reply).json();
+console.log("Turn", turn.source, turn.kind, turn.validation?.grounded_score, turn.citations.length);
+if (process.env.README_REQUIRE_LIVE && (turn.source !== "live" || !turn.validation.citations_ok ||
+    turn.validation.grounded_score < 0.8 || turn.validation.answer_leak || !turn.citations.length)) {
+  throw new Error("Expected a validated live response");
+}
 await student.waitForFunction(
-  () => !document.body.innerText.includes("Begin discussion"),
+  () => !document.body.innerText.includes("Начать обсуждение"),
   null,
-  { timeout: 20000 },
+  { timeout: 55000 },
 );
 await settle(student, 1200);
 await student.evaluate(() => window.scrollTo(0, 0));
-await student.evaluate(() => window.scrollTo(0, 920));
+await student.locator("summary:visible").filter({hasText:/Цитаты из лекции/}).last().click();
+await student.locator("details[open] blockquote:visible").first().waitFor();
+await settle(student);
+await student.getByRole("heading",{name:"Фрагмент лекции",exact:true}).first().evaluate(el => window.scrollTo(0,scrollY+el.getBoundingClientRect().top-160));
 await shot(student, "replay-dialogue");
 await student.screenshot({path:path.join(out,"discussion.png"),fullPage:true});
 
 await student.goto(`${base}/materials/${lectureId}`);
-await student.getByRole("button", { name: "Create cards" }).waitFor({ timeout: 20000 });
-await student.getByRole("button", { name: "Create cards" }).click();
-await student.getByRole("button", { name: "I know it" }).waitFor({ timeout: 20000 });
+await student.getByRole("button", { name: "Создать карточки" }).waitFor({ timeout: 55000 });
+await student.getByRole("button", { name: "Создать карточки" }).click();
+await student.getByRole("button", { name: "Знаю" }).first().waitFor({ timeout: 55000 });
 await settle(student, 1200);
 await student.evaluate(() => window.scrollTo(0, 0));
 await student.screenshot({path:path.join(out,"gapcards-evidence.png"),fullPage:true});

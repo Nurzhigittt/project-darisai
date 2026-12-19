@@ -44,7 +44,7 @@ RESULT = ROOT / "artifacts" / "seed" / "latest.json"
 ORIGIN = "http://localhost:3000"
 APP_URL = "http://localhost:3000"
 
-COURSE_TITLE = "Гидродинамика — тестовые данные"
+COURSE_TITLE = "Основы гидродинамики"
 GROUP_SECONDS = 185
 STUDENTS_PER_GROUP = 24
 BACKGROUND_SIGNALS = 6
@@ -54,15 +54,15 @@ SIGNAL_SPACING_S = 16  # the server cooldown is 15 s per student
 # The burst at 100 s (the Bernoulli equation) repeats in every group, so course
 # memory sees a recurring gap; the others differ between groups.
 GROUP_BURSTS: dict[int, list[tuple[int, int]]] = {
-    1: [(62, 6), (100, 8)],
+    1: [(62, 14), (100, 16), (150, 12)],
     2: [(20, 5), (100, 8), (150, 6)],
     3: [(100, 8), (130, 6), (150, 6)],
     4: [(40, 5), (100, 8)],
     5: [(100, 8), (150, 6), (170, 6)],
 }
-GROUP_TITLE = "Принцип Бернулли — группа {number} (тест)"
-LIVE_TEST_TITLE = "Принцип Бернулли — живой тест (вход с телефона)"
-EMPTY_TITLE = "Уравнение неразрывности — пустая лекция (тест)"
+GROUP_TITLE = "Принцип Бернулли — группа {number}"
+LIVE_TEST_TITLE = "Принцип Бернулли — практикум"
+EMPTY_TITLE = "Уравнение неразрывности"
 CROWD_BURSTS: list[tuple[int, int]] = [(65, 5), (102, 6), (155, 5), (230, 6), (290, 5)]
 CROWD_SECONDS = 370
 
