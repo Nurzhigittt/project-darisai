@@ -324,6 +324,7 @@ async def test_replay_close_time_is_enforced_server_side(
 def test_reset_fences_joins_and_heartbeats_during_purge(client: TestClient, monkeypatch) -> None:
     import pytest
     from app.errors import AppError
+    from app.schemas.ws import StudentSignalPayload
     from app.services.tokens import session_epoch_key
 
     headers = {"Authorization": f"Bearer {_login(client)}"}
@@ -341,6 +342,14 @@ def test_reset_fences_joins_and_heartbeats_during_purge(client: TestClient, monk
         stale = int(epoch) - 1
         with pytest.raises(AppError):
             await ctx.student_tokens.issue(key, session_epoch=stale)
+        # The gateway may already hold a live snapshot from before the SQL lock.
+        ack = await ctx.signals.process(
+            lecture={"id": key, "status": "live", "session_epoch": stale},
+            token_hash="expired",
+            payload=StudentSignalPayload(client_seq=1),
+        )
+        assert not ack.accepted and ack.reason == "invalid_token"
+        assert await ctx.signals.total_accepted(key) == 0
         await ctx.signals.mark_heartbeat(key, "expired", stale)
         assert await ctx.signals.active_count(key) == 0
         assert not await ctx.redis.client.exists(f"daris:signal_tokens:{key}")

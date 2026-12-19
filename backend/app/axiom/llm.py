@@ -306,7 +306,7 @@ class FakeLLMClient:
             }
         if "brief" in lower_sys or "handoff" in lower_sys:
             return {
-                "headline": quote[:150],
+                "headline": f"{text['headline']} — {quote[:150]}",
                 "read_time_sec": 45,
                 "concepts": [
                     {
