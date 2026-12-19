@@ -1324,3 +1324,11 @@ credentials); actual VPS deployment, DNS, firewall and off-host encrypted
 backup (owner approval/access required). Frontend E2E has the three failures
 above; 19 browser tests passed. No absolute injection or zero-hallucination
 claim is made.
+
+## 2026-12-19 · Engineering and product verification
+
+- Realtime fencing and atomic registration in `e5de900`. AI evidence validation in `5205b7f`. Restore and proxy privacy in `9678ab9`.
+- Browser coverage in `d5af33d`, signal and language regressions in `4facc72`, synthetic gallery in `306d8cd`, and revised prompt and live exit status in `fc6c980`.
+- Backend 445 passed and two skipped. Frontend 437 passed. Playwright 24 passed. Ruff, mypy, ESLint, TypeScript, production build, contracts and checksum-verified database restoration passed locally.
+- Adversarial checks passed 46/46 without a live provider. The p4.0 live suite passed 5/11. A single p4.1 application turn passed. The remaining live coverage blocks publication of this branch.
+- [Verification, evidence and limitations](reports/SPRINT.md)

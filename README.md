@@ -1,13 +1,13 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="brand/readme/hero-dark.png">
-  <img src="brand/readme/hero-light.png" alt="DärisAI — Make understanding visible. A quiet classroom signal layer with a live professor room and a student Signal screen." width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="brand/readme/showcase/hero-dark.png">
+  <img src="brand/readme/showcase/hero.png" alt="DärisAI — Make understanding visible. A quiet classroom signal layer with a live professor room and a student Signal screen." width="100%">
 </picture>
 
 **English** · [Русский](README.ru.md) · [Қазақша](README.kk.md)
 
-**Local-first intelligence. Human-centered education.**
+**One tap marks a difficult moment. Replay brings it back.**
 
 [Product](#product) · [Capabilities](#capabilities) · [Architecture](#architecture) · [Evidence](#evidence) · [CyberKórme](#cyberkorme) · [Run it](#run-it)
 
@@ -16,42 +16,9 @@
 <a id="product"></a>
 ## DärisAI
 
-**Didn't understand everything? That's okay.**
+Students join with a six-character code and tap **Signal** when they lose the thread. The professor sees a room-level **Ripple** and can pause to explain. After class, students can revisit the passages they marked on their device.
 
-DärisAI is a classroom intelligence layer for the moment a lecture loses the room. A student joins with a six-character code, taps once when they lose the thread, and the professor sees a calm, aggregate Ripple instead of a chat feed or a list of names.
-
-No student accounts. No microphones. No individual signal history.
-
-The product brings four things into one loop:
-
-- a quiet **Signal** for students;
-- a deterministic, room-level **Ripple** for the professor;
-- **lecture-grounded Replay and study cards** after the lecture;
-- **evidence-linked BriefNext and Handoff** that a professor reviews and approves before publication.
-
-DärisAI is open source under the MIT License. The current branch is prepared for the CyberKórme demonstration; it is not a claim of public production deployment or of fully verified live AI.
-
-<a id="problem"></a>
-## The problem: confusion is invisible
-
-In a large lecture, the student who is lost rarely interrupts. Asking a question can feel exposing; a chat stream rewards the loudest voice; clickers and learning platforms often collect identities before they collect insight. Meanwhile, the professor sees attention on the surface and has little evidence about the moment the room actually lost the thread.
-
-Generative tools add a second problem. An AI answer that is fluent, unattributed, or quietly wrong can make a classroom less certain, not more certain. DärisAI starts from the opposite direction: **make the room observable first, then ground every explanation in the lecture evidence.**
-
-<a id="vision"></a>
-## Product vision
-
-**A classroom where asking is low-friction and evidence travels with every explanation.**
-
-DärisAI treats the lecture as a shared workspace, not a surveillance surface. Students leave only temporary, pseudonymous capabilities. Professors get room-level patterns they can act on: pause, explain again, revisit a moment, and prepare the next session.
-
-The system is deliberately modest about AI:
-
-- the realtime Signal → Ripple path is deterministic and never calls an LLM;
-- generated explanations must cite supplied lecture fragments or be refused;
-- a deterministic, quote-based template is always labelled `source=template`;
-- `source=live` is used only when a real configured provider produced validated text;
-- a professor decides what becomes published Handoff material.
+The screenshots show synthetic classes on a local build. Axiom uses the deterministic fallback here.
 
 <a id="capabilities"></a>
 ## Core capabilities
@@ -66,9 +33,7 @@ The system is deliberately modest about AI:
 | **Materials** | PDF ingestion through a background worker, page-aware fragments, embeddings, citations and original-file retention. |
 | **Cohort Memory & autonomy** | Course-level structural gaps and server-authoritative autonomy that stays locked by default. |
 
-<img src="brand/readme/gallery/experience-composite.png" alt="DärisAI live professor room with aggregate Ripple and a mobile student Signal screen, from the current production build and synthetic data." width="100%" />
-
-<p align="center"><sub>The current product in a synthetic local run: the professor's live room on desktop and the student Signal screen on a phone. The data are test data.</sub></p>
+<img src="brand/readme/showcase/responsive.png" alt="Desktop and mobile join screens" width="100%" />
 
 <a id="signal"></a>
 ## Signal & Ripple
@@ -89,12 +54,9 @@ Silence is reported as `few_signals`, never as understanding. A small room is `i
 
 <img src="brand/diagrams/signal-ripple.png" alt="Signal and Ripple rules, room states, and the privacy boundary: no names, no chat feed, no individual signal timeline, no LLM in the realtime path." width="100%" />
 
-<table>
-<tr>
-<td width="66%" valign="top"><img src="brand/readme/gallery/professor-live.png" alt="Professor live room with aggregate Ripple from a synthetic 24-student WebSocket load." width="100%" /><br /><sub><strong>Professor live room</strong> — aggregate state, join code and lecture controls. Synthetic WebSocket load, 24 connected clients.</sub></td>
-<td width="34%" valign="top"><img src="brand/readme/gallery/student-mobile.png" alt="Mobile student Signal screen with a locally confirmed signal." width="100%" /><br /><sub><strong>Student Signal</strong> — one tap, local confirmation, no name attached.</sub></td>
-</tr>
-</table>
+<img src="brand/readme/showcase/ripple.png" alt="Live Ripple with 24 participants" width="100%" />
+
+<img src="brand/readme/showcase/signal.png" alt="Signal confirmation and saved moment" width="100%" />
 
 <a id="replay"></a>
 ## Temporal RAG and Socratic Replay
@@ -107,9 +69,9 @@ A replay is not a generic chatbot answer. It starts from a moment the student ac
 - **Socratic turn.** The student receives a question or a short reflection prompt, can answer in their own words, and can mark the outcome. The reply must pass schema, citation, answer-leak and groundedness checks before it can be shown as `live`.
 - **Honest fallback.** If no provider is configured, the provider fails, or validation rejects the output, the system returns a deterministic quote-based response labelled `source=template` with `fallback_used=true`. It never relabels that output as live AI.
 
-<img src="brand/readme/gallery/replay.png" alt="Replay review screen showing a confirmed moment, the transcript quote around it and a lecture-grounded review action." width="100%" />
+<img src="brand/readme/showcase/replay.png" alt="Replay review screen showing a confirmed moment, the transcript quote around it and a lecture-grounded review action." width="100%" />
 
-<img src="brand/readme/gallery/gapcards.png" alt="A GapCard generated from a confirmed moment and saved on the student device." width="100%" />
+<img src="brand/readme/showcase/axiom.png" alt="Axiom question beside a lecture excerpt" width="100%" />
 
 <a id="intelligence"></a>
 ## GapCards, BriefNext and Handoff
@@ -123,12 +85,9 @@ A replay is not a generic chatbot answer. It starts from a moment the student ac
 - Both surfaces preserve the source label and validation state with the saved insight. They are not auto-published by AI.
 - PDF fragments may support Replay and GapCards; BriefNext and Handoff remain transcript-only in the current contract.
 
-<table>
-<tr>
-<td width="50%" valign="top"><img src="brand/readme/gallery/summary.png" alt="Factual post-lecture summary with aggregate signals, distinct participants, moments to explain and a minute chart." width="100%" /><br /><sub><strong>Factual summary</strong> — observed aggregates and moments to explain, not inferred understanding.</sub></td>
-<td width="50%" valign="top"><img src="brand/readme/gallery/brief.png" alt="BriefNext and Handoff review screen with evidence-linked concepts and approval controls." width="100%" /><br /><sub><strong>BriefNext / Handoff</strong> — evidence, decisions and approval before anything is published.</sub></td>
-</tr>
-</table>
+<img src="brand/readme/showcase/review.png" alt="GapCards &amp; BriefNext" width="100%" />
+
+<img src="brand/readme/showcase/analytics.png" alt="Lecture summary and cohort memory" width="100%" />
 
 <a id="materials"></a>
 ## Materials and PDF processing
@@ -155,6 +114,8 @@ DeepSeek and Groq are optional server-side providers. Groq credentials were unav
 **AI safety controls.** Transcripts, PDFs, student text and history are untrusted data. The pipeline combines strict schemas, citation validation against supplied fragments, answer-leak checks, prompt-injection pattern checks, structured prompt serialization, bounded context and output, timeouts, retries, concurrency limits and per-lecture generation budgets. Optional LLM judges add semantic groundedness scoring; they are fallible models too. A valid quote proves attribution, not that the quote supports every claim.
 
 **Honest limits.** No prompt-injection immunity or zero-hallucination claim is made. A valid citation no longer overrides a failed groundedness score. Group uniqueness thresholds are token-level and not Sybil-resistant; they are not a count of people. The adversarial harness records deterministic, mock-provider, optional real-DeepSeek and end-to-end API layers separately — a blocked live layer is not reported as a pass.
+
+<img src="brand/readme/showcase/privacy.png" alt="Student data and retention" width="100%" />
 
 <a id="architecture"></a>
 ## System architecture
@@ -183,28 +144,11 @@ The complete contracts are in [`docs/architecture/API_CONTRACTS.md`](docs/archit
 | Quality | Ruff, strict mypy, pytest, Hypothesis, Vitest, Testing Library, Playwright + axe |
 
 <a id="evidence"></a>
-## Verified results
+## Verification
 
-<img src="brand/diagrams/metrics.png" alt="Verified CyberKórme results: 431 backend tests passed with 2 skipped, 437 frontend tests, 46/46 adversarial cases executed, two real WebSocket demo cycles with 40 synthetic students each, 19/22 Playwright E2E, and a verified database restoration. It also states the remaining blockers." width="100%" />
+In a local 30-client run, the API accepted 60 signals with zero client errors. A checksum-verified restore recovered nine migrations and pgvector 1.0.0. DeepSeek passed 5 of 11 adversarial probes. A revised prompt produced a validated question with a transcript citation. The full live suite still needs a rerun.
 
-These are the current branch's recorded results, not projections or production SLAs:
-
-| Check | Result |
-| --- | --- |
-| Backend tests | **431 passed, 2 skipped** — Ruff clean, strict mypy clean (105 source files) |
-| Frontend unit tests | **437 passed** in 52 files — ESLint, TypeScript and production build passed |
-| Adversarial evaluation | **46/46 executed** — deterministic 35/35, mock provider 6/6, end-to-end API 5/5; **real DeepSeek layer blocked (0 samples, no key)** |
-| Real WebSocket demonstration | Two cycles × 40 synthetic students; 40 accepted signals per cycle; 42 Ripple updates per cycle; old Replay token rejected with HTTP 401 after reset; 81.28 s total |
-| Local production stack | Caddy HTTPS/WSS, API, worker, PostgreSQL, Redis, web and backup healthy; only Caddy published host ports |
-| Backup and restore | 220,121-byte custom dump with verified checksum; restored into `daris_restore`; 9 migrations, pgvector 1.0.0 |
-| Playwright E2E | **19 passed, 3 failed** — two locale/landing checks and one fresh-account workflow; the failures are recorded, not hidden |
-| Not verified | Real DeepSeek generation/adversarial run in this environment; public VPS/DNS/firewall deployment; off-host encrypted backup sync |
-
-The adversarial coverage includes direct and indirect prompt injection, document-context injection, multilingual instruction manipulation, system-prompt disclosure attempts, answer leakage, fabricated citations, cross-lecture isolation, invalid model output, provider failure fallback and replay-state tampering. Live-model safety coverage is **0 cases in this run**; the 46 passing cases must not be presented as live-model resistance.
-
-Full method and limits: [`CYBERKORME_FINAL_VERIFICATION.md`](docs/reports/CYBERKORME_FINAL_VERIFICATION.md) · [`GUARDRAILS_REPORT.md`](docs/reports/GUARDRAILS_REPORT.md) · [`RETRIEVAL_BENCHMARK.md`](docs/reports/RETRIEVAL_BENCHMARK.md).
-
-Latency and load measurements from earlier runs remain in [`PERFORMANCE_REPORT.md`](docs/reports/PERFORMANCE_REPORT.md). This rebranding did not rerun those benchmarks and treats them as historical evidence, not current SLAs.
+[Sprint results and limitations](docs/reports/SPRINT.md) · [CyberKórme](docs/reports/CYBERKORME_FINAL_VERIFICATION.md) · [Guardrails](docs/reports/GUARDRAILS_REPORT.md)
 
 <a id="cyberkorme"></a>
 ## CyberKórme demonstration
@@ -219,12 +163,7 @@ The competition path uses the real API, PostgreSQL, Redis and WebSockets, with s
 6. Approve and publish Handoff; then reset the demo. The next cycle uses fresh credentials; old credentials and sockets are invalid.
 7. Repeat the complete cycle. In the verified two-cycle run, cycle 2 rejected the previous Replay token with HTTP 401.
 
-<table>
-<tr>
-<td width="58%" valign="top"><img src="brand/readme/gallery/presentation.png" alt="Fullscreen lecture presentation with join code and QR." width="100%" /><br /><sub><strong>Projector view</strong> — code and QR for anonymous joining.</sub></td>
-<td width="42%" valign="top"><img src="brand/readme/gallery/student-ended-mobile.png" alt="Mobile student screen after the lecture has ended." width="100%" /><br /><sub><strong>After the lecture</strong> — the student's own moments lead into Replay.</sub></td>
-</tr>
-</table>
+[Capture guide and original screenshots](brand/readme/showcase.md)
 
 With DeepSeek disabled, the verified run returns labelled `template` responses for BriefNext, Handoff and Replay. This is an intentional offline path, not a claim of live AI. An exhibition contingency plan and exact commands are in [`docs/guides/JUDGE_DEMO.md`](docs/guides/JUDGE_DEMO.md). Raw evidence: [`judge-demo-prod-two-cycles.json`](artifacts/evals/cyberkorme/judge-demo-prod-two-cycles.json).
 
