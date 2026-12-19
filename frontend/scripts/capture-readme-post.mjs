@@ -1,5 +1,5 @@
 // Capture Replay and GapCards from a real live student session on a transcript-backed lecture.
-// Starts a seeded scheduled lecture, joins as a student, signals, ends it, then opens Replay.
+// Creates a synthetic lecture, joins as a student, signals, ends it, then opens Replay.
 import { chromium } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
@@ -10,12 +10,11 @@ const root = path.resolve(here, "../..");
 const base = process.env.README_BASE_URL ?? "http://127.0.0.1:3000";
 const api = process.env.README_API_URL ?? "http://127.0.0.1:8000";
 const invite = process.env.README_INVITE ?? "DARIS-TEACH-2026";
-const seed = JSON.parse(fs.readFileSync(path.join(root, "artifacts/seed/latest.json"), "utf8"));
-const lectureId = process.env.README_POST_ID ?? seed.live_test.lecture_id;
-const joinCode = process.env.README_POST_CODE ?? seed.live_test.join_code;
+
 const out = process.env.README_SHOT_DIR ?? path.join(root, "brand/readme/raw");
 fs.mkdirSync(out, { recursive: true });
 
+if (!["localhost", "127.0.0.1"].includes(new URL(api).hostname)) throw new Error("Use a local synthetic database");
 const login = await fetch(api + "/api/v1/auth/professor", {
   method: "POST",
   headers: { "Content-Type": "application/json" },
@@ -23,6 +22,19 @@ const login = await fetch(api + "/api/v1/auth/professor", {
 });
 const { access_token: token } = await login.json();
 const authHeaders = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
+async function create(route, body) {
+  const response = await fetch(api + "/api/v1/" + route, {
+    method: "POST", headers: authHeaders, body: JSON.stringify(body),
+  });
+  if (!response.ok) throw new Error(route + " " + response.status);
+  return response.json();
+}
+const course = await create("courses", {title: "Fluid mechanics " + Date.now()});
+const lecture = await create("lectures", {course_id: course.id, title: "Давление и скорость потока", language: "ru"});
+const lectureId = lecture.lecture_id;
+const joinCode = lecture.join_code;
+const {segments} = JSON.parse(fs.readFileSync(path.join(root, "backend/app/demo/scenarios/bernoulli_ru.json"), "utf8"));
+await create("lectures/" + lectureId + "/transcript/import", {language: "ru", synthetic: true, segments});
 const control = async (action) => {
   const response = await fetch(`${api}/api/v1/lectures/${lectureId}/control`, {
     method: "POST",
@@ -92,7 +104,9 @@ await student.waitForFunction(
 );
 await settle(student, 1200);
 await student.evaluate(() => window.scrollTo(0, 0));
+await student.evaluate(() => window.scrollTo(0, 920));
 await shot(student, "replay-dialogue");
+await student.screenshot({path:path.join(out,"discussion.png"),fullPage:true});
 
 await student.goto(`${base}/materials/${lectureId}`);
 await student.getByRole("button", { name: "Create cards" }).waitFor({ timeout: 20000 });
@@ -100,7 +114,7 @@ await student.getByRole("button", { name: "Create cards" }).click();
 await student.getByRole("button", { name: "I know it" }).waitFor({ timeout: 20000 });
 await settle(student, 1200);
 await student.evaluate(() => window.scrollTo(0, 0));
-await shot(student, "gapcards-evidence");
+await student.screenshot({path:path.join(out,"gapcards-evidence.png"),fullPage:true});
 
 await studentCtx.close();
 await browser.close();

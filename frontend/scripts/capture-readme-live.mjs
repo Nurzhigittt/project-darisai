@@ -63,7 +63,7 @@ const token = await apiLogin();
   await page.getByRole("button", { name: "Continue" }).click();
   await page.waitForURL(/\/professor$/, { timeout: 20000 });
   await page.goto(`${base}/p/${lectureId}`);
-  await page.getByRole("heading", { name: /SYNTHETIC load test/ }).waitFor({ timeout: 20000 });
+  await page.getByRole("heading", { level: 1 }).waitFor({ timeout: 20000 });
   await settle(page, 2600);
   await shot(page, "professor-live");
   await page.goto(`${base}/p/${lectureId}/present`);
@@ -92,7 +92,7 @@ await student.getByText("Signal received").first().waitFor({ timeout: 20000 });
 await shot(student, "student-mobile");
 
 // Wait for the synthetic load test to end the lecture; the student page should reflect it.
-const deadline = Date.now() + 120_000;
+const deadline = Date.now() + 240_000;
 let status = "live";
 while (Date.now() < deadline) {
   const response = await fetch(`${api}/api/v1/lectures/${lectureId}`, {
