@@ -337,7 +337,7 @@ export function JoinScreen({ code }: { code: string }) {
                   body={t(saved ? "join.expired.savedBody" : "join.expired.body")}
                   action={saved ? (
                     // The page's own back link stays above; the one action here is the review.
-                    <Link href={`/replay/${saved.lectureId}`} className={buttonClasses()}>
+                    <Link href={`/materials/${saved.lectureId}/review`} className={buttonClasses()}>
                       {t("learning.replay")}
                       <ArrowRight aria-hidden className="size-4" />
                     </Link>

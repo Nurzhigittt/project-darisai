@@ -90,7 +90,7 @@ await settle(student, 1200);
 await control("end");
 await student.getByTestId("student-ended").waitFor({ timeout: 55000 });
 
-await student.goto(`${base}/replay/${lectureId}`);
+await student.goto(`${base}/materials/${lectureId}/review`);
 await student.getByRole("button", { name: "Начать разбор" }).waitFor({ timeout: 55000 });
 await student.getByRole("button", { name: "Начать разбор" }).click();
 await student.getByRole("heading", { name: "Ваши моменты для разбора" }).waitFor({ timeout: 55000 });
@@ -120,7 +120,7 @@ await student.getByRole("heading",{name:"Фрагмент лекции",exact:tr
 await shot(student, "replay-dialogue");
 await student.screenshot({path:path.join(out,"discussion.png"),fullPage:true});
 
-await student.goto(`${base}/materials/${lectureId}`);
+await student.goto(`${base}/materials/${lectureId}/cards`);
 await student.getByRole("button", { name: "Создать карточки" }).waitFor({ timeout: 55000 });
 await student.getByRole("button", { name: "Создать карточки" }).click();
 await student.getByRole("button", { name: "Знаю" }).first().waitFor({ timeout: 55000 });

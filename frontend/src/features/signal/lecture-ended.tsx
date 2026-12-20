@@ -175,7 +175,7 @@ export function LectureEnded({
 
       <div style={fade(450)} className="w-full">
         {review ? (
-          <Link href={`/replay/${lectureId}`} className={cn(buttonClasses({ size: "xl" }), "w-full font-display font-semibold")}>
+          <Link href={`/materials/${lectureId}/review`} className={cn(buttonClasses({ size: "xl" }), "w-full font-display font-semibold")}>
             {t("study.ended.cta")}<ArrowRight aria-hidden className="size-[18px]" />
           </Link>
         ) : (

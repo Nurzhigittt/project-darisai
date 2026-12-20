@@ -124,7 +124,7 @@ Demo lectures are excluded from Course memory. Cohort aggregates and structural 
 Brand assets are generated from the supplied mark, not redrawn:
 
 ```bash
-python scripts/build_brand_assets.py
+(cd frontend && node scripts/build-brand-assets.mjs)
 
 # with the local stack and synthetic seed data running:
 cd frontend

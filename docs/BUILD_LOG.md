@@ -1336,3 +1336,17 @@ claim is made.
 ## 2026-12-19 · Release verification
 
 AI 98739db728e0982092ac518a83c78ab9cc4457f1 and showcase d0edd9e2205c9f99d62959bf43b1219ca84d4312. [Results and limits](reports/SPRINT.md) cover pytest 449 passed, two skipped, Vitest 437, Playwright 24, live 11/11, 30 clients, restore, contracts and local HTTPS/WSS. No production rollout.
+
+## 2026-12-20 — New logo
+
+Replaced the "ä" mark with the supplied symbol and lockup (`brand/source/`). `frontend/scripts/build-brand-assets.mjs` now derives the site logos (light and dark), favicons, PWA and Apple icons and `brand/` files; it replaces `scripts/build_brand_assets.py` and `scripts/generate_icons.py`. Service-worker cache is v9. README hero and diagrams were re-rendered (the diagram script now loads local fonts and images). The social preview has the logo replaced in place.
+
+Verified in `frontend/`: `pnpm lint`, `pnpm typecheck`, `pnpm test` (52 files, 437 tests), `pnpm build`; `/privacy` header checked at 1280, 390 and 340 px in both themes. Not run: E2E and backend checks (no backend change). Still showing the old mark: app screenshots under `brand/readme/`, which need a recapture from a running stack.
+
+## 2026-12-20 — Navigation and page skeleton
+
+Addresses now follow the breadcrumbs: `/lectures`, `/lectures/[id]/{live,present,results,recommendations}` (`/lectures/[id]` picks the tab), `/courses/[id]/memory`, `/materials/[id]/{review,cards}`, and a new `/groups` page inside the Courses section. Old addresses redirect (307, `next.config.ts`). The lectures page keeps only lectures; course creation lives in Courses. One `Tabs` component with a visible reason for locked tabs; one `PageHeader` position for tabs. "Course memory" is now "Hard topics". The logo leads a signed-in lecturer to their lectures. Service-worker cache is v10.
+
+Verified: `pnpm lint`, `pnpm typecheck`, `pnpm test` (54 files, 444 tests), `pnpm build`; `pnpm e2e` 24/24 against the local Docker stack; redirects checked with curl. E2E was rerun after the last layout change. Not run: backend checks (no backend change). Not done: a shared `layout.tsx` for `/lectures/[id]`.
+
+Follow-up the same day: the groups panel takes the full width; the projector screen (`/lectures/[id]/present`) is dark only and leaves the app theme alone; the "Enter code" header button was removed; every "Lecture code" is drawn as soft-cornered tiles (`components/ui/code-tiles.tsx`, replacing `join-code.tsx`). Verified: lint, types, 443 unit tests, e2e 25/25 on the local stack (one of the 25 is a header test added to the working tree separately).

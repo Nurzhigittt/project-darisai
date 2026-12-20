@@ -61,13 +61,13 @@ const token = await apiLogin();
   await page.goto(base + "/login");
   await page.getByLabel("Инвайт-код").fill(invite);
   await page.getByRole("button", { name: "Продолжить" }).click();
-  await page.waitForURL(/\/professor$/, { timeout: 20000 });
-  await page.goto(`${base}/p/${lectureId}`);
+  await page.waitForURL(/\/lectures$/, { timeout: 20000 });
+  await page.goto(`${base}/lectures/${lectureId}/live`);
   await page.getByRole("heading", { level: 1 }).waitFor({ timeout: 20000 });
   await page.getByText("Пояснение может помочь", {exact:true}).first().waitFor({timeout:155000});
   await settle(page, 1100);
   await shot(page, "professor-live");
-  await page.goto(`${base}/p/${lectureId}/present`);
+  await page.goto(`${base}/lectures/${lectureId}/present`);
   await settle(page, 1800);
   await shot(page, "presentation");
   await ctx.close();
@@ -113,11 +113,11 @@ if (status !== "ended") {
 await student.getByTestId("student-ended").waitFor({ timeout: 20000 });
 await shot(student, "student-ended-mobile");
 
-await student.goto(`${base}/replay/${lectureId}`);
+await student.goto(`${base}/materials/${lectureId}/review`);
 await settle(student, 1600);
 await shot(student, "replay");
 
-await student.goto(`${base}/materials/${lectureId}`);
+await student.goto(`${base}/materials/${lectureId}/cards`);
 await settle(student, 1600);
 await shot(student, "gapcards");
 

@@ -55,6 +55,19 @@ async function assertAccessibleAndFits(page: Page) {
   expect(clippedControls).toEqual([]);
 }
 
+test("landing: the header follows scrolling only on the home page", async ({ page }) => {
+  await openLanding(page, "en", 1280);
+  let header = page.locator("header.app-header");
+  await expect(header).toHaveCSS("position", "sticky");
+
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect.poll(() => header.evaluate((element) => Math.round(element.getBoundingClientRect().top))).toBe(0);
+
+  await page.goto("/login");
+  header = page.locator("header.app-header");
+  await expect(header).toHaveCSS("position", "relative");
+});
+
 test("landing: Russian desktop supports code errors, FAQ and keyboard joining", async ({ page }, testInfo) => {
   const copy = await openLanding(page, "ru", 1440);
   await waitForCssTransitions(page);

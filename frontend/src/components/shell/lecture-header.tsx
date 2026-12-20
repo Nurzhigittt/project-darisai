@@ -1,13 +1,11 @@
 "use client";
 
-import Link from "next/link";
-
 import { Breadcrumbs } from "@/components/shell/breadcrumbs";
+import { Tabs } from "@/components/ui/tabs";
 import { formatDate } from "@/lib/format-date";
 import { useI18n } from "@/lib/i18n";
 import { hasValidReplayAccess } from "@/lib/storage/access";
 import type { LocalSession } from "@/lib/storage/db";
-import { cn } from "@/lib/utils";
 
 /**
  * The top of a past lecture's two pages, the same on both: the path back to My materials, the
@@ -34,9 +32,9 @@ export function LectureHeader({
   const title = session?.lecture.title || fallbackTitle;
   const open = hasValidReplayAccess(session, now);
   const tabs = [
-    { id: "review", href: `/replay/${lectureId}`, label: t("study.tabs.review"), count: moments === undefined ? null : tn("study.moments", moments) },
-    { id: "cards", href: `/materials/${lectureId}`, label: t("study.tabs.cards"), count: cards === undefined ? null : String(cards) },
-  ] as const;
+    { id: "review", href: `/materials/${lectureId}/review`, label: t("study.tabs.review"), count: moments === undefined ? null : tn("study.moments", moments) },
+    { id: "cards", href: `/materials/${lectureId}/cards`, label: t("study.tabs.cards"), count: cards === undefined ? null : String(cards) },
+  ];
   return (
     <div>
       <Breadcrumbs items={[{ label: t("materials.title"), href: "/materials" }, { label: title }]} />
@@ -56,22 +54,7 @@ export function LectureHeader({
           )}
         </p>
       ) : null}
-      <nav aria-label={t("replay.tabs.label")} className="mt-6 flex flex-wrap gap-1 border-b border-border">
-        {tabs.map((tab) => (
-          <Link
-            key={tab.id}
-            href={tab.href}
-            aria-current={tab.id === current ? "page" : undefined}
-            className={cn(
-              "-mb-px inline-flex min-h-12 items-center gap-2 border-b-[3px] px-4 font-display text-base font-medium",
-              tab.id === current ? "border-primary text-foreground" : "border-transparent text-muted hover:text-foreground",
-            )}
-          >
-            {tab.label}{" "}
-            {tab.count !== null ? <span className="rounded-full bg-neutral-soft px-2 py-0.5 text-[13px] font-semibold tabular-nums text-muted-strong">{tab.count}</span> : null}
-          </Link>
-        ))}
-      </nav>
+      <Tabs className="mt-6" label={t("replay.tabs.label")} current={current} tabs={tabs} />
     </div>
   );
 }

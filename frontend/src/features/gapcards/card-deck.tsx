@@ -222,7 +222,7 @@ export function CardDeck({
             />
             {flipped && lecture?.reviewOpen ? (
               <Link
-                href={`/replay/${current.lectureId}#offset-${current.offsetMs}`}
+                href={`/materials/${current.lectureId}/review#offset-${current.offsetMs}`}
                 className="absolute inset-x-0 bottom-5 z-[4] mx-auto w-fit rounded-lg px-2 py-1.5 text-sm font-semibold text-[#FF99BF] underline underline-offset-4 motion-safe:animate-[fade-up_300ms_250ms_ease-out_both]"
               >
                 {t("study.cards.openMoment")}

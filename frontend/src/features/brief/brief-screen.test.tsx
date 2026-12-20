@@ -652,7 +652,7 @@ describe("BriefScreen", () => {
 
     expect(await screen.findByRole("heading", { level: 2, name: label("prof.live.notFoundTitle") })).toBeInTheDocument();
     expect(screen.getAllByRole("heading", { name: label("brief.title") })).toHaveLength(1);
-    expect(screen.getByRole("link", { name: label("prof.live.backToLectures") })).toHaveAttribute("href", "/professor");
+    expect(screen.getByRole("link", { name: label("prof.live.backToLectures") })).toHaveAttribute("href", "/lectures");
     expect(screen.queryByRole("button", { name: label("brief.retry") })).not.toBeInTheDocument();
   });
 

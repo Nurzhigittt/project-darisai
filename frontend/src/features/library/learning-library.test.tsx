@@ -116,9 +116,9 @@ describe("local learning history removal", () => {
     expect(cells[2]).toHaveTextContent("0");
     expect(cells[3]).toHaveTextContent("Open");
     expect(cells[3]).toHaveTextContent("until 27 Nov");
-    expect(within(row).getByRole("link", { name: "Review “Local mechanics lecture”" })).toHaveAttribute("href", `/replay/${lectureId}`);
+    expect(within(row).getByRole("link", { name: "Review “Local mechanics lecture”" })).toHaveAttribute("href", `/materials/${lectureId}/review`);
     fireEvent.click(within(row).getByRole("button", { name: "More actions for “Local mechanics lecture”" }));
-    expect(within(row).getByRole("menuitem", { name: label("study.lib.lectureCards") })).toHaveAttribute("href", `/materials/${lectureId}`);
+    expect(within(row).getByRole("menuitem", { name: label("study.lib.lectureCards") })).toHaveAttribute("href", `/materials/${lectureId}/cards`);
   });
 
   it("marks an expired review as closed and leads to the lecture's cards instead", async () => {
@@ -127,7 +127,7 @@ describe("local learning history removal", () => {
     const row = (await screen.findByRole("rowheader", { name: /Local mechanics lecture/ })).closest("tr")!;
     expect(within(row).getByText(label("study.lib.closed"))).toBeInTheDocument();
     expect(within(row).queryByRole("link", { name: "Review “Local mechanics lecture”" })).not.toBeInTheDocument();
-    expect(within(row).getByRole("link", { name: "Open “Local mechanics lecture”" })).toHaveAttribute("href", `/materials/${lectureId}`);
+    expect(within(row).getByRole("link", { name: "Open “Local mechanics lecture”" })).toHaveAttribute("href", `/materials/${lectureId}/cards`);
   });
 
   it("filters by review status and searches by title or course", async () => {

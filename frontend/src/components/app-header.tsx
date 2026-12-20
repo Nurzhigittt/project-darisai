@@ -19,11 +19,12 @@ import { IconButton } from "@/components/ui/icon-button";
 import { Logo } from "@/components/ui/logo";
 import { getProfessorSession } from "@/lib/auth/professor";
 import { useProfessorSession } from "@/lib/hooks/use-professor-session";
+import { useSignedIn } from "@/lib/hooks/use-signed-in";
 import { useI18n } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
-export type PublicSection = "home" | "materials" | "privacy";
+export type PublicSection = "home" | "materials";
 export type ProfessorSection = "lectures" | "courses";
 
 type Item = { id: string; href: string; label: string; icon: ReactNode };
@@ -53,7 +54,7 @@ export function AppHeader(props: AppHeaderProps) {
   return (
     <header className={cn("app-header", props.className)}>
       <div className="container-page flex items-center justify-between gap-3">
-        <Logo href={props.logoHref ?? "/"} />
+        <Logo href={props.logoHref} />
         <div className="flex items-center gap-1.5">
           <PreferencesMenu />
           {props.trailing}
@@ -91,12 +92,9 @@ function PublicHeader({ current }: { current: PublicSection | null }) {
   const [open, setOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   // A signed-in lecturer reading a public page is offered their lectures, not the login.
-  const [signedIn, setSignedIn] = useState(false);
-  useEffect(() => {
-    setSignedIn(getProfessorSession() !== null);
-  }, []);
+  const signedIn = useSignedIn();
   const account = signedIn
-    ? { id: "account", href: "/professor", label: t("shell.nav.myLectures"), icon: <List aria-hidden className="size-4" /> }
+    ? { id: "account", href: "/lectures", label: t("shell.nav.myLectures"), icon: <List aria-hidden className="size-4" /> }
     : { id: "login", href: "/login", label: t("shell.nav.teacherLogin"), icon: <LogIn aria-hidden className="size-4" /> };
   const items: Item[] = [
     { id: "home", href: "/", label: t("shell.nav.home"), icon: <Home aria-hidden className="size-4" /> },
@@ -199,14 +197,14 @@ function ProfessorHeader({
 }) {
   const { t } = useI18n();
   const items: Item[] = [
-    { id: "lectures", href: "/professor", label: t("shell.nav.lectures"), icon: <List aria-hidden className="size-4" /> },
+    { id: "lectures", href: "/lectures", label: t("shell.nav.lectures"), icon: <List aria-hidden className="size-4" /> },
     { id: "courses", href: "/courses", label: t("shell.nav.courses"), icon: <BookOpen aria-hidden className="size-4" /> },
   ];
   return (
     <header className="app-header">
       <div className="container-page flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3 sm:gap-6">
-          <Logo href="/professor" compact />
+          <Logo href="/lectures" compact />
           <SegmentedNav items={items} current={current} label={t("nav.main")} />
         </div>
         <AccountMenu onSignOut={onSignOut} />

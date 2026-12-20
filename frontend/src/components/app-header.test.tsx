@@ -128,16 +128,15 @@ describe("LectureTabs", () => {
   it("keeps recommendations disabled until the lecture ends", () => {
     wrap(<LectureTabs lectureId={lectureId} current="live" status="live" />);
     expect(screen.getByRole("link", { name: label("shell.tabs.live") })).toHaveAttribute("aria-current", "page");
-    expect(screen.getByRole("link", { name: label("shell.tabs.results") })).toHaveAttribute("href", `/summary/${lectureId}`);
+    expect(screen.getByRole("link", { name: label("shell.tabs.results") })).toHaveAttribute("href", `/lectures/${lectureId}/results`);
     expect(screen.queryByRole("link", { name: label("shell.tabs.recs") })).not.toBeInTheDocument();
-    const recs = screen.getByTitle(label("shell.tabs.afterEnd"));
-    expect(recs).toHaveAttribute("aria-disabled", "true");
-    expect(recs).toHaveTextContent(label("shell.tabs.recs"));
+    expect(screen.getByText(label("shell.tabs.recs"))).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByText(label("shell.tabs.note.running"))).toBeVisible();
   });
 
   it("opens every tab after the lecture ends", () => {
     wrap(<LectureTabs lectureId={lectureId} current="results" status="ended" />);
-    expect(screen.getByRole("link", { name: label("shell.tabs.recs") })).toHaveAttribute("href", `/brief/${lectureId}`);
-    expect(screen.queryByTitle(label("shell.tabs.afterEnd"))).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: label("shell.tabs.recs") })).toHaveAttribute("href", `/lectures/${lectureId}/recommendations`);
+    expect(screen.queryByText(label("shell.tabs.note.running"))).not.toBeInTheDocument();
   });
 });

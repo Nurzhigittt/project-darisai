@@ -54,7 +54,7 @@ async function setup(page: Page) {
 
 test("contract fixture: review, edit, approve and publish without reusing a stale link", async ({ page }) => {
   await setup(page);
-  await page.goto(`/brief/${lectureId}`);
+  await page.goto(`/lectures/${lectureId}/recommendations`);
   await page.getByRole("button", { name: /^Seminar task/ }).click();
   await expect(page.getByRole("heading", { name: content.headline })).toBeVisible();
   await expect(page.getByRole("button", { name: "Publish for the seminar" })).toHaveCount(0);
@@ -80,7 +80,7 @@ test("contract fixture: review, edit, approve and publish without reusing a stal
 test("contract fixture: mobile, keyboard, light and dark accessibility", async ({ page }) => {
   await setup(page);
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(`/brief/${lectureId}`);
+  await page.goto(`/lectures/${lectureId}/recommendations`);
   await page.getByRole("button", { name: /^Seminar task/ }).click();
   await expect(page.getByRole("heading", { name: content.headline })).toBeVisible();
   const scan = async () => {

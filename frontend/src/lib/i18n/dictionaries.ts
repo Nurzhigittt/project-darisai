@@ -40,9 +40,6 @@ export const dictionaries: Record<Locale, Dictionary> = {
     "lecture.paused": "Paused",
     "lecture.ended": "Ended",
     "prof.live.resumed": "Lecture resumed",
-    "prof.live.fullscreen": "Fullscreen",
-    "prof.live.lightScreen": "Light screen",
-    "prof.live.darkScreen": "Dark screen",
     "prof.live.detailsHint":
       "The factual timeline and clusters are available after the lecture in the summary.",
     "prof.live.uniqueWindow": "Signalled in the last {seconds} s",
@@ -316,9 +313,6 @@ export const dictionaries: Record<Locale, Dictionary> = {
     "lecture.paused": "Пауза",
     "lecture.ended": "Завершена",
     "prof.live.resumed": "Лекция продолжена",
-    "prof.live.fullscreen": "Во весь экран",
-    "prof.live.lightScreen": "Светлый экран",
-    "prof.live.darkScreen": "Тёмный экран",
     "prof.live.detailsHint":
       "Фактическая шкала и кластеры доступны после лекции в итогах.",
     "prof.live.uniqueWindow": "Сигналили за {seconds} с",
@@ -590,9 +584,6 @@ export const dictionaries: Record<Locale, Dictionary> = {
     "lecture.paused": "Кідіртілді",
     "lecture.ended": "Аяқталды",
     "prof.live.resumed": "Дәріс жалғасты",
-    "prof.live.fullscreen": "Толық экран",
-    "prof.live.lightScreen": "Ашық экран",
-    "prof.live.darkScreen": "Күңгірт экран",
     "prof.live.detailsHint":
       "Нақты хронология мен кластерлер дәрістен кейін қорытындыда қолжетімді.",
     "prof.live.uniqueWindow": "Соңғы {seconds} с ішінде белгі бергендер",

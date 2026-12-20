@@ -94,7 +94,7 @@ describe("CardDeck", () => {
   it("filters by lecture in All cards and links to the moment only while that review is open", () => {
     view(<Harness initial={[card("a"), card("s", { lectureId: "stat" })]} />);
     fireEvent.click(screen.getByRole("button", { name: label("study.cards.flip") }));
-    expect(screen.getByRole("link", { name: label("study.cards.openMoment") })).toHaveAttribute("href", "/replay/mech#offset-65000");
+    expect(screen.getByRole("link", { name: label("study.cards.openMoment") })).toHaveAttribute("href", "/materials/mech/review#offset-65000");
     fireEvent.change(screen.getByRole("combobox", { name: label("gapcards.filter.lecture") }), { target: { value: "stat" } });
     expect(position()).toBe("Card 1 of 1");
     fireEvent.click(screen.getByRole("button", { name: label("study.cards.flip") }));

@@ -41,7 +41,7 @@ export function CourseScreen({ courseId }: { courseId: string }) {
     <div className="app-page">
       <AppHeader variant="professor" current="courses" />
       <main id="main" className="container-page py-7 sm:py-10">
-        <Breadcrumbs items={[{ label: t("courses.title"), href: "/courses" }, { label: course?.title ?? "…" }]} />
+        {error || loading || !course ? <Breadcrumbs items={[{ label: t("courses.title"), href: "/courses" }, { label: course?.title ?? "…" }]} /> : null}
         {error ? (
           <div className="mt-6">
             <ErrorState
@@ -66,12 +66,12 @@ export function CourseScreen({ courseId }: { courseId: string }) {
         ) : (
           <>
             <PageHeader
-              className="mt-3"
+              crumbs={[{ label: t("courses.title"), href: "/courses" }, { label: course.title }]}
               title={course.title}
-              description={tn("shell.count.lectures", lectures.length)}
               actions={lectures.length > 0 ? newLecture : null}
               tabs={<CourseTabs courseId={courseId} current="lectures" />}
             />
+            <p className="mt-4 text-base text-muted">{tn("shell.count.lectures", lectures.length)}</p>
             {lectures.length === 0 ? (
               <div className="mt-6">
                 <EmptyState
@@ -98,7 +98,7 @@ export function CourseScreen({ courseId }: { courseId: string }) {
                       </div>
                       <div className="flex items-center gap-1.5">
                       <Link
-                        href={lecture.status === "ended" ? `/summary/${lecture.lecture_id}` : `/p/${lecture.lecture_id}`}
+                        href={lecture.status === "ended" ? `/lectures/${lecture.lecture_id}/results` : `/lectures/${lecture.lecture_id}/live`}
                         className={buttonClasses({ variant: "secondary", size: "sm" })}
                       >
                         {lecture.status === "ended" ? t("lectures.openResults") : t("lectures.open")}

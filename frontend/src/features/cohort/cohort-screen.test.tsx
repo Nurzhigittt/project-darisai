@@ -266,7 +266,7 @@ describe("CohortScreen", () => {
     // Deliberately omit a storage event: the response path must check the session itself.
     await act(async () => pending.resolve(status === 200 ? json(memory()) : failure(status)));
     expect(getProfessorSession()?.accessToken).toBe("new-professor-token");
-    expect(navigation.replace).toHaveBeenCalledWith("/professor");
+    expect(navigation.replace).toHaveBeenCalledWith("/lectures");
     expect(navigation.replace).not.toHaveBeenCalledWith("/login");
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();

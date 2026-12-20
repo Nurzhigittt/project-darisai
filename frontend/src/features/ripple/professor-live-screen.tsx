@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { AppHeader } from "@/components/app-header";
 import { DocumentTitle } from "@/components/document-title";
-import { Breadcrumbs } from "@/components/shell/breadcrumbs";
+import { PageHeader } from "@/components/shell/page-header";
 import { LectureTabs } from "@/components/shell/lecture-tabs";
 import { SessionGuide } from "@/components/shell/session-guide";
 import { Badge } from "@/components/ui/badge";
@@ -24,7 +24,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusIndicator } from "@/components/ui/status-indicator";
 import { useToast } from "@/components/ui/toast";
-import { JoinCode } from "@/components/ui/join-code";
+import { CodeTiles } from "@/components/ui/code-tiles";
 import { GroupChip, listLabels } from "@/features/groups/group-chip";
 import { GroupPicker } from "@/features/groups/group-picker";
 import {
@@ -130,7 +130,7 @@ export function ProfessorLiveScreen({ lectureId }: { lectureId: string }) {
         setLectureReady(true);
         setOffsetMs(result.offset_ms);
         setSyncedAt(Date.now());
-        if (result.status === "ended") router.replace(`/summary/${lectureId}`);
+        if (result.status === "ended") router.replace(`/lectures/${lectureId}/results`);
       } catch (caught) {
         if (!cancelled) handleApiFailure(caught);
       } finally {
@@ -278,7 +278,7 @@ export function ProfessorLiveScreen({ lectureId }: { lectureId: string }) {
       );
       if (action === "end") {
         setEndOpen(false);
-        router.push(`/summary/${lectureId}`);
+        router.push(`/lectures/${lectureId}/results`);
       } else {
         push({
           title: t(
@@ -333,7 +333,7 @@ export function ProfessorLiveScreen({ lectureId }: { lectureId: string }) {
             body={error ?? t("errors.notFound")}
             action={
               missing ? (
-                <Link href="/professor" className={buttonClasses()}>{t("prof.live.backToLectures")}</Link>
+                <Link href="/lectures" className={buttonClasses()}>{t("prof.live.backToLectures")}</Link>
               ) : (
                 <Button onClick={() => setAttempt((value) => value + 1)}>{t("common.retry")}</Button>
               )
@@ -381,7 +381,7 @@ export function ProfessorLiveScreen({ lectureId }: { lectureId: string }) {
         </Button>
       ) : null}
       {lecture.status === "ended" ? (
-        <Link href={`/summary/${lectureId}`} className={buttonClasses({ size: "lg" })}>
+        <Link href={`/lectures/${lectureId}/results`} className={buttonClasses({ size: "lg" })}>
           {t("lectures.openResults")}
         </Link>
       ) : null}
@@ -406,36 +406,31 @@ export function ProfessorLiveScreen({ lectureId }: { lectureId: string }) {
 
       {/* data-toast-top: on a laptop, notices appear at the top right, never over the orb's reading. */}
       <main id="main" className={`container-page ${styles.main}`} data-toast-top>
-        <Breadcrumbs
-          items={[
-            { label: t("shell.nav.lectures"), href: "/professor" },
-            ...(lecture.course_title ? [{ label: lecture.course_title, href: `/courses/${lecture.course_id}` }] : []),
-            { label: lecture.title },
-          ]}
-        />
-        <div className={styles.overview}>
-          <div className="min-w-0">
-            {/* While the lecture runs the title takes one line, so the room's state stays in the first view. */}
-            <h1 className={scheduled || lecture.status === "ended" ? styles.title : `${styles.title} ${styles.titleRunning}`}
-              title={scheduled || lecture.status === "ended" ? undefined : lecture.title}>{lecture.title}</h1>
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              <Badge tone={live ? "positive" : paused ? "attention" : "primary"}>
-                {t(`prof.live.badge.${lecture.status}`)}
-              </Badge>
-              {lectureGroups.map((group) => <GroupChip key={group.id} label={group.label} />)}
-              <StatusIndicator
-                state={connected ? "ready" : wsStatus === "connecting" ? "connecting" : "offline"}
-                label={
-                  connected
-                    ? t("ws.ready")
-                    : wsStatus === "reconnecting"
-                      ? t("ws.reconnecting")
-                      : t("ws.offline")
-                }
-              />
-            </div>
-          </div>
-          <div className={styles.command}>
+        {/* The same opening as Results and Recommendations, so the tabs stay where they were. */}
+        <PageHeader
+          crumbs={[{ label: t("shell.nav.lectures"), href: "/lectures" }, { label: lecture.title }]}
+          title={lecture.title}
+          // While the lecture runs the title takes one line, so the room's state stays in the first view.
+          titleHint={scheduled || lecture.status === "ended" ? undefined : lecture.title}
+          titleClassName={scheduled || lecture.status === "ended" ? "break-words" : `w-full ${styles.titleRunning}`}
+          meta={<>
+            {lecture.course_title ? <span className="break-words">{lecture.course_title}</span> : null}
+            <Badge tone={live ? "positive" : paused ? "attention" : "primary"}>
+              {t(`prof.live.badge.${lecture.status}`)}
+            </Badge>
+            {lectureGroups.map((group) => <GroupChip key={group.id} label={group.label} />)}
+            <StatusIndicator
+              state={connected ? "ready" : wsStatus === "connecting" ? "connecting" : "offline"}
+              label={
+                connected
+                  ? t("ws.ready")
+                  : wsStatus === "reconnecting"
+                    ? t("ws.reconnecting")
+                    : t("ws.offline")
+              }
+            />
+          </>}
+          actions={<>
             <div className={styles.timer}>
               <Clock3 aria-hidden className="size-5 text-primary" />
               <p>
@@ -444,10 +439,9 @@ export function ProfessorLiveScreen({ lectureId }: { lectureId: string }) {
               </p>
             </div>
             {controls}
-          </div>
-        </div>
-
-        <LectureTabs lectureId={lectureId} current="live" status={lecture.status} className="mt-5 border-b border-border" />
+          </>}
+          tabs={<LectureTabs lectureId={lectureId} current="live" status={lecture.status} />}
+        />
 
         {!connected ? (
           <Banner tone="offline" className="mt-5">
@@ -531,17 +525,17 @@ export function ProfessorLiveScreen({ lectureId }: { lectureId: string }) {
                   code={lecture.join_code}
                   url={lecture.join_url}
                   title={lecture.title}
-                  presentHref={`/p/${lectureId}/present`}
+                  presentHref={`/lectures/${lectureId}/present`}
                 />
               </>
             ) : (
               /* Once students are in, a quiet code strip lets the orb lead. */
               <div className={`app-panel ${styles.codeStrip}`}>
                 <h2 id="join-title">{t("prof.live.joinTitle")}</h2>
-                <p className={styles.compactCode}>
+                <div className={styles.compactCode}>
                   <span>{t("prof.live.code")}</span>
-                  <strong className="font-display"><JoinCode code={lecture.join_code} /></strong>
-                </p>
+                  <CodeTiles code={lecture.join_code} />
+                </div>
                 {lectureGroups.length > 0 ? (
                   <p className="mt-3 flex items-start gap-2 text-sm leading-6 text-muted">
                     <Lock aria-hidden className="mt-1 size-3.5 shrink-0" />
@@ -554,7 +548,7 @@ export function ProfessorLiveScreen({ lectureId }: { lectureId: string }) {
                   <summary>{t("prof.live.showQr")}</summary>
                   <div className="mt-4">{qrPanel}</div>
                 </details>
-                <Link href={`/p/${lectureId}/present`} className={`${buttonClasses({ variant: "secondary" })} mt-4 w-full`}>
+                <Link href={`/lectures/${lectureId}/present`} className={`${buttonClasses({ variant: "secondary" })} mt-4 w-full`}>
                   <Expand aria-hidden className="size-4" />
                   {t("live.showOnScreen")}
                 </Link>

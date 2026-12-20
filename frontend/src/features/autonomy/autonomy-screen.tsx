@@ -213,12 +213,12 @@ function AutonomyContent({ courseId }: { courseId: string }) {
           { label: t("teaching.autonomy") },
         ]}
         title={course?.title ?? t("teaching.autonomy")}
-        description={t("autonomy.subtitle")}
         actions={<Button variant="secondary" disabled={busy || loading || offline || Boolean(selected) || lockAllOpen} onClick={() => void refresh()}>
           <RefreshCw aria-hidden className="size-4" />{t("autonomy.refresh")}
         </Button>}
         tabs={<CourseTabs courseId={courseId} current="autonomy" />}
       />
+      <p className="mt-4 max-w-2xl text-base leading-7 text-muted">{t("autonomy.subtitle")}</p>
       {offline ? <p role="status" className="app-panel mt-5 flex items-center gap-3 p-5 text-sm leading-6"><WifiOff aria-hidden className="size-5 shrink-0" />{t("autonomy.offline")}</p> : null}
       <p role="status" aria-live="polite" className="mt-4 text-sm font-semibold">{message ? t(message) : ""}</p>
       {!selected && actionError ? <p role="alert" className="app-panel app-panel-rose mt-4 p-5 text-sm leading-6">{t(actionError)}</p> : null}

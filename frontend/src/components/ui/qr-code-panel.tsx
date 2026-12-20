@@ -5,8 +5,8 @@ import { QRCodeSVG } from "qrcode.react";
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { CodeTiles } from "@/components/ui/code-tiles";
 import { useToast } from "@/components/ui/toast";
-import { JoinCode } from "@/components/ui/join-code";
 import { copyText } from "@/lib/clipboard";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -69,16 +69,10 @@ export function QRCodePanel({
           className="h-auto max-w-full"
         />
       </div>
-      {/* The label stands above the code on one centred axis; the code gives back its trailing tracking so it centres too. */}
       {/* The label takes the paragraph's colour so a host panel (the berry invitation) can recolour it. */}
-      <p className="mt-5 flex flex-col items-center gap-1.5 text-muted">
+      <p className="mt-5 flex flex-col items-center gap-2 text-muted">
         <span className="text-sm leading-5">{t("prof.live.code")}</span>
-        <span
-          data-testid="join-code"
-          className="font-display text-[clamp(1.9rem,7vw,2.65rem)] font-semibold leading-none tabular-nums text-foreground [--join-tracking:0.15em] [letter-spacing:var(--join-tracking)] [margin-inline-end:calc(-1*var(--join-tracking))]"
-        >
-          <JoinCode code={code} />
-        </span>
+        <CodeTiles code={code} />
       </p>
       {showInstructions ? (
         <p className="mt-2 max-w-sm text-sm leading-6 text-muted">

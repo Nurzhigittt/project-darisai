@@ -1,5 +1,5 @@
 /* DärisAI app-shell service worker. API responses and credentials are never cached. */
-const CACHE = "daris-shell-v8";
+const CACHE = "daris-shell-v10";
 const LOCALE_KEY = "/__daris-locale";
 const SHELL = [
   "/",
@@ -7,6 +7,10 @@ const SHELL = [
   "/manifest.webmanifest",
   "/icons/daris-192.png",
   "/icons/daris-512.png",
+  "/brand/logo.svg",
+  "/brand/logo-dark.svg",
+  "/brand/mark.svg",
+  "/brand/mark-dark.svg",
 ];
 
 self.addEventListener("install", (event) => {

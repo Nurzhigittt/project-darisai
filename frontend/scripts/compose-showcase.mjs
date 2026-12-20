@@ -9,6 +9,7 @@ const out = path.join(root,"brand/readme/showcase");
 fs.mkdirSync(out,{recursive:true});
 const asset = (file) => fs.readFileSync(file).toString("base64");
 const font = asset(path.join(root,"brand/fonts/geologica.woff2"));
+const logo = (dark) => fs.readFileSync(path.join(root,"brand/logo/daris-logo-"+(dark?"dark":"light")+".svg")).toString("base64");
 const browser = await chromium.launch();
 const page = await browser.newPage();
 async function spread(name, label, shots, dark=false, width=1800, height=1140) {
@@ -21,8 +22,8 @@ async function spread(name, label, shots, dark=false, width=1800, height=1140) {
   @font-face{font-family:G;src:url(data:font/woff2;base64,${font})}
   body{background:${dark?"#122f37":"#e6f1ed"};color:${dark?"#f5f6f4":"#112e35"};font:500 35px G;letter-spacing:-1px}
   header{position:absolute;left:4%;right:4%;top:4%;display:flex;justify-content:space-between;align-items:center}
-  b{font-weight:720;letter-spacing:-2px} section{position:absolute;overflow:hidden;outline:1px solid #18363c26;box-shadow:0 10px 24px #0d303612}
-  img{width:100%;position:absolute}</style><header><b>DärisAI</b>${label}</header>${screens.join("")}`);
+  section{position:absolute;overflow:hidden;outline:1px solid #18363c26;box-shadow:0 10px 24px #0d303612}
+  section img{width:100%;position:absolute} .logo{height:64px}</style><header><img class="logo" alt="DärisAI" src="data:image/svg+xml;base64,${logo(dark)}">${label}</header>${screens.join("")}`);
   await page.evaluate(()=>document.fonts.ready);
   await page.screenshot({path:path.join(out,name+".png")});
 }

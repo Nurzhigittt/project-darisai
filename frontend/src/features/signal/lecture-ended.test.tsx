@@ -41,7 +41,7 @@ describe("LectureEnded", () => {
     expect(screen.getByText("1 d 11 h left")).toBeInTheDocument();
     expect(screen.getByText(label("study.ended.after"))).toBeInTheDocument();
     expect(screen.getAllByRole("link")).toHaveLength(1);
-    expect(screen.getByRole("link", { name: label("study.ended.cta") })).toHaveAttribute("href", "/replay/lec");
+    expect(screen.getByRole("link", { name: label("study.ended.cta") })).toHaveAttribute("href", "/materials/lec/review");
   });
 
   it("counts hours and minutes on the last day", () => {
