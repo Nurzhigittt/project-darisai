@@ -133,7 +133,7 @@ export function NewLectureDialog({
         group_ids: groupIds,
         replay_closes_at: closesAt.toISOString(),
       });
-      router.push(`/p/${lecture.lecture_id}`);
+      router.push(`/lectures/${lecture.lecture_id}/live`);
     } catch (caught) {
       setCreating(false);
       if (handleUnauthorized(caught)) return;

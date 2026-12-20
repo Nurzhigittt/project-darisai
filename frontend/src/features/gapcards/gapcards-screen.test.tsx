@@ -88,7 +88,7 @@ describe("GapCardsScreen", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Mechanics" })).toBeInTheDocument();
     const tabs = within(screen.getByRole("navigation", { name: label("replay.tabs.label") }));
     expect(await tabs.findByRole("link", { name: "Cards 0" })).toHaveAttribute("aria-current", "page");
-    expect(tabs.getByRole("link", { name: "Lecture review 1 moment" })).toHaveAttribute("href", `/replay/${lectureId}`);
+    expect(tabs.getByRole("link", { name: "Lecture review 1 moment" })).toHaveAttribute("href", `/materials/${lectureId}/review`);
     const path = within(screen.getByRole("navigation", { name: label("shell.breadcrumb") }));
     expect(path.getByRole("link", { name: label("materials.title") })).toHaveAttribute("href", "/materials");
     expect(screen.getByText(/Review open until/)).toBeInTheDocument();
@@ -125,7 +125,7 @@ describe("GapCardsScreen", () => {
     expect(flip).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByTestId("card-flipper")).toHaveAttribute("data-flipped", "true");
     expect(screen.getByText("From the lecture · 00:10")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: label("study.cards.openMoment") })).toHaveAttribute("href", `/replay/${lectureId}#offset-12000`);
+    expect(screen.getByRole("link", { name: label("study.cards.openMoment") })).toHaveAttribute("href", `/materials/${lectureId}/review#offset-12000`);
     expect(screen.getByRole("button", { name: "I know it, 1 day" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Review again, 10 min" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /^I know it, / }));

@@ -1,6 +1,6 @@
 # DärisAI brand guide
 
-The supplied **ä** mark and the existing product screenshots are the source of truth. This guide records how the identity is applied; it does not replace the original artwork.
+The supplied logo and the existing product screenshots are the source of truth. This guide records how the identity is applied; it does not replace the original artwork.
 
 ## Palette
 
@@ -10,21 +10,21 @@ The supplied **ä** mark and the existing product screenshots are the source of 
 | Vintage Berry | `#912F56` | Primary actions, mark, editorial emphasis, links |
 | Jet Black | `#122C34` | Typography, dark surfaces, deep contrast |
 | Yale Blue | `#224870` | Secondary structure, architecture, diagrams |
-| Rose Kiss | `#FF70A6` | Warm accent, Ripple highlight, dark-theme mark |
+| Rose Kiss | `#FF70A6` | Warm accent, Ripple highlight |
 
 Do not introduce purple, violet, orange or neon gradients. Status colours for semantic states should be resolved through the existing tokens, not new brand accents.
 
 ## The mark
 
-The official mark is the stylized lowercase **ä** with two circular dots and a distinctive curved letterform, in Vintage Berry on Mint Cream.
+The official mark is the supplied symbol: two mirrored arcs around a round core with a rose-to-berry gradient. The lockup pairs it with the outlined **DärisAI** lettering. The supplied files in [`brand/source`](../../brand/source) are canonical; everything else is derived from them.
 
-- [`brand/logo/daris-mark.svg`](../../brand/logo/daris-mark.svg) — traced vector, transparent, official geometry.
+- [`brand/logo/daris-mark.svg`](../../brand/logo/daris-mark.svg) — symbol, transparent.
 - [`brand/logo/daris-mark.png`](../../brand/logo/daris-mark.png) — transparent raster derivative.
-- [`brand/logo/daris-logo-light.svg`](../../brand/logo/daris-logo-light.svg) — mark + wordmark on Mint Cream.
-- [`brand/logo/daris-logo-dark.svg`](../../brand/logo/daris-logo-dark.svg) — transparent dark-surface lockup: official berry mark on a Mint Cream tile, Mint Cream wordmark.
-- [`brand/logo/daris-wordmark.svg`](../../brand/logo/daris-wordmark.svg) — outlined Geologica wordmark.
+- [`brand/logo/daris-logo-light.svg`](../../brand/logo/daris-logo-light.svg) — symbol + lettering on Mint Cream.
+- [`brand/logo/daris-logo-dark.svg`](../../brand/logo/daris-logo-dark.svg) — lockup for dark surfaces: Mint Cream arcs and lettering, the same gradient core.
+- [`brand/logo/daris-wordmark.svg`](../../brand/logo/daris-wordmark.svg) — lettering alone.
 
-Do not redraw the mark as a generic **D**, sparkle, book, brain, graduation cap or chatbot. Keep the two dots and the asymmetrical curved bowl. Preserve clear space of at least the height of one dot around the mark.
+Do not redraw, recolour outside these two variants, rotate or stretch the mark. Preserve clear space of at least half the core's diameter around it.
 
 ## Typography
 
@@ -72,7 +72,7 @@ Tone: calm, human, precise, never patronising. Do not imply that a signal measur
 ## Reproduce
 
 ```bash
-python scripts/build_brand_assets.py
+(cd frontend && node scripts/build-brand-assets.mjs)
 # with the development stack and synthetic data running:
 cd frontend
 node scripts/capture-readme-static.mjs

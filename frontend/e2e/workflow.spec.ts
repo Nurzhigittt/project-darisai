@@ -15,20 +15,25 @@ test("professor and student complete the Signal to Ripple workflow", async ({
   await professor.goto("/login");
   await professor.getByLabel("Invite code").fill(inviteCode);
   await professor.getByRole("button", { name: "Continue" }).click();
-  await expect(professor).toHaveURL(/\/professor$/, { timeout: 15_000 });
+  await expect(professor).toHaveURL(/\/lectures$/, { timeout: 15_000 });
 
-  const courseName = professor.getByLabel("Course name");
-  await expect(courseName.or(professor.getByRole("button", { name: "New lecture" })).first()).toBeVisible();
-  if (!(await professor.getByRole("button", { name: "New lecture" }).isVisible())) {
-    await courseName.fill("Applied mechanics");
+  // Courses are created in the Courses section; a new course opens on its own page.
+  const newLecture = professor.getByRole("button", { name: "New lecture" });
+  const createFirst = professor.getByRole("link", { name: "Create a course" });
+  await expect(newLecture.or(createFirst).first()).toBeVisible();
+  if (await createFirst.isVisible()) {
+    await createFirst.click();
+    await professor.getByRole("button", { name: "New course" }).click();
+    await professor.getByLabel("Course name").fill("Applied mechanics");
     await professor.getByRole("button", { name: "Create course" }).click();
+    await expect(professor).toHaveURL(/\/courses\/[0-9a-f-]+$/);
   }
   await professor.getByRole("button", { name: "New lecture" }).click();
   await professor.getByLabel("Lecture title").fill(title);
   await professor.getByRole("button", { name: "Create lecture" }).click();
-  await expect(professor).toHaveURL(/\/p\/[0-9a-f-]+$/, { timeout: 15_000 });
+  await expect(professor).toHaveURL(/\/lectures\/[0-9a-f-]+\/live$/, { timeout: 15_000 });
   const lectureUrl = professor.url();
-  const lectureId = lectureUrl.split("/").pop();
+  const lectureId = lectureUrl.split("/").at(-2);
   expect(lectureId).toBeTruthy();
 
   await expect(professor.getByRole("heading", { name: title })).toBeVisible();
@@ -101,7 +106,7 @@ test("professor and student complete the Signal to Ripple workflow", async ({
   await professor.getByTestId("end-lecture").click();
   await expect(professor.getByRole("dialog")).toBeVisible();
   await professor.getByTestId("confirm-end-lecture").click();
-  await expect(professor).toHaveURL(new RegExp(`/summary/${lectureId}$`), {
+  await expect(professor).toHaveURL(new RegExp(`/lectures/${lectureId}/results$`), {
     timeout: 20_000,
   });
   await expect(professor.getByTestId("accepted-signals")).toContainText("1");
@@ -114,7 +119,7 @@ test("professor and student complete the Signal to Ripple workflow", async ({
   const ended = student.getByTestId("student-ended");
   await expect(ended.getByRole("heading", { name: "You marked 1 moment" })).toBeVisible();
   await expect(ended.getByText("Review open until")).toBeVisible();
-  await expect(ended.getByRole("link", { name: "Review my moments" })).toHaveAttribute("href", `/replay/${lectureId}`);
+  await expect(ended.getByRole("link", { name: "Review my moments" })).toHaveAttribute("href", `/materials/${lectureId}/review`);
 
   await professorContext.close();
   await studentContext.close();

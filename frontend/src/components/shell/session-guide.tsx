@@ -24,8 +24,8 @@ function storedOpen(professorId: string | undefined): boolean | null {
 
 /**
  * How a lecture runs, from the code on the screen to the seminar task. Closed, it is one row:
- * the lecturer's way back to this help. It opens on its own only until the lecturer has run a
- * lecture to the end, and it remembers a lecturer closing or reopening it.
+ * the lecturer's way back to this help. It opens on its own only until the lecturer has a first
+ * lecture, and it remembers a lecturer closing or reopening it.
  */
 export function SessionGuide({
   professorId,

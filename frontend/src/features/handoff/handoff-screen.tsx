@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Home, RefreshCw } from "lucide-react";
+import { ArrowLeft, Check, Home, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -94,6 +94,10 @@ export function HandoffScreen() {
       <AppHeader variant="minimal" />
 
       <main id="main" className="container-page max-w-5xl py-8 sm:py-12">
+        <Link href="/materials" className="mb-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-muted hover:text-foreground">
+          <ArrowLeft aria-hidden className="size-4" />
+          {t("handoff.toMaterials")}
+        </Link>
         <div className="app-hero">
           <h1 className="type-page-title">
             {t("handoff.title")}

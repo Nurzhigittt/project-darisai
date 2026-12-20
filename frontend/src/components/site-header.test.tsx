@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { SiteFooter } from "@/components/site-footer";
@@ -29,9 +29,15 @@ describe("main navigation", () => {
 
   it("offers a signed-in lecturer their lectures instead of the login", async () => {
     signInProfessor();
-    wrap(<SiteHeader current="privacy" />);
-    expect(await screen.findByRole("link", { name: label("shell.nav.myLectures") })).toHaveAttribute("href", "/professor");
+    wrap(<SiteHeader />);
+    expect(await screen.findByRole("link", { name: label("shell.nav.myLectures") })).toHaveAttribute("href", "/lectures");
     expect(screen.queryByRole("link", { name: label("shell.nav.teacherLogin") })).not.toBeInTheDocument();
+  });
+
+  it("leads a signed-in lecturer home to their lectures from the logo", async () => {
+    signInProfessor();
+    wrap(<SiteHeader />);
+    await waitFor(() => expect(screen.getByRole("link", { name: label("nav.home") })).toHaveAttribute("href", "/lectures"));
   });
 
   it("does not link the status page from the footer", async () => {

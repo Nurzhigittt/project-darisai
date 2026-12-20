@@ -14,6 +14,7 @@ export function PageHeader({
   titleHint,
   titleClassName,
   badge,
+  meta,
   description,
   actions,
   tabs,
@@ -25,6 +26,8 @@ export function PageHeader({
   titleHint?: string;
   titleClassName?: string;
   badge?: ReactNode;
+  /** One line of facts under the title (course, groups, status). Kept one row high, so tabs stay put. */
+  meta?: ReactNode;
   description?: ReactNode;
   actions?: ReactNode;
   tabs?: ReactNode;
@@ -34,16 +37,18 @@ export function PageHeader({
     <div className={className}>
       {crumbs ? <Breadcrumbs items={crumbs} /> : null}
       <div className={cn("flex flex-wrap items-end justify-between gap-x-6 gap-y-4", crumbs && "mt-3")}>
-        <div className="min-w-0 max-w-3xl">
+        <div className="min-w-0 max-w-3xl flex-1 basis-72">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <h1 className={cn("type-page-title min-w-0", titleClassName)} title={titleHint}>{title}</h1>
             {badge}
           </div>
+          {meta ? <div className="mt-2 flex min-h-8 flex-wrap items-center gap-2 text-sm text-muted">{meta}</div> : null}
           {description ? <p className="mt-2 max-w-2xl text-base leading-7 text-muted sm:text-lg">{description}</p> : null}
         </div>
-        {actions ? <div className="flex flex-wrap items-center gap-3">{actions}</div> : null}
+        {/* On a phone the action goes under the tabs, so the tabs do not move from one view to the next. */}
+        {actions ? <div className={cn("flex flex-wrap items-center gap-3", tabs && "max-sm:order-last")}>{actions}</div> : null}
+        {tabs ? <div className="mt-1 basis-full">{tabs}</div> : null}
       </div>
-      {tabs ? <div className="mt-5 border-b border-border">{tabs}</div> : null}
     </div>
   );
 }

@@ -120,7 +120,7 @@ async function assertAccessibleWithoutPageOverflow(page: Page) {
 test("contract fixture: cohort zero, missing and suppressed values remain accessible on mobile in both themes", async ({ page }) => {
   await setup(page);
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(`/cohort/${courseId}`);
+  await page.goto(`/courses/${courseId}/memory`);
   await expect(page.getByRole("table")).toBeVisible();
   const ready = page.getByRole("row", { name: /Net force/ });
   await expect(ready.getByRole("cell", { name: "62.5%", exact: true })).toBeVisible();
@@ -227,7 +227,7 @@ test("contract fixture: lecture search and course filter share one height and on
   await setup(page);
   for (const width of [1366, 640]) {
     await page.setViewportSize({ width, height: 900 });
-    await page.goto("/professor");
+    await page.goto("/lectures");
     const search = page.getByRole("searchbox", { name: label("lectures.search") });
     const filter = page.getByRole("combobox", { name: label("lectures.filterCourse") });
     await expect(search).toBeVisible();

@@ -60,13 +60,7 @@ export function LectureSummaryScreen({ lectureId }: { lectureId: string }) {
     <div className="app-page min-h-dvh">
       <AppHeader variant="professor" current="lectures" />
       <main id="main" className={`container-page py-7 sm:py-10 ${styles.main}`}>
-        <Breadcrumbs
-          items={[
-            { label: t("shell.nav.lectures"), href: "/professor" },
-            ...(summary?.course_title ? [{ label: summary.course_title, href: `/courses/${summary.course_id}` }] : []),
-            { label: summary?.title ?? "…" },
-          ]}
-        />
+        {loading || error || !summary ? <Breadcrumbs items={[{ label: t("shell.nav.lectures"), href: "/lectures" }, { label: summary?.title ?? "…" }]} /> : null}
 
         {loading ? (
           <div className="mt-6 space-y-4">
@@ -85,8 +79,10 @@ export function LectureSummaryScreen({ lectureId }: { lectureId: string }) {
         ) : (
           <>
             <PageHeader
-              className="mt-3"
+              crumbs={[{ label: t("shell.nav.lectures"), href: "/lectures" }, { label: summary.title }]}
               title={summary.title}
+              titleClassName="break-words"
+              meta={summary.course_title ? <span className="break-words">{summary.course_title}</span> : null}
               badge={summary.status !== "ended" ? <Badge tone="positive">{t("student.live")}</Badge> : null}
               tabs={<LectureTabs lectureId={lectureId} current="results" status={summary.status} />}
             />
@@ -177,7 +173,7 @@ export function LectureSummaryScreen({ lectureId }: { lectureId: string }) {
               <p className="mt-6 max-w-3xl text-sm leading-6 text-muted">
                 {t("results.nextEmpty")}{" "}
                 {summary.status === "ended" ? (
-                  <Link href={`/brief/${lectureId}`} className="font-semibold text-primary underline underline-offset-4">
+                  <Link href={`/lectures/${lectureId}/recommendations`} className="font-semibold text-primary underline underline-offset-4">
                     {t("results.goRecs")}
                   </Link>
                 ) : null}
@@ -193,7 +189,7 @@ export function LectureSummaryScreen({ lectureId }: { lectureId: string }) {
               </div>
               <div className={styles.briefActions}>
                 {summary.status === "ended" ? (
-                  <Link href={`/brief/${lectureId}`} className={styles.briefPrimary}>
+                  <Link href={`/lectures/${lectureId}/recommendations`} className={styles.briefPrimary}>
                     {t("results.goRecs")}
                   </Link>
                 ) : null}

@@ -171,7 +171,7 @@ export function LearningLibrary() {
                   const { session, moments, reviewed, cards } = entry;
                   const open = isOpen(session);
                   const title = session.lecture.title;
-                  const main = open ? `/replay/${session.lectureId}` : `/materials/${session.lectureId}`;
+                  const main = open ? `/materials/${session.lectureId}/review` : `/materials/${session.lectureId}/cards`;
                   return <tr key={session.lectureId} className="border-b border-border/70 last:border-b-0 max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-x-5 max-md:py-4">
                     <th scope="row" className={cn(td, "text-left font-normal max-md:w-full")}>
                       <Link href={main} className="block truncate font-display text-base font-semibold text-foreground hover:text-primary max-md:whitespace-normal" title={title}>{title}</Link>
@@ -215,7 +215,7 @@ export function LearningLibrary() {
                         <RowMenu
                           label={t("study.lib.more", { title })}
                           items={[
-                            { label: t("study.lib.lectureCards"), href: `/materials/${session.lectureId}` },
+                            { label: t("study.lib.lectureCards"), href: `/materials/${session.lectureId}/cards` },
                             { label: t("study.lib.remove"), tone: "danger", onSelect: () => setSelected(entry) },
                           ]}
                         />

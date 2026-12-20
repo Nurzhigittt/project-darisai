@@ -85,19 +85,19 @@ const browser = await chromium.launch();
   await page.goto(base + "/login");
   await page.getByLabel("Инвайт-код").fill(invite);
   await page.getByRole("button", { name: "Продолжить" }).click();
-  await page.waitForURL(/\/professor$/, { timeout: 20000 });
+  await page.waitForURL(/\/lectures$/, { timeout: 20000 });
   await save(page, "professor-home");
 
   await page.goto(`${base}/courses/${courseId}`);
   await save(page, "course");
 
-  await page.goto(`${base}/summary/${groupId}`);
+  await page.goto(`${base}/lectures/${groupId}/results`);
   await save(page, "summary");
 
-  await page.goto(`${base}/brief/${groupId}`);
+  await page.goto(`${base}/lectures/${groupId}/recommendations`);
   await save(page, "brief");
 
-  await page.goto(`${base}/cohort/${courseId}`);
+  await page.goto(`${base}/courses/${courseId}/memory`);
   await save(page, "cohort");
 
   await page.goto(`${base}/settings/autonomy/${groupId}`);

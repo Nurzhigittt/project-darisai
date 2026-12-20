@@ -1,8 +1,8 @@
 "use client";
 
-import { ArrowRight, Pause, Plus, Radio, Search, Users } from "lucide-react";
+import { ArrowRight, Pause, Plus, Radio, Search } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { AppHeader } from "@/components/app-header";
 import { PageHeader } from "@/components/shell/page-header";
@@ -14,7 +14,6 @@ import { RowMenu } from "@/components/ui/row-menu";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useToast } from "@/components/ui/toast";
 import { GroupChip } from "@/features/groups/group-chip";
 import {
   api,
@@ -39,28 +38,21 @@ const FILTER_FROM = 6;
 
 
 export function ProfessorHomeScreen() {
-  const { t, tn } = useI18n();
+  const { t } = useI18n();
   const { requireSession, handleUnauthorized } = useProfessorSession();
-  const { push } = useToast();
   const [session, setSession] = useState<ProfessorSession | null>(null);
   const [courses, setCourses] = useState<Course[]>([]);
   const [lectures, setLectures] = useState<Lecture[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
-  const [courseTitle, setCourseTitle] = useState("");
-  const [creatingCourse, setCreatingCourse] = useState(false);
   const [courseId, setCourseId] = useState("");
   const [showAllLectures, setShowAllLectures] = useState(false);
-  const [courseTitleError, setCourseTitleError] = useState<string | null>(null);
   const [newLectureOpen, setNewLectureOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [courseFilter, setCourseFilter] = useState("");
   const [deleting, setDeleting] = useState<Lecture | null>(null);
   const [groups, setGroups] = useState<Group[]>([]);
   const [groupFilter, setGroupFilter] = useState("");
-  const [groupLabel, setGroupLabel] = useState("");
-  const [groupLabelError, setGroupLabelError] = useState<string | null>(null);
-  const [creatingGroup, setCreatingGroup] = useState(false);
 
   const load = useCallback(
     async (activeSession: ProfessorSession) => {
@@ -97,59 +89,6 @@ export function ProfessorHomeScreen() {
     void load(active);
   }, [load, requireSession]);
 
-  function handleApiError(caught: unknown) {
-    if (handleUnauthorized(caught)) return;
-    if (caught instanceof ApiError) {
-      push({ title: t("errors.generic"), tone: "error" });
-    } else {
-      push({ title: t("errors.network"), tone: "error" });
-    }
-  }
-
-  async function createCourse(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!session) return;
-    if (courseTitle.trim().length < 2) {
-      setCourseTitleError(t("form.minTwo"));
-      return;
-    }
-    setCreatingCourse(true);
-    try {
-      const course = await api.createCourse(session.accessToken, courseTitle.trim());
-      setCourses((current) =>
-        current.some((item) => item.id === course.id) ? current : [...current, course],
-      );
-      setCourseId(course.id);
-      setCourseTitle("");
-      push({ title: course.title, tone: "success" });
-    } catch (caught) {
-      handleApiError(caught);
-    } finally {
-      setCreatingCourse(false);
-    }
-  }
-
-  async function createGroup(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!session) return;
-    const label = groupLabel.split(/\s+/).filter(Boolean).join(" ");
-    if (!label) {
-      setGroupLabelError(t("groups.labelRequired"));
-      return;
-    }
-    setCreatingGroup(true);
-    try {
-      const group = await api.createGroup(session.accessToken, label);
-      addGroup(group);
-      setGroupLabel("");
-      push({ title: t("groups.created", { label: group.label }), tone: "success" });
-    } catch (caught) {
-      handleApiError(caught);
-    } finally {
-      setCreatingGroup(false);
-    }
-  }
-
   function addGroup(group: Group) {
     setGroups((current) => (current.some((item) => item.id === group.id) ? current : [...current, group]));
   }
@@ -172,37 +111,6 @@ export function ProfessorHomeScreen() {
     () => groups.filter((group) => lectures.some((lecture) => lecture.groups?.some((item) => item.id === group.id))),
     [groups, lectures],
   );
-  const lecturesByCourse = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const lecture of lectures) counts.set(lecture.course_id, (counts.get(lecture.course_id) ?? 0) + 1);
-    return counts;
-  }, [lectures]);
-
-  const courseForm = (stacked: boolean) => (
-    <form
-      onSubmit={createCourse}
-      noValidate
-      className={cn("grid gap-3", !stacked && "sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end")}
-    >
-      <Input
-        label={t("lectures.courseName")}
-        value={courseTitle}
-        onChange={(event) => {
-          setCourseTitle(event.target.value);
-          setCourseTitleError(null);
-        }}
-        error={courseTitleError}
-        placeholder={t("lectures.courseExample")}
-        required
-        minLength={2}
-      />
-      <Button type="submit" variant={courses.length === 0 ? "primary" : "secondary"} loading={creatingCourse} className="min-h-12">
-        <Plus aria-hidden className="size-4" />
-        {t("lectures.createCourse")}
-      </Button>
-    </form>
-  );
-
   return (
     <div className="app-page">
       <AppHeader variant="professor" current="lectures" />
@@ -220,12 +128,12 @@ export function ProfessorHomeScreen() {
           ) : null}
         />
 
-        {/* The lecturer's help, always one row away; it opens on its own until a lecture has run to the end.
+        {/* The lecturer's help, always one row away; it opens on its own only until the first lecture exists.
             A brand-new account meets the setup steps first, so the guide waits closed below the header. */}
         {!loading && !error ? (
           <SessionGuide
             professorId={session?.professorId}
-            defaultOpen={courses.length > 0 && !lectures.some((lecture) => lecture.status === "ended")}
+            defaultOpen={courses.length > 0 && lectures.length === 0}
             className="mt-6"
           />
         ) : null}
@@ -239,10 +147,7 @@ export function ProfessorHomeScreen() {
             />
           </div>
         ) : loading ? (
-          <div className="mt-7 grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
-            <Skeleton className="h-72 w-full rounded-[20px]" />
-            <Skeleton className="h-56 w-full rounded-[20px]" />
-          </div>
+          <Skeleton className="mt-7 h-72 w-full rounded-[20px]" />
         ) : courses.length === 0 ? (
           <section className="app-panel app-panel-rose mt-7 p-6 sm:p-8" aria-labelledby="first-steps">
             <h2 id="first-steps" className="text-2xl font-semibold">{t("lectures.emptyTitle")}</h2>
@@ -260,7 +165,10 @@ export function ProfessorHomeScreen() {
                 </li>
               ))}
             </ol>
-            <div className="mt-6 max-w-xl">{courseForm(false)}</div>
+            <Link href="/courses" className={cn(buttonClasses(), "mt-6")}>
+              {t("lectures.createFirstCourse")}
+              <ArrowRight aria-hidden className="size-4" />
+            </Link>
           </section>
         ) : (
           <>
@@ -283,15 +191,14 @@ export function ProfessorHomeScreen() {
                     {liveLecture.course_title ?? ""} · {t("lectures.code", { code: liveLecture.join_code })}
                   </p>
                 </div>
-                <Link href={`/p/${liveLecture.lecture_id}`} className={buttonClasses({ size: "lg" })}>
+                <Link href={`/lectures/${liveLecture.lecture_id}/live`} className={buttonClasses({ size: "lg" })}>
                   <Radio aria-hidden className="size-4" />
                   {t("lectures.backToLive")}
                 </Link>
               </section>
             ) : null}
 
-            <div className="mt-7 grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
-              <section className="app-panel min-w-0 p-5 sm:p-7" aria-labelledby="recent-lectures">
+              <section className="app-panel mt-7 min-w-0 p-5 sm:p-7" aria-labelledby="recent-lectures">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <h2 id="recent-lectures" className="text-xl font-semibold">
                     {t("lectures.recent")} <span className="font-normal text-muted">{t("lectures.allCourses")}</span>
@@ -382,86 +289,13 @@ export function ProfessorHomeScreen() {
                   )
                 )}
               </section>
-
-              <div className="grid min-w-0 gap-6 xl:sticky xl:top-24">
-              <aside className="app-panel app-panel-mint min-w-0 p-5 sm:p-6" aria-labelledby="courses-aside">
-                <div className="flex items-baseline justify-between gap-2">
-                  <h2 id="courses-aside" className="text-xl font-semibold">{t("lectures.courses")}</h2>
-                  <Link href="/courses" className="min-h-11 content-center rounded-lg px-2 text-sm font-semibold text-primary hover:underline">
-                    {t("lectures.seeCourses")}
-                  </Link>
-                </div>
-                <ul className="mt-3 divide-y divide-border">
-                  {courses.map((course) => (
-                    <li key={course.id}>
-                      <Link
-                        href={`/courses/${course.id}`}
-                        className="group flex min-h-14 items-center justify-between gap-3 rounded-xl py-2.5"
-                      >
-                        <span className="min-w-0">
-                          <span className="block break-words font-semibold group-hover:underline">{course.title}</span>
-                          <span className="block text-sm text-muted">
-                            {tn("shell.count.lectures", lecturesByCourse.get(course.id) ?? 0)}
-                          </span>
-                        </span>
-                        <ArrowRight aria-hidden className="size-4 shrink-0 text-muted" />
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-                <div className="mt-4 border-t border-border pt-4">{courseForm(true)}</div>
-              </aside>
-
-              <aside className="app-panel min-w-0 p-5 sm:p-6" aria-labelledby="groups-aside">
-                <h2 id="groups-aside" className="text-xl font-semibold">{t("groups.title")}</h2>
-                <p className="mt-1 text-sm leading-6 text-muted">{t("groups.hint")}</p>
-                {groups.length > 0 ? (
-                  <ul className="mt-3 divide-y divide-border">
-                    {groups.map((group) => (
-                      <li key={group.id} className="flex min-h-12 items-center justify-between gap-3 py-2">
-                        <span className="flex min-w-0 items-center gap-2 font-semibold">
-                          <Users aria-hidden className="size-4 shrink-0 text-good-ink" />
-                          <span className="break-words">{group.label}</span>
-                        </span>
-                        <span className="shrink-0 text-sm text-muted">{tn("shell.count.lectures", group.lecture_count)}</span>
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
-                <form onSubmit={createGroup} noValidate className="mt-4 grid gap-3 border-t border-border pt-4">
-                  <Input
-                    label={t("groups.newLabel")}
-                    value={groupLabel}
-                    onChange={(event) => {
-                      setGroupLabel(event.target.value);
-                      setGroupLabelError(null);
-                    }}
-                    error={groupLabelError}
-                    placeholder={t("groups.example")}
-                    maxLength={40}
-                  />
-                  <Button type="submit" variant="secondary" loading={creatingGroup} className="min-h-12">
-                    <Plus aria-hidden className="size-4" />
-                    {t("groups.add")}
-                  </Button>
-                </form>
-              </aside>
-              </div>
-            </div>
           </>
         )}
 
         <DeleteLectureDialog
           lecture={deleting}
           onClose={() => setDeleting(null)}
-          onDeleted={(id) => {
-            // The Groups panel counts lectures, so it follows the deletion without a reload.
-            const gone = new Set((deleting?.groups ?? []).map((group) => group.id));
-            setGroups((current) => current.map((group) => gone.has(group.id)
-              ? { ...group, lecture_count: Math.max(0, group.lecture_count - 1) }
-              : group));
-            setLectures((current) => current.filter((item) => item.lecture_id !== id));
-          }}
+          onDeleted={(id) => setLectures((current) => current.filter((item) => item.lecture_id !== id))}
         />
         <NewLectureDialog
           open={newLectureOpen}
@@ -498,10 +332,10 @@ function LectureTable({ lectures, showGroups, onDelete }: { lectures: Lecture[];
           {lectures.map((lecture) => {
             const ended = lecture.status === "ended";
             const action = ended
-              ? { href: `/summary/${lecture.lecture_id}`, label: t("lectures.openResults") }
+              ? { href: `/lectures/${lecture.lecture_id}/results`, label: t("lectures.openResults") }
               : lecture.status === "scheduled"
-                ? { href: `/p/${lecture.lecture_id}`, label: t("lectures.prepare") }
-                : { href: `/p/${lecture.lecture_id}`, label: t("lectures.open") };
+                ? { href: `/lectures/${lecture.lecture_id}/live`, label: t("lectures.prepare") }
+                : { href: `/lectures/${lecture.lecture_id}/live`, label: t("lectures.open") };
             return (
               <tr
                 key={lecture.lecture_id}

@@ -1,7 +1,7 @@
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { JoinCode } from "@/components/ui/join-code";
+import { CodeTiles } from "@/components/ui/code-tiles";
 import { isJoinCodeComplete, normalizeJoinCode } from "@/lib/utils";
 
 describe("join codes copied from a projector", () => {
@@ -17,9 +17,10 @@ describe("join codes copied from a projector", () => {
     expect(normalizeJoinCode("U7")).toBe("U7");
   });
 
-  it("dots every zero without changing the code people copy", () => {
-    const { container } = render(<JoinCode code="0V50B4" />);
-    expect(container.textContent).toBe("0V50B4");
+  it("dots every zero and keeps one plain copy of the code beside the tiles", () => {
+    const { container } = render(<CodeTiles code="0V50B4" />);
+    expect(container.querySelector(".sr-only")).toHaveTextContent("0V50B4");
+    expect(container.querySelectorAll("[aria-hidden]")).toHaveLength(6);
     expect(container.querySelectorAll(".join-code-zero")).toHaveLength(2);
   });
 });

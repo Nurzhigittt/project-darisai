@@ -118,7 +118,7 @@ describe("Join screen", () => {
     });
     stubFetch(() => json({ ...preview, lecture: { ...lecture, id: endedId, status: "ended" }, joinable: false }));
     renderJoin("RVW234");
-    expect(await screen.findByRole("link", { name: "Review my signals" })).toHaveAttribute("href", `/replay/${endedId}`);
+    expect(await screen.findByRole("link", { name: "Review my signals" })).toHaveAttribute("href", `/materials/${endedId}/review`);
     expect(screen.getByText(/saved on this device/)).toBeInTheDocument();
     expect(screen.getAllByRole("link", { name: "Back" })).toHaveLength(1);
   });

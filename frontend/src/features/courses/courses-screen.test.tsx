@@ -105,14 +105,28 @@ describe("CoursesScreen first use", () => {
   });
 });
 
+describe("new course dialog", () => {
+  it("says why an empty course name is not accepted instead of doing nothing", async () => {
+    signInProfessor();
+    const transport = api();
+    wrap(<CoursesScreen />);
+    fireEvent.click(await screen.findByRole("button", { name: label("lectures.newCourse") }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: label("lectures.createCourse") }));
+    expect(await within(dialog).findByText(label("form.minTwo"))).toBeInTheDocument();
+    expect(transport.mock.calls.some(([, init]) => (init as RequestInit | undefined)?.method === "POST")).toBe(false);
+  });
+});
+
 describe("CourseScreen", () => {
   it("shows the course's lectures with results and the history tab", async () => {
     signInProfessor();
     api();
     wrap(<CourseScreen courseId={physics} />);
     expect(await screen.findByRole("heading", { level: 1, name: "Mechanics" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: label("course.tabs.history") })).toHaveAttribute("href", `/cohort/${physics}`);
-    expect(screen.getByRole("link", { name: label("course.tabs.lectures") })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: label("course.tabs.history") })).toHaveAttribute("href", `/courses/${physics}/memory`);
+    const tabs = screen.getByRole("navigation", { name: label("course.tabs.label") });
+    expect(within(tabs).getByRole("link", { name: label("course.tabs.lectures") })).toHaveAttribute("aria-current", "page");
     expect(screen.getByText(/45 min · 12 signals/)).toBeInTheDocument();
     expect(screen.getByText(label("lectures.notStarted"))).toBeInTheDocument();
   });
@@ -133,7 +147,7 @@ describe("CourseScreen", () => {
     expect(within(dialog).getByRole("combobox", { name: label("prof.home.course") })).toHaveValue(empty);
     fireEvent.change(within(dialog).getByRole("textbox", { name: label("prof.home.lectureTitle") }), { target: { value: "Refraction" } });
     fireEvent.click(within(dialog).getByRole("button", { name: label("prof.home.create") }));
-    await waitFor(() => expect(navigation.push).toHaveBeenCalledWith(`/p/${created}`));
+    await waitFor(() => expect(navigation.push).toHaveBeenCalledWith(`/lectures/${created}/live`));
     const post = transport.mock.calls.find(([, init]) => init?.method === "POST");
     expect(JSON.parse(String(post?.[1]?.body))).toMatchObject({ course_id: empty, title: "Refraction" });
   });

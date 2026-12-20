@@ -59,8 +59,10 @@ describe("LectureSummaryScreen", () => {
     render(ui());
     await screen.findByRole("heading", { name: summary.title });
     const crumbs = screen.getByRole("navigation", { name: label("shell.breadcrumb") });
-    expect(within(crumbs).getByRole("link", { name: label("shell.nav.lectures") })).toHaveAttribute("href", "/professor");
-    expect(within(crumbs).getByRole("link", { name: "Fluid mechanics" })).toHaveAttribute("href", `/courses/${courseId}`);
+    expect(within(crumbs).getByRole("link", { name: label("shell.nav.lectures") })).toHaveAttribute("href", "/lectures");
+    // One hierarchy, Lectures / Lecture: the course is named under the title, not as a step into another section.
+    expect(within(crumbs).queryByText("Fluid mechanics")).not.toBeInTheDocument();
+    expect(screen.getByText("Fluid mechanics")).toBeInTheDocument();
     expect(within(crumbs).getByText(summary.title)).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("link", { name: label("teaching.autonomy") })).toHaveAttribute("href", `/courses/${courseId}/autonomy`);
   });
@@ -88,7 +90,7 @@ describe("LectureSummaryScreen", () => {
     // The table fills the minute without a stored bucket with zero.
     const rows = screen.getAllByRole("row");
     expect(rows.map((row) => row.textContent)).toEqual(["MinuteSignalsPeople", "033", "100", "242"]);
-    expect(screen.getByRole("link", { name: label("results.goRecs") })).toHaveAttribute("href", `/brief/${lectureId}`);
+    expect(screen.getByRole("link", { name: label("results.goRecs") })).toHaveAttribute("href", `/lectures/${lectureId}/recommendations`);
     // A moment's time range is a control: it marks its band on the chart, and pressing again clears it.
     const chip = screen.getByRole("button", { name: /00:30–01:10/ });
     expect(chip).toHaveAttribute("aria-pressed", "false");

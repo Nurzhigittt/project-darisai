@@ -26,7 +26,7 @@ body{font-family:Plex,Arial,sans-serif;color:#122C34;background:#EAF2EF}
 .top,main,.foot{position:relative;z-index:1}
 .top{display:flex;align-items:center;justify-content:space-between}
 .brand{display:flex;align-items:center;gap:11px;font-family:Geo;font-size:22px;font-weight:650;letter-spacing:-.04em}
-.brand img{width:35px;height:35px;border-radius:9px;background:#EAF2EF;padding:2px}
+.brand img{height:36px;width:auto;display:block}
 .pill{font-family:Geo;font-size:10px;font-weight:650;letter-spacing:.16em;text-transform:uppercase;color:#912F56;border:1px solid rgba(18,44,52,.13);background:rgba(255,255,255,.55);border-radius:999px;padding:9px 14px}
 .eyebrow{font-family:Geo;font-size:11px;letter-spacing:.16em;text-transform:uppercase;font-weight:650;color:#912F56;margin-top:29px}
 h1{font-family:Geo;font-weight:600;font-size:48px;line-height:1.04;letter-spacing:-.045em;margin:10px 0 9px}
@@ -36,7 +36,7 @@ h1{font-family:Geo;font-weight:600;font-size:48px;line-height:1.04;letter-spacin
 .card{background:rgba(255,255,255,.68);border:1px solid #C8D8D5;border-radius:20px;box-shadow:0 18px 50px -42px rgba(18,44,52,.45)}
 </style>`;
 
-const header = `<div class="top"><div class="brand"><img src="logo/daris-mark.svg" alt="">DärisAI</div><div class="pill">PRODUCT NOTES · 2026</div></div>`;
+const header = `<div class="top"><div class="brand"><img src="../frontend/public/brand/logo.svg" alt="DärisAI"></div><div class="pill">PRODUCT NOTES · 2026</div></div>`;
 const footer = `<div class="foot"><span><b>Local-first intelligence.</b> Human-centered education.</span><span>No student accounts · Open source · MIT</span></div>`;
 
 const workflow = `<!doctype html><html lang="en"><head><meta charset="utf-8">${COMMON}</head><body><div class="page">
@@ -128,14 +128,18 @@ const jobs = [
   ["axiom-architecture.png", architecture, 900],
   ["metrics.png", metrics, 760],
 ];
+const temporary = path.join(brand, ".diagram-render.html");
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: 1 });
 for (const [name, source, height] of jobs) {
   await page.setViewportSize({ width: 1600, height });
-  await page.setContent(source, { waitUntil: "load" });
+  // A file URL, not setContent: a blank page may not load the local logo and fonts.
+  fs.writeFileSync(temporary, source);
+  await page.goto(pathToFileURL(temporary).href, { waitUntil: "load" });
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(300);
   await page.screenshot({ path: path.join(out, name), type: "png" });
   console.log("rendered", name);
 }
 await browser.close();
+fs.rmSync(temporary);

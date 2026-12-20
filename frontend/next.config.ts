@@ -8,11 +8,22 @@ const nextConfig: NextConfig = {
     optimizePackageImports: ["lucide-react"],
   },
   async redirects() {
-    // The study-card pages now live inside the single "My materials" section.
-    return [
-      { source: "/gapcards", destination: "/materials", permanent: true },
-      { source: "/gapcards/:lectureId", destination: "/materials/:lectureId", permanent: true },
+    // Addresses follow the breadcrumbs. The old ones keep working for bookmarks and shared links.
+    // "cards" is the all-cards page, not a lecture id.
+    const lectureId = ":lectureId((?!cards$)[^/]+)";
+    const moved: [string, string][] = [
+      ["/professor", "/lectures"],
+      ["/p/:lectureId", "/lectures/:lectureId/live"],
+      ["/p/:lectureId/present", "/lectures/:lectureId/present"],
+      ["/summary/:lectureId", "/lectures/:lectureId/results"],
+      ["/brief/:lectureId", "/lectures/:lectureId/recommendations"],
+      ["/cohort/:courseId", "/courses/:courseId/memory"],
+      ["/replay/:lectureId", "/materials/:lectureId/review"],
+      [`/materials/${lectureId}`, "/materials/:lectureId/cards"],
+      ["/gapcards", "/materials"],
+      [`/gapcards/${lectureId}`, "/materials/:lectureId/cards"],
     ];
+    return moved.map(([source, destination]) => ({ source, destination, permanent: false }));
   },
   async headers() {
     return [

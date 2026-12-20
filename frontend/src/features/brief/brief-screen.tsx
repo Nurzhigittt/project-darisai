@@ -289,12 +289,12 @@ function BriefContent({ lectureId }: { lectureId: string }) {
       {/* The same opening as Live and Results: crumbs, the lecture as the title, then its tabs. */}
       <PageHeader
         crumbs={[
-          { label: t("shell.nav.lectures"), href: "/professor" },
-          ...(lecture?.course_title ? [{ label: lecture.course_title, href: `/courses/${lecture.course_id}` }] : []),
+          { label: t("shell.nav.lectures"), href: "/lectures" },
           { label: lecture?.title ?? "…" },
         ]}
         title={lecture?.title ?? t("brief.title")}
-        description={t("brief.subtitle")}
+        titleClassName="break-words"
+        meta={lecture?.course_title ? <span className="break-words">{lecture.course_title}</span> : null}
         actions={<Button variant="secondary" disabled={Boolean(busy) || offline || loading} onClick={() => void refresh()}>
           <RefreshCw aria-hidden className="size-4" />{t("insight.refresh")}
         </Button>}
@@ -302,6 +302,7 @@ function BriefContent({ lectureId }: { lectureId: string }) {
       />
       {/* The active tab names the section on screen; the outline still needs it. Until the lecture loads, the h1 says it. */}
       {lecture ? <h2 className="sr-only">{t("brief.title")}</h2> : null}
+      <p className="mt-4 max-w-2xl text-base leading-7 text-muted">{t("brief.subtitle")}</p>
       {offline ? <p role="status" className="app-panel app-panel-rose mt-5 flex items-center gap-3 p-5 text-sm leading-6"><WifiOff aria-hidden className="size-5 shrink-0" />{t("brief.offline")}</p> : null}
       <p role="status" aria-live="polite" className="mt-4 text-sm font-semibold">{message ? t(message) : ""}</p>
       {!editor && !rejecting ? editorError : null}
@@ -313,7 +314,7 @@ function BriefContent({ lectureId }: { lectureId: string }) {
         body={t(error)}
         action={error === "brief.notFound"
           // A missing lecture will not appear on retry; lead back to the list instead.
-          ? <Link href="/professor" className={buttonClasses()}>{t("prof.live.backToLectures")}</Link>
+          ? <Link href="/lectures" className={buttonClasses()}>{t("prof.live.backToLectures")}</Link>
           : <Button disabled={offline || Boolean(busy)} onClick={() => void refresh()}>{t("brief.retry")}</Button>} /></div> : lecture ? <>
         <div className="mb-7 mt-4 flex flex-wrap items-center justify-between gap-4">
           <div role="group" aria-label={t("insight.kind")} className="flex flex-wrap gap-2 rounded-2xl border border-border bg-surface/80 p-1.5">
@@ -347,8 +348,8 @@ function BriefContent({ lectureId }: { lectureId: string }) {
         </div>
         {/* The course's own tools, after the work on this page rather than before it. */}
         <nav aria-label={t("teaching.related")} className="mt-10 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-border pt-5 text-sm text-muted">
-          <span>{lecture.course_title ?? t("teaching.related")}:</span>
-          <Link href={`/cohort/${lecture.course_id}`} className="inline-flex min-h-11 items-center font-semibold text-primary underline-offset-4 hover:underline">{t("teaching.cohort")}</Link>
+          <span>{lecture.course_title ? t("teaching.inCourse", { course: lecture.course_title }) : t("teaching.related")}</span>
+          <Link href={`/courses/${lecture.course_id}/memory`} className="inline-flex min-h-11 items-center font-semibold text-primary underline-offset-4 hover:underline">{t("teaching.cohort")}</Link>
           <Link href={`/courses/${lecture.course_id}/autonomy`} className="inline-flex min-h-11 items-center font-semibold text-primary underline-offset-4 hover:underline">{t("teaching.autonomy")}</Link>
         </nav>
       </> : null}

@@ -11,7 +11,7 @@ import { ThemeProvider } from "@/lib/theme";
 import { apiFailure, authorizationOf, json, professorToken, signInProfessor, stubFetch } from "@/test/api-mocks";
 
 const navigation = vi.hoisted(() => ({ replace: vi.fn(), push: vi.fn(), refresh: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => navigation, usePathname: () => "/p/lecture" }));
+vi.mock("next/navigation", () => ({ useRouter: () => navigation, usePathname: () => "/lectures/lecture/live" }));
 
 // The real-time client is not under test here; record how the screen drives it.
 const sockets = vi.hoisted(() => ({ created: [] as Array<{ token: string; connect: () => void; dispose: () => void }> }));
@@ -97,7 +97,7 @@ describe("ProfessorLiveScreen session handling", () => {
     stubFetch(() => apiFailure(404, "NOT_FOUND"));
     render(ui());
     expect(await screen.findByRole("heading", { level: 1, name: label("prof.live.notFoundTitle") })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: label("prof.live.backToLectures") })).toHaveAttribute("href", "/professor");
+    expect(screen.getByRole("link", { name: label("prof.live.backToLectures") })).toHaveAttribute("href", "/lectures");
     expect(screen.queryByRole("button", { name: label("common.retry") })).not.toBeInTheDocument();
   });
 
@@ -117,7 +117,7 @@ describe("ProfessorLiveScreen session handling", () => {
     signInProfessor();
     stubFetch(() => json(lecture({ status: "ended" })));
     render(ui());
-    await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith(`/summary/${lectureId}`));
+    await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith(`/lectures/${lectureId}/results`));
     expect(sockets.created).toHaveLength(0);
   });
 
@@ -253,7 +253,7 @@ describe("ProfessorLiveScreen groups", () => {
     expect(within(await screen.findByTestId("join-code")).getByText("ABC123")).toHaveClass("sr-only");
     expect(screen.getByRole("button", { name: label("common.copyCode") })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: label("common.copyLink") })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: label("live.showOnScreen") })).toHaveAttribute("href", `/p/${lectureId}/present`);
+    expect(screen.getByRole("link", { name: label("live.showOnScreen") })).toHaveAttribute("href", `/lectures/${lectureId}/present`);
   });
 
   it("names the fixed groups once the lecture runs, without a picker", async () => {

@@ -1,27 +1,24 @@
 "use client";
 
-import { ArrowLeft, Expand, Moon, Sun } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback } from "react";
 import { QRCodeSVG } from "qrcode.react";
 
-import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DocumentTitle } from "@/components/document-title";
-import { JoinCode } from "@/components/ui/join-code";
+import { CodeTiles } from "@/components/ui/code-tiles";
 import { api, type Lecture } from "@/lib/api/client";
 import { SKIP_REQUEST, useApiResource, type RequestResult } from "@/lib/hooks/use-api-resource";
 import { useProfessorSession } from "@/lib/hooks/use-professor-session";
 import { useI18n } from "@/lib/i18n";
-import { useTheme } from "@/lib/theme";
 
 import styles from "./live.module.css";
 
 export function PresentationScreen({ lectureId }: { lectureId: string }) {
   const { t } = useI18n();
-  const { theme, toggleTheme } = useTheme();
   const router = useRouter();
   const { requireSession, handleUnauthorized } = useProfessorSession();
   const load = useCallback(async (): Promise<RequestResult<Lecture>> => {
@@ -29,21 +26,13 @@ export function PresentationScreen({ lectureId }: { lectureId: string }) {
     return session ? api.getLecture(session.accessToken, lectureId) : SKIP_REQUEST;
   }, [lectureId, requireSession]);
   const { data: lecture, loading, error } = useApiResource(load, {
-    onSuccess: (result) => { if (result.status === "ended") router.replace(`/summary/${lectureId}`); },
+    onSuccess: (result) => { if (result.status === "ended") router.replace(`/lectures/${lectureId}/results`); },
     handleError: handleUnauthorized,
   });
 
-  async function fullscreen() {
-    if (document.fullscreenElement) {
-      await document.exitFullscreen();
-      return;
-    }
-    await document.documentElement.requestFullscreen?.();
-  }
-
   if (loading) {
     return (
-      <div className={`app-page grid min-h-dvh place-items-center ${styles.presentation}`}>
+      <div data-theme="dark" className={`app-page grid min-h-dvh place-items-center ${styles.presentation}`}>
         <Skeleton className="h-80 w-[min(90vw,24rem)]" />
       </div>
     );
@@ -51,12 +40,12 @@ export function PresentationScreen({ lectureId }: { lectureId: string }) {
 
   if (error || !lecture) {
     return (
-      <div className="app-page grid min-h-dvh place-items-center p-6">
+      <div data-theme="dark" className={`app-page grid min-h-dvh place-items-center p-6 ${styles.presentation}`}>
         <ErrorState
           title={t("errors.generic")}
           body={t("errors.notFound")}
           action={
-            <Link href={`/p/${lectureId}`} className="font-semibold text-primary underline">
+            <Link href={`/lectures/${lectureId}/live`} className="font-semibold text-primary underline">
               {t("summary.back")}
             </Link>
           }
@@ -66,29 +55,18 @@ export function PresentationScreen({ lectureId }: { lectureId: string }) {
   }
 
   return (
-    // The screen follows the app theme: light holds up in a lit hall, dark in a dimmed one; the switch is here for the room.
-    <div className={`app-page flex min-h-dvh flex-col ${styles.presentation}`}>
+    // The projector screen is dark whatever theme the app is in, and leaves that choice as it was.
+    <div data-theme="dark" className={`app-page flex min-h-dvh flex-col ${styles.presentation}`}>
       <DocumentTitle text={t("meta.presentTitle", { title: lecture.title })} />
       <header className="app-header">
-        <div className="container-page flex items-center justify-between gap-3">
+        <div className="container-page flex items-center">
           <Link
-            href={`/p/${lectureId}`}
+            href={`/lectures/${lectureId}/live`}
             className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-muted hover:bg-primary-soft/60 hover:text-foreground"
           >
             <ArrowLeft aria-hidden className="size-4" />
             {t("common.back")}
           </Link>
-          <div className="flex flex-wrap items-center justify-end gap-2">
-            {/* On a phone the two controls are icons, so the bar stays one row; their names stay for screen readers. */}
-            <Button variant="secondary" size="sm" onClick={toggleTheme} className="max-sm:size-11 max-sm:px-0">
-              {theme === "dark" ? <Sun aria-hidden className="size-4" /> : <Moon aria-hidden className="size-4" />}
-              <span className="max-sm:sr-only">{t(theme === "dark" ? "prof.live.lightScreen" : "prof.live.darkScreen")}</span>
-            </Button>
-            <Button variant="secondary" size="sm" onClick={() => void fullscreen()} className="max-sm:size-11 max-sm:px-0">
-              <Expand aria-hidden className="size-4" />
-              <span className="max-sm:sr-only">{t("prof.live.fullscreen")}</span>
-            </Button>
-          </div>
         </div>
       </header>
       <main id="main" className={styles.presentationMain}>
@@ -110,10 +88,8 @@ export function PresentationScreen({ lectureId }: { lectureId: string }) {
         </div>
         <div className={styles.presentationCode}>
           {/* The label stands above the code on its own line, so the two never fight for one baseline. */}
-          <p>
-            <span className={`${styles.presentationSecondary} block font-medium`}>{t("prof.live.code")}</span>
-            <span className={`${styles.presentationCodeValue} font-display`}><JoinCode code={lecture.join_code} /></span>
-          </p>
+          <p className={`${styles.presentationSecondary} font-medium`}>{t("prof.live.code")}</p>
+          <CodeTiles code={lecture.join_code} size="xl" className={styles.presentationCodeValue} />
           <p className={styles.presentationSecondary}>{t("prof.live.joinWays")}</p>
         </div>
       </main>

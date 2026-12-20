@@ -175,7 +175,7 @@ export function CohortScreen({ courseId }: { courseId: string }) {
     // An old request must neither expose the previous professor's report nor
     // invalidate a newer sign-in when the storage event has not arrived yet.
     clearReport();
-    router.replace("/professor");
+    router.replace("/lectures");
     return true;
   }, [clearReport, expireSession, router]);
 
@@ -231,10 +231,10 @@ export function CohortScreen({ courseId }: { courseId: string }) {
       <PageHeader
         crumbs={[{ label: t("courses.title"), href: "/courses" }, { label: courseTitle ?? "…", href: `/courses/${courseId}` }, { label: t("course.tabs.history") }]}
         title={courseTitle ?? t("cohort.title")}
-        description={t("cohort.subtitle")}
         actions={<Button variant="secondary" disabled={loading || offline} onClick={() => void load()}><RefreshCw aria-hidden className="size-4" />{t("cohort.refresh")}</Button>}
         tabs={<CourseTabs courseId={courseId} current="history" />}
       />
+      <p className="mt-4 max-w-2xl text-base leading-7 text-muted">{t("cohort.subtitle")}</p>
       {offline ? <p role="status" className="app-panel mt-5 flex items-center gap-3 p-5 text-sm leading-6"><WifiOff aria-hidden className="size-5 shrink-0" />{t("cohort.offline")}</p> : null}
       {loading ? <div role="status" aria-label={t("cohort.loading")} className="mt-8 space-y-4">
         <Skeleton className="h-24 w-full" /><Skeleton className="h-72 w-full" /><span className="sr-only">{t("cohort.loading")}</span>

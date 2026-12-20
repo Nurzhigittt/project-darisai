@@ -27,10 +27,8 @@ function html(theme) {
         line: "rgba(234,242,239,.14)",
         pill: "rgba(234,242,239,.08)",
         chip: "rgba(234,242,239,.09)",
-        tile: "#EAF2EF",
         glow: "rgba(255,112,166,.18)",
         glow2: "rgba(46,88,134,.24)",
-        logoInk: "#EAF2EF",
       }
     : {
         bg0: "#F7FBF9",
@@ -43,10 +41,8 @@ function html(theme) {
         line: "rgba(18,44,52,.12)",
         pill: "rgba(255,255,255,.62)",
         chip: "rgba(255,255,255,.66)",
-        tile: "#EAF2EF",
         glow: "rgba(255,112,166,.24)",
         glow2: "rgba(34,72,112,.10)",
-        logoInk: "#122C34",
       };
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><base href="${pathToFileURL(readme).href}/">
@@ -64,9 +60,7 @@ body{font-family:Plex,Arial,sans-serif;color:${vars.ink};background:${vars.bg1}}
 .hero:after{content:"";position:absolute;right:-190px;top:-205px;width:790px;height:790px;border-radius:50%;border:1px solid ${vars.line};box-shadow:0 0 0 62px transparent,0 0 0 63px ${vars.line},0 0 0 148px transparent,0 0 0 149px ${vars.line};opacity:.72}
 .top{position:absolute;left:74px;right:70px;top:50px;display:flex;justify-content:space-between;align-items:center;z-index:3}
 .brand{display:flex;align-items:center;gap:13px}
-.mark{width:45px;height:45px;border-radius:13px;background:${vars.tile};display:grid;place-items:center;box-shadow:0 3px 10px rgba(18,44,52,.08)}
-.mark img{width:31px;height:31px}
-.wordmark{font-family:Geo,sans-serif;font-size:27px;font-weight:600;letter-spacing:-.045em;color:${vars.ink}}
+.brand img{height:54px;width:auto;display:block}
 .top-pill{font-family:Geo,sans-serif;font-size:11px;letter-spacing:.17em;font-weight:600;padding:10px 16px;border:1px solid ${vars.line};border-radius:999px;color:${vars.accent};background:${vars.pill}}
 .copy{position:absolute;left:75px;top:166px;width:770px;z-index:4}
 .eyebrow{font-family:Geo,sans-serif;color:${vars.accent};font-size:13px;font-weight:650;letter-spacing:.16em;line-height:1.4}
@@ -88,7 +82,7 @@ h1 span{color:${vars.accent};display:inline-block}
 .spark:before,.spark:after{content:"";position:absolute;background:${vars.accent};border-radius:2px}
 .spark:before{left:15px;top:0;width:2px;height:32px}.spark:after{left:0;top:15px;width:32px;height:2px}
 </style></head><body><div class="hero">
-  <div class="top"><div class="brand"><div class="mark"><img src="../logo/daris-mark.svg"></div><div class="wordmark">DärisAI</div></div><div class="top-pill">CLASSROOM INTELLIGENCE · OPEN SOURCE</div></div>
+  <div class="top"><div class="brand"><img src="${dark ? "../logo/daris-logo-dark.svg" : "../../frontend/public/brand/logo.svg"}" alt="DärisAI"></div><div class="top-pill">CLASSROOM INTELLIGENCE · OPEN SOURCE</div></div>
   <div class="spark"></div>
   <div class="stage"><div class="wash"></div><div class="note">Signal → Ripple → Clarity</div><div class="desktop"><img src="gallery/professor-live.png" alt=""></div><div class="mobile"><img src="gallery/student-mobile.png" alt=""></div></div>
   <div class="copy">

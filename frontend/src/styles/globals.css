@@ -171,10 +171,10 @@
     color: var(--primary);
   }
 
-  /* A dotted zero for join codes (see components/ui/join-code.tsx). The dot is an inline box
+  /* A dotted zero for join codes (see components/ui/code-tiles.tsx). The dot is an inline box
      with no advance of its own, drawn back over the 0 (1ch wide, then its tracking), and raised
-     to half the cap height: the figure's optical centre in any face. Nothing here is
-     block-level, so the code copies, and reads as innerText, as one unbroken line. */
+     to half the cap height: the figure's optical centre in any face. Each tile holds one
+     character, so the plain code is kept beside them for copying. */
   .join-code-zero::after {
     content: "";
     display: inline-block;

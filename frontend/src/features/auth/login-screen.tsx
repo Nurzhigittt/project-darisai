@@ -24,7 +24,7 @@ export function LoginScreen() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (getProfessorSession()) router.replace("/professor");
+    if (getProfessorSession()) router.replace("/lectures");
   }, [router]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -40,7 +40,7 @@ export function LoginScreen() {
       saveProfessorSession(
         buildProfessorSession(response.access_token, response.expires_in, response.professor),
       );
-      router.replace("/professor");
+      router.replace("/lectures");
     } catch (caught) {
       if (caught instanceof ApiError && caught.status === 401) {
         setError(t("prof.login.error"));

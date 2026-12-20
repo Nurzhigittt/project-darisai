@@ -38,7 +38,7 @@ export function PrivacyScreen() {
 
   return (
     <div className="app-page">
-      <SiteHeader current="privacy" />
+      <SiteHeader />
       <main id="main" className="container-page py-8 sm:py-12">
         <div className="app-hero">
           <h1 className="type-page-title max-w-3xl">

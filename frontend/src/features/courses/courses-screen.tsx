@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { AppHeader } from "@/components/app-header";
+import { CoursesSectionTabs } from "@/components/shell/course-tabs";
 import { PageHeader } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -36,6 +37,7 @@ export function CoursesScreen() {
           title={t("courses.title")}
           description={t("courses.lede")}
           actions={data && data.courses.length > 0 ? newCourse : null}
+          tabs={<CoursesSectionTabs current="courses" />}
         />
         {data && !error && data.courses.length === 0 ? (
           <div className="mt-7">

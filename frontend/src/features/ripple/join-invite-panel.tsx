@@ -6,6 +6,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { useEffect, useRef, useState } from "react";
 
 import { buttonClasses } from "@/components/ui/button";
+import { CodeTiles } from "@/components/ui/code-tiles";
 import { useToast } from "@/components/ui/toast";
 import { copyText } from "@/lib/clipboard";
 import { useI18n } from "@/lib/i18n";
@@ -71,18 +72,7 @@ export function JoinInvitePanel({
         {/* An inline grid: the copy button below takes the code's own width, no more. */}
         <div className="inline-grid min-w-0 gap-2">
           <span className="text-sm font-medium text-muted">{t("prof.live.code")}</span>
-          <span data-testid="join-code" className="flex gap-1.5">
-            <span className="sr-only">{code}</span>
-            {Array.from(code).map((char, index) => (
-              <span
-                key={index}
-                aria-hidden
-                className="grid h-12 w-[34px] place-items-center rounded-[10px] border border-border bg-background font-display text-[26px] font-bold tabular-nums text-foreground"
-              >
-                {char === "0" ? <span className="join-code-zero">0</span> : char}
-              </span>
-            ))}
-          </span>
+          <CodeTiles code={code} />
           <button
             type="button"
             onClick={() => void copy("code", code)}
